@@ -3,6 +3,7 @@ package org.openstrap.app.ui.device
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -99,7 +100,6 @@ fun LanServerPage(
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     var portDialogOpen by remember { mutableStateOf(false) }
-    var feedback by remember { mutableStateOf<String?>(null) }
     val clipLabel = stringResource(R.string.you_lan_clip_label)
     val copiedMsg = stringResource(R.string.you_lan_copied)
     val rotatedMsg = stringResource(R.string.you_lan_token_rotated)
@@ -107,16 +107,13 @@ fun LanServerPage(
     fun copyToClipboard(text: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         cm.setPrimaryClip(ClipData.newPlainText(clipLabel, text))
-        feedback = copiedMsg
+        Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
     }
 
     HaloPageList(contentPadding, variant = PageVariant.Settings) {
         item { HaloPageHeader(stringResource(R.string.you_lan_title), onBack) }
         if (state !is LanServerState.Off) {
             item { LanStatusBanner(state) }
-        }
-        feedback?.let { msg ->
-            item { HaloBanner(BannerKind.Info, msg) }
         }
         item {
             PageGroup(footnote = stringResource(R.string.you_lan_main_footnote)) {
@@ -153,7 +150,7 @@ fun LanServerPage(
                         label = stringResource(R.string.you_lan_rotate_token),
                         onClick = {
                             onRotateToken()
-                            feedback = rotatedMsg
+                            Toast.makeText(context, rotatedMsg, Toast.LENGTH_SHORT).show()
                         },
                         destructive = true,
                         divider = false,
