@@ -118,6 +118,28 @@ internal class StrapCommands(
         }
     }
 
+    /**
+     * The Bluetooth group's connected advertising key (0x0B key 2, heart-rate broadcast), or null when the strap failed
+     * to answer or doesn't list the group. Only key 2 is queried: another key in 0x0B of an unknown type would fail the
+     * whole group's parse.
+     */
+    suspend fun readBluetoothSettings(): SettingsGroup? {
+        val protocol = settingsProtocol()
+        // The strap named its groups: one it doesn't list can't be asked for.
+        if (protocol != null && protocol.groups.isNotEmpty() && SettingsCodec.GROUP_BLUETOOTH !in protocol.groups) return null
+        val reply = settingsQuery(SettingsCodec.GROUP_BLUETOOTH, listOf(SettingsCodec.KEY_CONNECTED_ADVERTISING), withOptions = false)
+        val group = SettingsCodec.parse(reply, protocol?.version)
+        log("bluetooth key 02 ${reply.toHex()} -> ${group?.get(SettingsCodec.KEY_CONNECTED_ADVERTISING)?.bool ?: "not reported"}")
+        return group
+    }
+
+    suspend fun writeBluetoothSettings(version: Int, settings: List<Setting>) {
+        val reply = command(Endpoints.SETTINGS, SettingsCodec.write(SettingsCodec.GROUP_BLUETOOTH, version, settings))
+        if (!SettingsCodec.isWriteSuccess(reply)) {
+            throw StrapCommandException(Strings.app.format(R.string.system_command_setting_refused, "${reply.getOrNull(1)}"))
+        }
+    }
+
     /** Writes GENERAL key 45 = true with the group version just read (07 §0). The strap may drop the link before its ack. */
     // Each throw is a reason the user is shown.
     @Suppress("ThrowsCount")

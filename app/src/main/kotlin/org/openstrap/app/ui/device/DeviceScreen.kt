@@ -185,6 +185,8 @@ fun DeviceScreen(
     updates: UpdateState? = null,
     installedVersion: String = "",
     onUpdates: (() -> Unit)? = null,
+    /** Turns the strap's heart-rate broadcast (share heart rate) on or off. */
+    onShareHeartRate: (Boolean) -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     val paired by vm.paired.collectAsStateWithLifecycle()
@@ -290,7 +292,7 @@ fun DeviceScreen(
         }
         val connected = connection is ConnectionState.Connected
         // "As last read" only says something where a row has a value read from the strap.
-        val anyRead = alarmsSummary(alarms) != null || healthAlertsSummary(alarms) != null
+        val anyRead = alarmsSummary(alarms) != null || healthAlertsSummary(alarms) != null || alarms.shareHeartRateAvailable
         val firmware = info?.firmware ?: (connection as? ConnectionState.Connected)?.firmware
         if (!keyRejected) item {
             PageGroup(
@@ -309,6 +311,15 @@ fun DeviceScreen(
                     stringResource(R.string.you_strap_row_health_alerts), healthAlertsSummary(alarms) ?: waiting, onClick = onHealthAlerts,
                     below = true, icon = AppIcons.Heartbeat, selected = selected == PageRowKeys.HEALTH_ALERTS,
                 )
+                if (alarms.shareHeartRateAvailable) {
+                    SwitchRow(
+                        stringResource(R.string.you_strap_row_share_hr),
+                        stringResource(R.string.you_strap_row_share_hr_note),
+                        alarms.shareHeartRateOn,
+                        onShareHeartRate,
+                        enabled = connected && !alarms.busy,
+                    )
+                }
                 SwitchRow(
                     stringResource(R.string.you_strap_row_off_body), stringResource(R.string.you_strap_row_off_body_note),
                     wearReminder, vm::setWearReminder,

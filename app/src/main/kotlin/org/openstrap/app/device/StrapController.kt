@@ -185,6 +185,15 @@ interface StrapController {
     suspend fun writeHealthSettings(version: Int, settings: List<Setting>)
 
     /**
+     * The Bluetooth group as read (0x0B key 2, heart-rate broadcast), or null when the strap didn't answer or doesn't
+     * have that group. Only the key the Strap page's switch needs is asked for.
+     */
+    suspend fun readBluetoothSettings(): SettingsGroup? = null
+
+    /** Writes [settings] into the Bluetooth group; [version] comes from the last [readBluetoothSettings]. */
+    suspend fun writeBluetoothSettings(version: Int, settings: List<Setting>) = Unit
+
+    /**
      * Restarts the strap (GENERAL key 45). The link drops and the usual reconnect brings it back. Throws
      * [StrapCommandException] when not connected or refused.
      */

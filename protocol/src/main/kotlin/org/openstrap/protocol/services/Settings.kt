@@ -102,6 +102,8 @@ object SettingsCodec {
     const val KEY_HIGH_HR_ALERT = 0x02
     const val KEY_LOW_HR_ALERT = 0x03
     const val KEY_ACTIVITY_HR = 0x04
+    /** HEALTH key 5 `thirdPartyHrSharing`, a bool: shares the strap's heart rate over Bluetooth (Gadgetbridge `THIRD_PARTY_HR_SHARING`). */
+    const val KEY_HR_SHARING = 0x05
     const val KEY_STRESS = 0x13
     const val KEY_SMART_SPO2 = 0x31
     const val KEY_LOW_SPO2_ALERT = 0x32
@@ -113,6 +115,13 @@ object SettingsCodec {
     const val KEY_FAST_RECHARGE = 0x2F
     /** GENERAL key 45 `resetSwitch`: writing true restarts the strap. Zepp offers Restart only when the strap reports it (07 §0, 03 §5.2). */
     const val KEY_RESTART = 0x2D
+
+    /**
+     * Bluetooth group; key 2 `connectedAdvertising`, a bool that broadcasts the heart rate while a link is up, so gym
+     * machines, bike computers and watches can pair with the strap (Gadgetbridge `BLUETOOTH_CONNECTED_ADVERTISING`).
+     */
+    const val GROUP_BLUETOOTH = 0x0B
+    const val KEY_CONNECTED_ADVERTISING = 0x02
 
     /** HR interval value for continuous measuring; 0 is off, other values are minutes. */
     const val HR_CONTINUOUS = 0xFE

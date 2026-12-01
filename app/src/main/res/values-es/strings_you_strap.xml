@@ -86,4 +86,6 @@
     <string name="you_strap_restart_failed">No se pudo reiniciar la banda.</string>
     <string name="you_error_no_answer">La banda no respondió. Inténtalo de nuevo.</string>
     <string name="you_strap_row_off_body_note">Vibra cuando te la quitas</string>
+    <string name="you_strap_row_share_hr">Compartir frecuencia cardíaca</string>
+    <string name="you_strap_row_share_hr_note">Vincula desde una máquina de gimnasio, ciclocomputador o reloj. Consume más batería.</string>
 </resources>

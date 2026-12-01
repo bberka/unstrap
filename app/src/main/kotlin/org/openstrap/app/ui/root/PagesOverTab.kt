@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.launch
 import org.openstrap.app.AppContainer
 import org.openstrap.app.BuildConfig
 import org.openstrap.app.PendingAction
@@ -356,6 +358,7 @@ private fun StrapPageHost(
     val alarmsState by alarms.state.collectAsStateWithLifecycle()
     val account by hooks.firmwareVm.account.collectAsStateWithLifecycle()
     val connection by container.strap.connection.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     // Nothing read yet (the strap wasn't there when it was asked): ask again once it's connected.
     LaunchedEffect(connection is ConnectionState.Connected) {
         if (connection is ConnectionState.Connected && alarmsState.caps == null && !alarmsState.busy) alarms.refresh()
@@ -370,6 +373,11 @@ private fun StrapPageHost(
         onBack = onBack,
         preview = preview,
         selected = selected?.row,
+        onShareHeartRate = { on ->
+            scope.launch {
+                if (!alarms.setShareHeartRate(on).await()) alarms.state.value.error?.let(hooks.deviceVm::showMessage)
+            }
+        },
     )
 }
 

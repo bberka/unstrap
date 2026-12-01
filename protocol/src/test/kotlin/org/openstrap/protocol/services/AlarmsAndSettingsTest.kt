@@ -204,6 +204,57 @@ class AlarmsAndSettingsTest {
         assertNull(SettingsCodec.versionFlag(null))
         assertNull(g[SettingsCodec.KEY_LANGUAGE_FAMILY]!!.text)
     }
+
+    @Test
+    fun heartRateBroadcastSettings() {
+        // HEALTH key 5 (THIRD_PARTY_HR_SHARING) parse and write.
+        val healthSharing = SettingsCodec.parse("040108030001050b01".hexToBytes())!!
+        assertEquals(true, healthSharing[SettingsCodec.KEY_HR_SHARING]!!.bool)
+        assertArrayEquals(
+            "0508030001050b01".hexToBytes(),
+            SettingsCodec.write(SettingsCodec.GROUP_HEALTH, 3, listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_HR_SHARING, true))),
+        )
+        assertArrayEquals(
+            "0508030001050b00".hexToBytes(),
+            SettingsCodec.write(SettingsCodec.GROUP_HEALTH, 3, listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_HR_SHARING, false))),
+        )
+
+        // BLUETOOTH group (0x0B) key 2 (BLUETOOTH_CONNECTED_ADVERTISING): query, reply match, parse, write, push merge.
+        assertArrayEquals(
+            "03000b0102".hexToBytes(),
+            SettingsCodec.query(SettingsCodec.GROUP_BLUETOOTH, listOf(SettingsCodec.KEY_CONNECTED_ADVERTISING), withOptions = false),
+        )
+        val btReply = "04010b010001020b00".hexToBytes()
+        assertTrue(SettingsCodec.isReplyTo(SettingsCodec.GROUP_BLUETOOTH, btReply))
+        assertFalse(SettingsCodec.isReplyTo(SettingsCodec.GROUP_HEALTH, btReply))
+        val bt = SettingsCodec.parse(btReply)!!
+        assertEquals(SettingsCodec.GROUP_BLUETOOTH, bt.group)
+        assertEquals(1, bt.version)
+        assertEquals(false, bt[SettingsCodec.KEY_CONNECTED_ADVERTISING]!!.bool)
+
+        assertArrayEquals(
+            "050b010001020b01".hexToBytes(),
+            SettingsCodec.write(
+                SettingsCodec.GROUP_BLUETOOTH,
+                1,
+                listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, true)),
+            ),
+        )
+        assertArrayEquals(
+            "050b010001020b00".hexToBytes(),
+            SettingsCodec.write(
+                SettingsCodec.GROUP_BLUETOOTH,
+                1,
+                listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, false)),
+            ),
+        )
+
+        val btPush = SettingsCodec.parse("04010b020001020b01".hexToBytes())!!
+        val merged = bt.updatedWith(btPush)!!
+        assertEquals(2, merged.version)
+        assertEquals(true, merged[SettingsCodec.KEY_CONNECTED_ADVERTISING]!!.bool)
+        assertNull(bt.updatedWith(healthSharing))
+    }
 }
 
 class ReadinessCodecTest {

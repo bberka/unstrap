@@ -135,4 +135,7 @@
     <!-- A strap command that got no answer. -->
     <string name="you_error_no_answer">The strap didn\'t answer. Try again.</string>
     <string name="you_strap_row_off_body_note">Buzzes when you take it off</string>
+    <!-- Shares heart rate over Bluetooth with gym machines, bike computers and watches. -->
+    <string name="you_strap_row_share_hr">Share heart rate</string>
+    <string name="you_strap_row_share_hr_note">Pair from a gym machine, bike computer or watch. Uses more battery.</string>
 </resources>
