@@ -83,7 +83,7 @@ android {
             if (providers.gradleProperty("demoApp").isPresent) applicationIdSuffix = ".demo"
             if (providers.gradleProperty("devApp").isPresent) {
                 applicationIdSuffix = ".dev"
-                manifestPlaceholders["appLabel"] = "Unstrap ${appVersionName.removeSuffix(".0")}"
+                manifestPlaceholders["appLabel"] = "Unstrap Dev"
             }
             // Installs only over a release with a lower version: pass -PappVersion past the one on the phone.
             if (phoneApp) signingConfig = signingConfigs.getByName("release")
