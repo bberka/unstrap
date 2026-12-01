@@ -136,6 +136,9 @@ fun YouPage(
     onDiagnostics: () -> Unit,
     onSampleData: (() -> Unit)?,
     onBack: () -> Unit,
+    /** Local network server state, said on its row; the row opens the Local server page. */
+    lanServerState: org.openstrap.app.lan.LanServerState = org.openstrap.app.lan.LanServerState.Off,
+    onLanServer: () -> Unit = {},
     /** The row whose page is open beside the list on a wide screen, by its key in [PageRowKeys], or null. */
     selected: String? = null,
 ) {
@@ -184,6 +187,10 @@ fun YouPage(
                 NavRow(
                     stringResource(R.string.you_row_backup), BackupCopy.summary(backup, now, zone), onClick = onBackup, below = true,
                     icon = AppIcons.ShieldCheck, selected = selected == PageRowKeys.BACKUP,
+                )
+                NavRow(
+                    stringResource(R.string.you_row_local_server), lanServerSummary(lanServerState), onClick = onLanServer, below = true,
+                    icon = AppIcons.TerminalWindow, selected = selected == PageRowKeys.LOCAL_SERVER,
                 )
                 if (deletedSleep > 0) NavRow(
                     stringResource(R.string.you_row_deleted_sleep), org.openstrap.app.ui.dashboard.SleepCopy.deletedCount(deletedSleep),

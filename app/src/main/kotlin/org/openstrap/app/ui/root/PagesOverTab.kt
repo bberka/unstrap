@@ -7,6 +7,7 @@ package org.openstrap.app.ui.root
 
 import android.net.Uri
 import android.widget.Toast
+import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -62,6 +63,7 @@ import org.openstrap.app.ui.components.SidePaneWidth
 import org.openstrap.app.ui.dashboard.StrapView
 import org.openstrap.app.ui.device.BackupPage
 import org.openstrap.app.ui.device.DeletedSleepPage
+import org.openstrap.app.ui.device.LanServerPage
 import org.openstrap.app.ui.device.SleepGoalSheet
 import org.openstrap.app.ui.device.DeviceScreen
 import org.openstrap.app.ui.device.DiagnosticsScreen
@@ -230,6 +232,7 @@ private fun DataPage(
     when (shown) {
         Page.HealthConnect -> HealthConnectPageHost(hooks, padding, close)
         Page.Backup -> BackupPageHost(hooks, padding, close)
+        Page.LanServer -> LanServerPageHost(container, padding, close)
         Page.Updates -> UpdatesPageHost(container, hooks.rootVm, padding, close)
         Page.DeletedSleep -> {
             val deleted by hooks.dayVm.deletedSleep.collectAsStateWithLifecycle()
@@ -293,6 +296,7 @@ private fun YouPageHost(
     val deletedSleep by hooks.dayVm.deletedSleep.collectAsStateWithLifecycle()
     val youMaxHr by hooks.workoutsVm.maxHeartRate.collectAsStateWithLifecycle()
     val askToEnd by hooks.rootVm.askToEnd.collectAsStateWithLifecycle()
+    val lanServerState by container.lanServer.state.collectAsStateWithLifecycle()
     // The Sleep goal row's own sheet, a small picker in place of the five goals.
     var sleepGoalOpen by rememberSaveable { mutableStateOf(false) }
     // Permissions can be taken back in Health Connect while away: the row says so on return.
@@ -315,6 +319,8 @@ private fun YouPageHost(
         onHealthConnect = { open(Page.HealthConnect) },
         backup = backup,
         onBackup = { open(Page.Backup) },
+        lanServerState = lanServerState,
+        onLanServer = { open(Page.LanServer) },
         deletedSleep = deletedSleep.size,
         onDeletedSleep = { open(Page.DeletedSleep) },
         updates = updates,
@@ -415,6 +421,26 @@ private fun BackupPageHost(hooks: PageHooks, padding: PaddingValues, onBack: () 
         onBackUpNow = { deviceVm.backUpNow() },
         onRestore = { hooks.backup.restore(folder) },
         onSaveCopy = hooks.backup.saveCopy,
+        onBack = onBack,
+    )
+}
+
+@Composable
+private fun LanServerPageHost(container: AppContainer, padding: PaddingValues, onBack: () -> Unit) {
+    val config by container.settings.lanServer.collectAsStateWithLifecycle(initialValue = org.openstrap.app.data.settings.LanServerConfig())
+    val state by container.lanServer.state.collectAsStateWithLifecycle()
+    val scope = container.appScope
+    LanServerPage(
+        config = config,
+        state = state,
+        contentPadding = padding,
+        onEnableChange = { on -> scope.launch { container.settings.setLanServerEnabled(on) } },
+        onPortChange = { port -> scope.launch { container.settings.setLanServerPort(port) } },
+        onAllowLiveHrChange = { on -> scope.launch { container.settings.setLanServerAllowLiveHr(on) } },
+        onMdnsChange = { on -> scope.launch { container.settings.setLanServerMdnsEnabled(on) } },
+        onWifiOnlyChange = { on -> scope.launch { container.settings.setLanServerWifiOnly(on) } },
+        onChargingOnlyChange = { on -> scope.launch { container.settings.setLanServerChargingOnly(on) } },
+        onRotateToken = { scope.launch { container.lanServer.rotateToken() } },
         onBack = onBack,
     )
 }

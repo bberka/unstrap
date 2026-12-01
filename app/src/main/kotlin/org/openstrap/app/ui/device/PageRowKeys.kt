@@ -12,6 +12,7 @@ internal object PageRowKeys {
     const val WORKOUTS = "Workouts"
     const val HEALTH_CONNECT = "Health Connect"
     const val BACKUP = "Backup"
+    const val LOCAL_SERVER = "Local server"
     const val DELETED_SLEEP = "Deleted sleep"
     const val UPDATES = "Updates"
     const val DIAGNOSTICS = "Diagnostics"

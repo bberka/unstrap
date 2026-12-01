@@ -50,16 +50,17 @@ internal class LiveHeartRateStream(
     /** Which of the strap's heart rate sources is shown and recorded ([HeartRateSources]); guarded by itself. */
     private val sources = HeartRateSources()
 
-    /** Why live HR is wanted, besides a screen showing it: the app in front, or a workout recording. */
-    private enum class Reason { AppVisible, Workout }
+    /** Why live HR is wanted, besides a screen showing it: the app in front, a workout recording, or a LAN subscriber. */
+    private enum class Reason { AppVisible, Workout, LanSubscriber }
 
     private val reasons = MutableStateFlow<Set<Reason>>(emptySet())
 
     /** The screens showing live HR now, each by its own key (Zepp's HeartRateCenter consumers). */
     private val screens = MutableStateFlow<Set<Any>>(emptySet())
 
-    /** A workout records it, or a screen shows it with the app in front. */
-    private fun wanted(r: Set<Reason>, shown: Set<Any>) = Reason.Workout in r || (Reason.AppVisible in r && shown.isNotEmpty())
+    /** A workout records it, a LAN subscriber wants it, or a screen shows it with the app in front. */
+    private fun wanted(r: Set<Reason>, shown: Set<Any>) =
+        Reason.Workout in r || Reason.LanSubscriber in r || (Reason.AppVisible in r && shown.isNotEmpty())
 
     /** Bumped by each new connection, so a stream is opened again even when the link dropped and came back unseen. */
     private val connects = MutableStateFlow(0)
@@ -88,6 +89,10 @@ internal class LiveHeartRateStream(
 
     fun setWorkoutActive(active: Boolean) {
         if (set(Reason.Workout, active)) log(if (active) "workout started: live hr stays on in the background" else "workout ended")
+    }
+
+    fun setLanSubscriberActive(active: Boolean) {
+        if (set(Reason.LanSubscriber, active)) log(if (active) "lan subscriber: live hr started" else "lan subscriber: live hr stopped")
     }
 
     /** A screen showing live HR came or went. */

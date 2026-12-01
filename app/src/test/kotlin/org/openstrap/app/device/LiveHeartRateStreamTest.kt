@@ -39,4 +39,20 @@ class LiveHeartRateStreamTest {
         )
         live.pause()
     }
+
+    @Test
+    fun lanSubscriberIsASeparateReasonAndRespectsPause() = runTest {
+        val log = mutableListOf<String>()
+        val live = LiveHeartRateStream(
+            backgroundScope, noLink, MutableStateFlow(ConnectionState.Disconnected), MutableStateFlow(false), { log += it }, clock = { 0L },
+        )
+        live.setLanSubscriberActive(true)
+        live.setLanSubscriberActive(true)
+        live.setAppVisible(true)
+        live.setAppVisible(false)
+        live.pause()
+        live.setLanSubscriberActive(false)
+        live.setLanSubscriberActive(false)
+        assertEquals(listOf("lan subscriber: live hr started", "lan subscriber: live hr stopped"), log)
+    }
 }

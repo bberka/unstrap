@@ -121,6 +121,18 @@ class AppContainer(val app: Application) {
 
     /** The home screen widgets' refreshes. Built last: it watches the strap, the workout and settings. */
     val widgets = org.openstrap.app.widget.WidgetUpdater(app, appScope, settings, strap, workout, health.sleepEdits(), widgetSnapshot)
+
+    /** Opt-in local network server for SSE event streaming and incremental sync (off by default). */
+    val lanServer = org.openstrap.app.lan.LanServerController(
+        scope = appScope,
+        settings = settings,
+        strap = strap,
+        dao = database.healthDao(),
+        exporter = csv,
+        environment = org.openstrap.app.lan.AndroidLanEnvironment(app, log = { (strap as? StrapManager)?.log(it) }),
+        tlsProvider = { org.openstrap.app.lan.LanTls.loadOrCreate(java.io.File(app.filesDir, "lan_server.p12")) },
+        options = org.openstrap.app.lan.LanControllerOptions(log = { (strap as? StrapManager)?.log(it) }),
+    )
 }
 
 class OpenStrapApp : Application(), androidx.work.Configuration.Provider {
@@ -148,6 +160,8 @@ class OpenStrapApp : Application(), androidx.work.Configuration.Provider {
         container.widgets.start()
         // The daily check for a new OpenStrap, unless it was turned off on the Updates page.
         container.updater.start()
+        // Reconciles the opt-in LAN server with settings and Wi-Fi/charging policy (off by default).
+        container.lanServer.start()
         // Looks for the first morning of the week, for the weekly recap (workouts spec 3.4).
         org.openstrap.app.device.WeeklyRecap.schedule(this)
     }

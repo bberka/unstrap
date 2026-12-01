@@ -173,18 +173,19 @@ internal object Architecture {
         "device" to setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", ROOT),
         "health" to setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", "device", ROOT),
         "export" to setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", "device", ROOT),
+        "lan" to setOf("i18n", "data", "device", "export", ROOT),
         "update" to setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", "device", ROOT),
         "widget" to setOf(
             "i18n", "ble", "firmware", "zepp", "data", "presentation", "device", "health", "export", "update", ROOT,
             "ui.glow.draw", "ui.theme",
         ),
         "ui" to setOf(
-            "i18n", "ble", "firmware", "zepp", "data", "presentation", "device", "health", "export", "update", "maps", ROOT, "ui",
+            "i18n", "ble", "firmware", "zepp", "data", "presentation", "device", "health", "export", "lan", "update", "maps", ROOT, "ui",
         ),
     )
 
     /** Packages with no Compose at all, in imports or in code. */
-    val NO_COMPOSE = setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", "device", "health", "export", "update", "maps")
+    val NO_COMPOSE = setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", "device", "health", "export", "lan", "update", "maps")
 
     /**
      * The entry points a lower layer may name: to reach the container's owner, build an intent, read the build. `R`

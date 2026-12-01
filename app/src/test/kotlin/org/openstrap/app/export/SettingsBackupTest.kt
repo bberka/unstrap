@@ -79,6 +79,8 @@ class SettingsBackupTest {
             "backup_folder", "backup_folder_name", "backup_last_done", "backup_failed", "backup_failed_at",
             "goal_moment_week", "recap_week", "rewards_started", "history_badges_waiting", "habit_age_seen", "habit_age_seen_day",
             "update_checked_at", "update_notified_tag", "update_installing_tag", "update_seen_tag", "workout_live",
+            "lan_server_enabled", "lan_server_port", "lan_server_token", "lan_server_allow_live_hr",
+            "lan_server_mdns", "lan_server_wifi_only", "lan_server_charging_only",
         )
         val keys = org.openstrap.app.data.settings.SettingsKeys::class.java.declaredFields
             .filter { java.lang.reflect.Modifier.isStatic(it.modifiers) && it.type == String::class.java && !it.name.endsWith("_PREFIX") }
