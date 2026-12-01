@@ -19,6 +19,8 @@
     <string name="core_unit_steps">pasos</string>
     <string name="core_unit_lb">%1$d lb</string>
     <string name="core_unit_kg">%1$d kg</string>
+    <string name="core_unit_kg_decimal">%1$s kg</string>
+    <string name="core_unit_lb_decimal">%1$s lb</string>
     <string name="core_unit_feet_inches">%1$d′%2$d″</string>
     <string name="core_unit_cm">%1$d cm</string>
     <string name="core_unit_label_km">km</string>

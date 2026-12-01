@@ -59,6 +59,11 @@ class RecordStoreTest {
             records.removeAll { it.metadata.id in ids }
         }
 
+        override suspend fun deleteClientIds(type: KClass<out Record>, clientIds: List<String>) {
+            calls += "deleteClientIds"
+            records.removeAll { it.metadata.clientRecordId in clientIds }
+        }
+
         override suspend fun deleteRange(type: KClass<out Record>, range: TimeRangeFilter) {
             calls += "deleteRange"
             records.removeAll { type.isInstance(it) }
@@ -103,6 +108,7 @@ class RecordStoreTest {
             }
             override suspend fun ownRecords(type: KClass<out Record>, range: TimeRangeFilter): List<Record>? = emptyList()
             override suspend fun deleteIds(type: KClass<out Record>, ids: List<String>) = Unit
+            override suspend fun deleteClientIds(type: KClass<out Record>, clientIds: List<String>) = Unit
             override suspend fun deleteRange(type: KClass<out Record>, range: TimeRangeFilter) = Unit
         }
         val one = listOf(sleep(1000, "openstrap:sleep:1000"))

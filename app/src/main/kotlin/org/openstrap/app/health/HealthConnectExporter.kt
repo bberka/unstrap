@@ -33,6 +33,9 @@ import androidx.health.connect.client.records.SkinTemperatureRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.units.Mass
+import org.openstrap.app.data.db.BodyWeightRow
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -74,6 +77,9 @@ class HealthConnectExporter(
         }
 
         override suspend fun deleteIds(type: KClass<out Record>, ids: List<String>) = client.deleteRecords(type, ids, emptyList())
+
+        override suspend fun deleteClientIds(type: KClass<out Record>, clientIds: List<String>) =
+            client.deleteRecords(type, emptyList(), clientIds)
 
         override suspend fun deleteRange(type: KClass<out Record>, range: TimeRangeFilter) = client.deleteRecords(type, range)
     }
@@ -120,6 +126,7 @@ class HealthConnectExporter(
             HealthPermission.getWritePermission(TotalCaloriesBurnedRecord::class),
             HealthPermission.getWritePermission(RespiratoryRateRecord::class),
             HealthPermission.getWritePermission(Vo2MaxRecord::class),
+            HealthPermission.getWritePermission(WeightRecord::class),
         ) + listOfNotNull(SKIN_TEMPERATURE_PERMISSION.takeIf { skinTemperatureAvailable() })
 
     /** What a write asks Health Connect for: the needed ones with the optional ones, so they are offered in the same screen. */
@@ -188,6 +195,29 @@ class HealthConnectExporter(
     private fun offset(epochSeconds: Long): ZoneOffset =
         ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(epochSeconds))
 
+    /** The Health Connect id of the logged measurement [id]: kept across edits, so a moved weight updates its record. */
+    internal fun weightClientId(id: String) = "openstrap:weight:$id"
+
+    /** A logged measurement as Health Connect's record, versioned by [version] so a later write replaces it. */
+    internal fun weightRecord(row: BodyWeightRow, version: Long): WeightRecord = WeightRecord(
+        time = Instant.ofEpochSecond(row.timestamp),
+        zoneOffset = offset(row.timestamp),
+        weight = Mass.kilograms(row.weightKg.toString().toDouble()),
+        metadata = Metadata.manualEntry(
+            clientRecordId = weightClientId(row.id),
+            clientRecordVersion = version,
+        ),
+    )
+
+    /**
+     * The user's own logged weights in [from, to], each carrying [now] as its version so it replaces the record an
+     * earlier write left. Weights from any other source (the profile, a strap reading) are the app's, not the log's.
+     */
+    internal suspend fun weights(from: Long, to: Long, now: Long): List<Record> =
+        dao.bodyWeightsOnce(from, to)
+            .filter { it.source == BodyWeightRow.SOURCE_MANUAL }
+            .map { weightRecord(it, now) }
+
     /** Exports everything in [from, to] (epoch seconds). Returns the number of records written. */
     suspend fun export(from: Long, to: Long, now: Long = System.currentTimeMillis() / 1000): Int = withContext(work) {
         val records = mutableListOf<Record>()
@@ -214,6 +244,10 @@ class HealthConnectExporter(
         if (writesSkinTemperature(granted)) {
             replaced += SkinTemperatureRecord::class to sleepRange(from, to)
             records += skinTemperature(from, to, now)
+        }
+        if (HealthPermission.getWritePermission(WeightRecord::class) in granted) {
+            replaced += WeightRecord::class to TimeRangeFilter.between(Instant.ofEpochSecond(from), Instant.ofEpochSecond(to))
+            records += weights(from, to, now)
         }
 
         for (h in dao.hrvOnce(from, to)) {
@@ -340,6 +374,26 @@ class HealthConnectExporter(
      */
     suspend fun deleteWorkout(start: Long, from: Long, to: Long) {
         writeLock.withLock { store.dropPhoneWorkout(start, from, to) }
+    }
+
+    /**
+     * A measurement [row] was logged, moved or replaced: writes just it, now, with [now] as its version so it
+     * replaces the record its id wrote before. Returns the number of records written; 0 for a weight that isn't the
+     * user's own log, Health Connect gone, or its permission not granted.
+     */
+    suspend fun exportWeight(row: BodyWeightRow, now: Long = System.currentTimeMillis() / 1000): Int {
+        val allowed = row.source == BodyWeightRow.SOURCE_MANUAL && isAvailable() &&
+            HealthPermission.getWritePermission(WeightRecord::class) in client.permissionController.getGrantedPermissions()
+        if (!allowed) return 0
+        writeLock.withLock { store.insert(listOf(weightRecord(row, now))) }
+        return 1
+    }
+
+    /** The measurement [row] was deleted: takes its record out of Health Connect now, by its client id. */
+    suspend fun deleteWeight(row: BodyWeightRow) {
+        if (row.source != BodyWeightRow.SOURCE_MANUAL || !isAvailable()) return
+        if (HealthPermission.getWritePermission(WeightRecord::class) !in client.permissionController.getGrantedPermissions()) return
+        writeLock.withLock { store.dropWeight(row.id) }
     }
 
     /**
@@ -667,6 +721,9 @@ internal interface RecordStore {
 
     suspend fun deleteIds(type: KClass<out Record>, ids: List<String>)
 
+    /** Takes out this app's own records of [type] by clientRecordId, where the time they were written at isn't known. */
+    suspend fun deleteClientIds(type: KClass<out Record>, clientIds: List<String>)
+
     suspend fun deleteRange(type: KClass<out Record>, range: TimeRangeFilter)
 }
 
@@ -761,6 +818,14 @@ internal suspend fun RecordStore.dropPhoneWorkout(start: Long, from: Long, to: L
         val stale = ownRecords(type, range).orEmpty().filter { it.metadata.clientRecordId == id }.map { it.metadata.id }
         stale.chunked(HC_BATCH).forEach { deleteIds(type, it) }
     }
+}
+
+/**
+ * Takes out the logged measurement [id]'s record: it was deleted, and its time may have been edited since, so it is
+ * found by its client id rather than by time.
+ */
+internal suspend fun RecordStore.dropWeight(id: String) {
+    deleteClientIds(WeightRecord::class, listOf("openstrap:weight:$id"))
 }
 
 /** The blood oxygen percents that are kept, and so exported: Zepp's range. */

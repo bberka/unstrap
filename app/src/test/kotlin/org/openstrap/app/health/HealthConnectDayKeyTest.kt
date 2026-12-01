@@ -136,6 +136,11 @@ class HealthConnectDayKeyTest {
             records.removeAll { it.metadata.id in ids }
         }
 
+        override suspend fun deleteClientIds(type: KClass<out Record>, clientIds: List<String>) {
+            deleted += clientIds
+            records.removeAll { it.metadata.clientRecordId in clientIds }
+        }
+
         override suspend fun deleteRange(type: KClass<out Record>, range: TimeRangeFilter) = error("not by range")
     }
 

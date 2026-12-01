@@ -702,3 +702,22 @@ data class DailyCaloriesRow(
 ) {
     val hourlyKcal: List<Float> get() = hourly.split(',').map { it.toFloatOrNull() ?: 0f }
 }
+
+/**
+ * One body weight measurement logged by the user (or imported in the future).
+ * [id] is a stable UUID string so Health Connect `clientRecordId` (`openstrap:weight:$id`)
+ * stays stable across timestamp edits and avoids duplicates on re-sync or future imports (#88).
+ * [timestamp] is epoch seconds (UTC). [weightKg] is always stored in kilograms.
+ */
+@Entity(tableName = "body_weight", indices = [Index("timestamp")])
+data class BodyWeightRow(
+    @PrimaryKey val id: String,
+    val timestamp: Long,
+    val weightKg: Float,
+    @ColumnInfo(defaultValue = "0") val source: Int = SOURCE_MANUAL,
+) {
+    companion object {
+        const val SOURCE_MANUAL = 0
+        const val SOURCE_HEALTH_CONNECT = 1
+    }
+}

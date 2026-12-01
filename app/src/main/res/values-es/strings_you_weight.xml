@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="you_row_weight">Peso</string>
+    <string name="you_weight_title">Peso</string>
+    <string name="you_weight_log">Registrar</string>
+    <string name="you_weight_log_first">Registrar peso</string>
+    <string name="you_weight_empty">Aún no hay pesos registrados</string>
+    <string name="you_weight_trend_need_more">Registra un segundo peso para ver la tendencia</string>
+    <string name="you_weight_range_7d">7 días</string>
+    <string name="you_weight_range_30d">30 días</string>
+    <string name="you_weight_range_90d">90 días</string>
+    <string name="you_weight_history">Historial</string>
+    <string name="you_weight_sheet_add">Registrar peso</string>
+    <string name="you_weight_sheet_edit">Editar peso</string>
+    <string name="you_weight_field_label">Peso</string>
+    <string name="you_weight_date">Fecha</string>
+    <string name="you_weight_time">Hora</string>
+    <string name="you_weight_delete">Eliminar</string>
+    <string name="you_weight_delete_title">Eliminar este peso</string>
+    <string name="you_weight_delete_text">El perfil vuelve al último peso que quede</string>
+    <string name="you_weight_delete_confirm">Eliminar</string>
+    <string name="you_weight_pick_date">Elegir fecha</string>
+    <string name="you_weight_pick_time">Elegir hora</string>
+    <string name="you_weight_hour">Hora</string>
+    <string name="you_weight_minute">Minuto</string>
+    <string name="you_weight_hour_earlier">Una hora antes</string>
+    <string name="you_weight_hour_later">Una hora después</string>
+    <string name="you_weight_minute_earlier">Un minuto antes</string>
+    <string name="you_weight_minute_later">Un minuto después</string>
+    <string name="you_weight_prev_month">Mes anterior</string>
+    <string name="you_weight_next_month">Mes siguiente</string>
+    <string name="you_weight_delta">Cambio %1$s</string>
+    <string name="you_weight_stamp">%1$s, %2$s</string>
+</resources>

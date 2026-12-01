@@ -43,6 +43,7 @@ enum class Page(
 ) {
     You,
     Profile(PageRowKeys.PROFILE),
+    Weight(PageRowKeys.WEIGHT),
     HeartZones(PageRowKeys.HEART_ZONES),
     HealthConnect(PageRowKeys.HEALTH_CONNECT),
     Backup(PageRowKeys.BACKUP),
