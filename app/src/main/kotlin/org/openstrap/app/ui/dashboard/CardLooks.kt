@@ -96,6 +96,8 @@ enum class PictureKind {
     ZoneBar,
     /** Energy, as a glow: its curve so far. */
     Curve,
+    /** Body weight: the 30-day trend line. */
+    WeightTrend,
     /** Words alone. */
     None,
 }

@@ -82,6 +82,7 @@ class TodayLooksTest {
             TodayCard.HeartRate to PictureKind.Line, Activity to PictureKind.HourlyBars,
             Recovery to PictureKind.WeekDots, LoadToday to PictureKind.LevelFill, TodayCard.Recover to PictureKind.CountdownRing,
             Week to PictureKind.WeekRings, TodayCard.HabitAge to PictureKind.AgeScale,
+            TodayCard.Weight to PictureKind.WeightTrend,
             TodayCard.Charge to PictureKind.Curve,
         )
         val seen = mutableSetOf<TodayCard>()
@@ -188,8 +189,8 @@ class TodayLooksTest {
     }
 
     @Test fun `Last night as a strip next to another strip becomes its card`() {
-        // In the evening without Your week, Last night's strip would sit on Start a workout's.
-        val evening = today(Moment.Evening, TodayFacts(), TodayEdits(hidden = setOf(Week)))
+        // In the evening without Your week or Weight, Last night's strip would sit on Start a workout's.
+        val evening = today(Moment.Evening, TodayFacts(), TodayEdits(hidden = setOf(Week, TodayCard.Weight)))
         assertEquals(listOf(Hero, TodayCard.Charge, Activity, TodayCard.HeartRate, LastNight, TodayCard.StartWorkout, EditToday), evening.map { it.card })
         assertEquals(CardSize.Wide, evening.first { it.card == LastNight }.size)
         assertEquals(look(Tier.Picture, Hue.Sleep, PictureKind.StageBar), evening.first { it.card == LastNight }.look)

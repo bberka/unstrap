@@ -210,7 +210,7 @@ fun WeightScreen(vm: WeightViewModel, contentPadding: PaddingValues, onBack: () 
  * time are read; Cancel, or pulling the sheet down, changes nothing.
  */
 @Composable
-private fun WeightEntrySheet(
+internal fun WeightEntrySheet(
     row: BodyWeightRow?,
     imperial: Boolean,
     zone: ZoneId,

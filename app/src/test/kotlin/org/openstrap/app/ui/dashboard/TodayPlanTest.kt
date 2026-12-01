@@ -22,6 +22,7 @@ import org.openstrap.app.ui.dashboard.TodayCard.Recovery
 import org.openstrap.app.ui.dashboard.TodayCard.Stress
 import org.openstrap.app.ui.dashboard.TodayCard.Suggestion
 import org.openstrap.app.ui.dashboard.TodayCard.Week
+import org.openstrap.app.ui.dashboard.TodayCard.Weight
 import org.openstrap.app.ui.dashboard.TodayCard.Workout
 import org.openstrap.app.ui.glow.CardSize
 import org.openstrap.app.ui.glow.GridRow
@@ -44,20 +45,20 @@ class TodayPlanTest {
     private fun rows(m: Moment, facts: TodayFacts = TodayFacts()) = rows(todayCards(m, facts))
 
     @Test fun `each moment has the spec's cards in order`() {
-        assertEquals(listOf(Hero, CheckIn, BodyMorning, LastNight, HeartRate, Activity, Week, StartWorkout, EditToday), cards(Moment.Waking))
+        assertEquals(listOf(Hero, CheckIn, BodyMorning, LastNight, HeartRate, Activity, Week, Weight, StartWorkout, EditToday), cards(Moment.Waking))
         // The body list closes the day's cards (board HaloTodayMidday).
-        assertEquals(listOf(Hero, Recovery, LastNight, Activity, BodyMorning, Week, StartWorkout, EditToday), cards(Moment.Midday))
+        assertEquals(listOf(Hero, Recovery, LastNight, Activity, BodyMorning, Week, Weight, StartWorkout, EditToday), cards(Moment.Midday))
         // The workout window's hero has Start, so no strip.
-        assertEquals(listOf(Hero, Charge, LoadToday, Recover, Activity, LastNight, Week, EditToday), cards(Moment.WorkoutWindow))
+        assertEquals(listOf(Hero, Charge, LoadToday, Recover, Activity, LastNight, Week, Weight, EditToday), cards(Moment.WorkoutWindow))
         assertEquals(
-            listOf(Hero, LoadToday, Recover, Charge, Activity, LastNight, Week, StartWorkout, EditToday),
+            listOf(Hero, LoadToday, Recover, Charge, Activity, LastNight, Week, Weight, StartWorkout, EditToday),
             cards(Moment.After, TodayFacts(workout = true)),
         )
-        assertEquals(listOf(Hero, Charge, Activity, HeartRate, LastNight, Week, StartWorkout, EditToday), cards(Moment.Evening))
+        assertEquals(listOf(Hero, Charge, Activity, HeartRate, LastNight, Week, Weight, StartWorkout, EditToday), cards(Moment.Evening))
         // At night Energy and Heart rate pair and Steps goes wide (board HaloTodayNight), with no Start a workout this late.
-        assertEquals(listOf(Hero, Charge, HeartRate, Activity, LastNight, Week, EditToday), cards(Moment.Night))
+        assertEquals(listOf(Hero, Charge, HeartRate, Activity, LastNight, Week, Weight, EditToday), cards(Moment.Night))
         // During a workout the hero has the live heart rate and one is already under way.
-        assertEquals(listOf(Hero, Activity, Recovery, LastNight, Week, EditToday), cards(Moment.During))
+        assertEquals(listOf(Hero, Activity, Recovery, LastNight, Week, Weight, EditToday), cards(Moment.During))
         // Heart rate shows at waking, the evening and night, never around a workout. No moment has Stress by default.
         for (m in listOf(Moment.WorkoutWindow, Moment.During, Moment.After)) assertFalse("$m", HeartRate in cards(m, TodayFacts(workout = true)))
         for (m in Moment.entries) {
@@ -67,35 +68,35 @@ class TodayPlanTest {
 
     @Test fun `each moment is a grid one size down, as the spec lays it out`() {
         assertEquals(
-            listOf("Hero Large", "CheckIn Strip", "BodyMorning List", "LastNight Wide", "HeartRate+Activity", "Week Wide", "StartWorkout Strip", "EditToday Strip"),
+            listOf("Hero Large", "CheckIn Strip", "BodyMorning List", "LastNight Wide", "HeartRate+Activity", "Week Wide", "Weight Wide", "StartWorkout Strip", "EditToday Strip"),
             rows(Moment.Waking),
         )
         assertEquals(
-            listOf("Hero Large", "Recovery+LastNight", "Activity Wide", "BodyMorning List", "Week Wide", "StartWorkout Strip", "EditToday Strip"),
+            listOf("Hero Large", "Recovery+LastNight", "Activity Wide", "BodyMorning List", "Week Wide", "Weight Wide", "StartWorkout Strip", "EditToday Strip"),
             rows(Moment.Midday),
         )
         assertEquals(
-            listOf("Hero Large", "Charge Wide", "LoadToday+Recover", "Activity Wide", "LastNight Strip", "Week Wide", "EditToday Strip"),
+            listOf("Hero Large", "Charge Wide", "LoadToday+Recover", "Activity Wide", "LastNight Strip", "Week Wide", "Weight Wide", "EditToday Strip"),
             rows(Moment.WorkoutWindow),
         )
-        assertEquals(listOf("Hero Large", "Activity Wide", "Recovery+LastNight", "Week Wide", "EditToday Strip"), rows(Moment.During))
+        assertEquals(listOf("Hero Large", "Activity Wide", "Recovery+LastNight", "Week Wide", "Weight Wide", "EditToday Strip"), rows(Moment.During))
         assertEquals(
             listOf(
-                "Hero Large", "LoadToday+Recover", "Charge Wide", "Activity+LastNight", "Week Wide", "StartWorkout Strip",
+                "Hero Large", "LoadToday+Recover", "Charge Wide", "Activity+LastNight", "Week Wide", "Weight Wide", "StartWorkout Strip",
                 "EditToday Strip",
             ),
             rows(Moment.After, TodayFacts(workout = true)),
         )
         assertEquals(
-            listOf("Hero Large", "Charge Wide", "Activity+HeartRate", "LastNight Strip", "Week Wide", "StartWorkout Strip", "EditToday Strip"),
+            listOf("Hero Large", "Charge Wide", "Activity+HeartRate", "LastNight Strip", "Week Wide", "Weight Wide", "StartWorkout Strip", "EditToday Strip"),
             rows(Moment.Evening),
         )
         assertEquals(
-            listOf("Hero Large", "Charge+HeartRate", "Activity Wide", "LastNight Strip", "Week Wide", "EditToday Strip"),
+            listOf("Hero Large", "Charge+HeartRate", "Activity Wide", "LastNight Strip", "Week Wide", "Weight Wide", "EditToday Strip"),
             rows(Moment.Night),
         )
         // Habit Age, when new, after Your week.
-        assertEquals(listOf("Week Wide", "HabitAge Wide", "StartWorkout Strip", "EditToday Strip"), rows(Moment.Midday, TodayFacts(healthspan = true)).takeLast(4))
+        assertEquals(listOf("Week Wide", "HabitAge Wide", "Weight Wide", "StartWorkout Strip", "EditToday Strip"), rows(Moment.Midday, TodayFacts(healthspan = true)).takeLast(5))
     }
 
     @Test fun `sizes and tiers follow the spec`() {
@@ -128,7 +129,7 @@ class TodayPlanTest {
     @Test fun `strips that need an answer sit under the hero, today only`() {
         val facts = TodayFacts(suggestion = true, alerts = true, healthspan = true)
         assertEquals(listOf(Hero, Suggestion, Alerts, Recovery), cards(Moment.Midday, facts).take(4))
-        assertEquals(listOf(Week, HabitAge, StartWorkout, EditToday), cards(Moment.Midday, facts).takeLast(4))
+        assertEquals(listOf(Week, HabitAge, Weight, StartWorkout, EditToday), cards(Moment.Midday, facts).takeLast(5))
         // A past day: no suggestion or check-in, but its alerts still show.
         val past = cards(layoutMoment(Moment.Evening, isToday = false), facts.copy(isToday = false))
         assertEquals(listOf(Hero, Alerts, BodyMorning), past.take(3))
@@ -175,7 +176,7 @@ class TodayPlanTest {
         val slots = todayCards(Moment.Midday, TodayFacts(alerts = true))
         val edits = TodayEdits(hidden = setOf(Stress), pinned = listOf(HeartRate, LoadToday))
         val out = applyEdits(slots, edits, Moment.Midday)
-        assertEquals(listOf(Hero, Alerts, HeartRate, LoadToday, Recover, Recovery, LastNight, Activity, BodyMorning, Week, StartWorkout, EditToday), out.map { it.card })
+        assertEquals(listOf(Hero, Alerts, HeartRate, LoadToday, Recover, Recovery, LastNight, Activity, BodyMorning, Week, Weight, StartWorkout, EditToday), out.map { it.card })
         // A pin the moment doesn't have comes in at its Today size: Load with To recover as their pair. Heart rate,
         // pinned away from Stress, is a Wide, and the pair under Load's splits, as a pair never follows a pair.
         assertEquals(

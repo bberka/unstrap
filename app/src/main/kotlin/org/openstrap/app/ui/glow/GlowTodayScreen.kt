@@ -196,9 +196,12 @@ fun GlowTodayScreen(
     firstScore: Boolean = false,
     /** Each day's steps and the best before, for the Steps card's goal tag ([ActivityHistory.stepsFacts]). Null climbs only to what the goal tells. */
     activity: org.openstrap.app.ui.dashboard.ActivityHistory? = null,
+    /** Logged body weights, unit preference, and actions for the Today Weight card. */
+    weight: TodayWeight = TodayWeight(),
 ) {
     val list = rememberLazyListState()
     var editing by rememberSaveable { mutableStateOf(false) }
+    var loggingWeight by rememberSaveable { mutableStateOf(false) }
     if (editing) EditTodaySheet(edits, onSave = { onEditsChange(it); editing = false }, onDismiss = { editing = false })
     // The card held on Today, lifted with its menu open while the rest dim (board HaloTodayHold).
     var held by remember { mutableStateOf<TodayCard?>(null) }
@@ -209,7 +212,20 @@ fun GlowTodayScreen(
 
     val zone = ZoneId.systemDefault()
     val now = Instant.now()
-    val isToday = state.date == now.atZone(zone).toLocalDate()
+    val todayDate = now.atZone(zone).toLocalDate()
+    val isToday = state.date == todayDate
+    if (loggingWeight) {
+        org.openstrap.app.ui.device.WeightEntrySheet(
+            row = null,
+            imperial = weight.imperial,
+            zone = zone,
+            today = todayDate,
+            openedNow = { now.atZone(zone) },
+            onSave = { kg, ts -> weight.onLog(kg, ts); loggingWeight = false },
+            onDelete = null,
+            onDismiss = { loggingWeight = false },
+        )
+    }
     org.openstrap.app.ui.components.HoldLiveHeartRate(isToday)
     val rec = recovery
     val lastWorkout = workouts.maxByOrNull { it.end }
@@ -324,8 +340,9 @@ fun GlowTodayScreen(
                                         else -> TodayRow(slot, ctx, healthspan, history, checkIn, onCheckIn, onOpenMetric,
                                             onOpenWorkout, onOpenHealthspan, onOpenProfile, suggestion,
                                             onSaveSuggestion, onDismissSuggestion, onOpen, usualSteps, onRetryRecovery,
+                                            todayDate,
                                             if (slot.size == CardSize.Small) Modifier.fillMaxSize() else Modifier, onStartSport = onStartSport,
-                                            stepsFacts = stepsFacts)
+                                            stepsFacts = stepsFacts, weight = weight, onLogWeight = { loggingWeight = true })
                                     }
                                 }
                             }
@@ -881,12 +898,15 @@ private fun TodayRow(
     onOpenWorkout: (Long) -> Unit, onOpenHealthspan: () -> Unit, onOpenProfile: () -> Unit,
     suggestion: org.openstrap.app.data.WorkoutSuggestions.Suggestion?, onSaveSuggestion: () -> Unit, onDismissSuggestion: () -> Unit,
     onOpen: (org.openstrap.app.ui.dashboard.Detail) -> Unit, usualSteps: List<Float>?, onRetryRecovery: () -> Unit,
+    todayDate: LocalDate,
     /** The size a Small takes in its row. */
     modifier: Modifier = Modifier,
     /** Opens Ready with a sport, for Start a workout. */
     onStartSport: (Int) -> Unit = {},
     /** The day's steps against the goal, for the Steps card's goal tag. */
     stepsFacts: org.openstrap.app.ui.dashboard.GoalFacts? = null,
+    weight: TodayWeight = TodayWeight(),
+    onLogWeight: () -> Unit = {},
 ) {
     val s = ctx.state
     // Each card draws its picture at the size its slot gives it (spec 4.2): a Small small, the rest wide.
@@ -993,6 +1013,7 @@ private fun TodayRow(
         TodayCard.Week -> WeekCard(s, history, onClick = { onOpen(org.openstrap.app.ui.dashboard.Detail.Week) })
         // Habit Age's home is the foot of Recovery; Today shows the same card when there's a new estimate, or pinned.
         TodayCard.HabitAge -> HabitAgeEdgeCard(healthspan, onOpenHealthspan, onOpenProfile)
+        TodayCard.Weight -> WeightTodayCard(weight, ctx.zone, todayDate, onLogWeight, modifier)
         // Never at night, whatever the plan says: the day's done (spec 4.2).
         TodayCard.StartWorkout -> if (ctx.moment != Moment.Night) StartWorkoutStrip(ctx.usualSport, onStartSport)
         // Right now is in no moment any more, and a pin of it saved before drops out.

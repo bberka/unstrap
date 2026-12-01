@@ -61,6 +61,7 @@ private fun ownLook(slot: TodaySlot, moment: Moment?): CardLook = when (slot.car
     TodayCard.Workout -> picture(Hue.Heart, PictureKind.ZoneBar)
     TodayCard.Week -> picture(Hue.Steps, PictureKind.WeekRings)
     TodayCard.HabitAge -> picture(Hue.HabitAge, PictureKind.AgeScale)
+    TodayCard.Weight -> picture(Hue.Neutral, PictureKind.WeightTrend)
     TodayCard.EditToday -> CardLook(Tier.Plain, Hue.Neutral)
 }
 
@@ -122,7 +123,7 @@ fun lookClashes(
  * workout ([move] only lets it go up).
  */
 private fun TodaySlot.movable() =
-    (pinned || card == TodayCard.Week || card == TodayCard.HabitAge || card == TodayCard.CheckIn) &&
+    (pinned || card == TodayCard.Week || card == TodayCard.HabitAge || card == TodayCard.Weight || card == TodayCard.CheckIn) &&
         size != CardSize.Small && size != CardSize.Tall
 
 /** The places a card can be put in [slots] without splitting a Small pair: the start of each grid row, and the end. */
