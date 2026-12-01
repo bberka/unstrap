@@ -273,6 +273,9 @@ private fun TabRoot(
         Tab.Today -> CompositionLocalProvider(LocalGlowMood provides (today.moment?.let(::momentMood) ?: GlowMood.Day)) {
             val edits by rootVm.todayEdits.collectAsStateWithLifecycle()
             val habitAgeSeen by rootVm.habitAgeSeenAsOf.collectAsStateWithLifecycle()
+            val weightEntries by container.bodyWeight.entries.collectAsStateWithLifecycle(emptyList())
+            val profile by container.settings.profile.collectAsStateWithLifecycle(org.openstrap.app.data.settings.UserProfile())
+            val weightScope = androidx.compose.runtime.rememberCoroutineScope()
             GlowTodayScreen(
                 day, live.bpm, header = { TabHeader(Tab.Today, header) }, contentPadding = padding, moment = today.moment,
                 onOpenMetric = { openStack(Tab.Today, Detail.OfMetric(it)) },
@@ -308,6 +311,12 @@ private fun TabRoot(
                 onSyncNow = container.strap::syncNow,
                 usualBedtime = today.usualBedtime,
                 wear = shown.wear, firstScore = shown.firstScore,
+                weight = org.openstrap.app.ui.glow.TodayWeight(
+                    entries = weightEntries,
+                    imperial = profile.usesImperial,
+                    onOpen = { onOpenPage(Page.Weight) },
+                    onLog = { kg, ts -> weightScope.launch { org.openstrap.app.data.catching { container.bodyWeight.log(kg, ts) } } },
+                ),
             )
         }
         Tab.Recovery -> GlowRecoveryScreen(

@@ -27,6 +27,7 @@
     <string name="day_card_workout">运动</string>
     <string name="day_card_week">你的一周</string>
     <string name="day_card_habit_age">习惯年龄</string>
+    <string name="day_card_weight">体重</string>
     <string name="day_card_start_workout">开始运动</string>
     <string name="day_pair_ready">将手环放在充电座上，靠近这台手机。</string>
     <string name="day_pair_searching">正在寻找附近的手环。</string>

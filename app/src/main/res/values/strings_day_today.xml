@@ -40,6 +40,7 @@
     <string name="day_card_workout">The workout</string>
     <string name="day_card_week">Your week</string>
     <string name="day_card_habit_age">Habit Age</string>
+    <string name="day_card_weight">Weight</string>
     <string name="day_card_start_workout">Start a workout</string>
 
     <!-- Today while pairing a strap, under the strap: before the scan. -->
