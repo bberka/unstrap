@@ -205,4 +205,16 @@
     <string name="workout_live_not_saved_note">No se pudo guardar el entrenamiento, así que sigue grabando.</string>
     <string name="workout_live_try_again">Intentar de nuevo</string>
     <string name="workout_live_total_paused">%1$s, en pausa</string>
+    <string name="workout_live_figure_min_bpm">ppm mín.</string>
+    <string name="workout_live_figure_total_kcal">kcal totales</string>
+    <string name="workout_live_figure_paused">En pausa</string>
+    <string name="workout_live_figure_total_reps">Repeticiones</string>
+    <string name="workout_live_figure_work_time">Trabajo</string>
+    <string name="workout_live_figure_rest_time">Descanso</string>
+    <string name="workout_live_figure_elevation">Altitud</string>
+    <string name="workout_live_figure_fastest_pace">Ritmo más rápido</string>
+    <string name="workout_live_figure_fastest_speed">Velocidad máx.</string>
+    <string name="workout_live_zones_none">Aún sin tiempo en zonas</string>
+    <string name="workout_live_stats_energy">Energía</string>
+    <string name="workout_live_stats_session">Sesión</string>
 </resources>

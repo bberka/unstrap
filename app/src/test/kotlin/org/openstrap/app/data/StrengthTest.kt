@@ -88,4 +88,23 @@ class StrengthTest {
         assertEquals(null, Strength.peak(listOf(10L to 120, 50L to 160), 20, 40))
         assertEquals(null, Strength.peak(emptyList(), 0, 40))
     }
+
+    @Test
+    fun totalRepsWorkAndRestSeconds() {
+        val sets = listOf(
+            org.openstrap.app.data.db.AppWorkoutSet(1, 0, start = 100, end = 145, restEnd = 235, reps = 10, weightKg = 60f),
+            org.openstrap.app.data.db.AppWorkoutSet(1, 1, start = 240, end = 290, restEnd = 380, reps = 8, weightKg = 65f),
+            // Unfinished set: ignored by totalReps, workSeconds, restSeconds.
+            org.openstrap.app.data.db.AppWorkoutSet(1, 2, start = 390, end = null, restEnd = null, reps = 12, weightKg = 65f),
+            // Finished unlogged set with no rest.
+            org.openstrap.app.data.db.AppWorkoutSet(1, 3, start = 500, end = 530, restEnd = null, reps = null, weightKg = null),
+        )
+        assertEquals(18, Strength.totalReps(sets))
+        assertEquals(45L + 50L + 30L, Strength.workSeconds(sets))
+        assertEquals(90L + 90L, Strength.restSeconds(sets))
+        assertNull(Strength.totalReps(emptyList()))
+        assertNull(Strength.totalReps(listOf(set(0, null, null, null))))
+        assertEquals(0L, Strength.workSeconds(emptyList()))
+        assertEquals(0L, Strength.restSeconds(emptyList()))
+    }
 }

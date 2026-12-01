@@ -80,4 +80,11 @@
     </plurals>
     <string name="workout_detail_strap_from">De %1$s: %2$s.</string>
     <string name="workout_detail_strap_from_start">Desde su inicio: %1$s.</string>
+    <string name="workout_detail_fact_total_reps">Repeticiones</string>
+    <string name="workout_detail_fact_work_rest">Trabajo / descanso</string>
+    <string name="workout_detail_fact_work_time">Tiempo de trabajo</string>
+    <string name="workout_detail_fact_rest_note">Descanso %1$s</string>
+    <string name="workout_detail_fact_elevation">Altitud</string>
+    <string name="workout_detail_fact_fastest_pace">Ritmo más rápido</string>
+    <string name="workout_detail_fact_fastest_speed">Velocidad más rápida</string>
 </resources>

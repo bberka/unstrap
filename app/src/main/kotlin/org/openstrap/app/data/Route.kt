@@ -410,6 +410,22 @@ object Route {
         return total
     }
 
+    /**
+     * The lowest and highest altitude of [points] that count (accuracy within [MAX_ACCURACY_M]) and carry one; null
+     * without at least two heights to compare.
+     */
+    fun elevationRange(points: List<Point>): Pair<Double, Double>? {
+        val heights = points.filter { it.accuracy <= MAX_ACCURACY_M }.mapNotNull { it.altitude }
+        return if (heights.size < 2) null else heights.min() to heights.max()
+    }
+
+    /**
+     * The quickest whole split in [splits], as seconds per kilometre: only splits of a whole [unit] count, so the
+     * partial last one can't flatter it. Null without one.
+     */
+    fun fastestSplitPace(splits: List<Split>, unit: Double = UnitSetting.system.splitMeters): Double? =
+        splits.filter { it.meters >= unit && it.seconds > 0 }.minOfOrNull { it.pace }
+
     /** Seconds per kilometre over the last [windowS] seconds of [points], or null with too little to say. */
     fun currentPace(points: List<Point>, windowS: Long = 30): Double? {
         val clean = track(points)

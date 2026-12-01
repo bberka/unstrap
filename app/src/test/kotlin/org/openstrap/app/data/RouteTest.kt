@@ -304,4 +304,22 @@ class RouteTest {
         assertEquals(0.0, Route.climb(listOf(at(0, 100.0), at(1, 150.0, acc = 80f), at(2, 101.0)))!!, 1e-6)
         assertNull(Route.climb(listOf(at(0, null), at(1, null))))
     }
+
+    @Test
+    fun elevationRangeAndFastestSplitPace() {
+        fun at(t: Long, h: Double?, acc: Float = 5f) = Route.Point(t, 51.5, -0.1, acc, altitude = h)
+        val pts = listOf(at(0, 112.0), at(1, 184.0), at(2, 500.0, acc = 80f), at(3, 140.0))
+        assertEquals(112.0 to 184.0, Route.elevationRange(pts))
+        assertNull(Route.elevationRange(listOf(at(0, 112.0))))
+        assertNull(Route.elevationRange(listOf(at(0, null), at(1, null))))
+
+        val splits = listOf(
+            Route.Split(0, 320, 320, 1000.0),
+            Route.Split(1, 610, 290, 1000.0),
+            // Partial split is faster in pace but must be ignored.
+            Route.Split(2, 700, 90, 400.0),
+        )
+        assertEquals(290.0, Route.fastestSplitPace(splits, unit = 1000.0)!!, 1e-6)
+        assertNull(Route.fastestSplitPace(listOf(Route.Split(0, 90, 90, 400.0)), unit = 1000.0))
+    }
 }

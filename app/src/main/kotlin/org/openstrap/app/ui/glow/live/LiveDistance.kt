@@ -76,6 +76,7 @@ import org.openstrap.app.ui.glow.WaitingDash
 import org.openstrap.app.ui.glow.workoutClock
 import org.openstrap.app.ui.glow.dotClock
 import org.openstrap.app.ui.dashboard.LocalHeartZones
+import org.openstrap.app.ui.workout.ZoneSeconds
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.openstrap.app.R
@@ -108,6 +109,8 @@ internal fun LiveDistanceScreen(
     onSkip: () -> Unit = {},
     split: Boolean = false,
     compact: Boolean = false,
+    /** The time in each zone so far, for the stats page. */
+    zoneSeconds: ZoneSeconds = ZoneSeconds(List(Workouts.ZONES) { 0 }),
 ) {
     val heartZones = LocalHeartZones.current
     val pager = rememberPagerState(initialPage = LiveView.of(liveView).ordinal) { LiveView.entries.size }
@@ -229,6 +232,13 @@ internal fun LiveDistanceScreen(
                         ),
                         bottomRoom = bar, heartPill = !split,
                     )
+                }
+                // The stats page (issue #94): the workout so far, off the same route and readings.
+                LiveView.Stats -> LiveFrame(
+                    r, color, connected, pagePadding, controls, lap, time = { active.value }, smallTime = compact,
+                    battery = battery, status = status, fill = true, bottomRoom = bar,
+                ) {
+                    LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, route = route, speed = speed)
                 }
             }
         }

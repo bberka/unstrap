@@ -75,6 +75,9 @@ import org.openstrap.app.ui.theme.AppIcons
 import org.openstrap.app.presentation.WorkoutCopy
 import org.openstrap.app.ui.workout.strengthMoment
 import org.openstrap.app.ui.dashboard.LocalHeartZones
+import org.openstrap.app.ui.workout.ZoneSeconds
+import org.openstrap.app.data.WorkoutRecorder
+import org.openstrap.app.data.Workouts
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -110,6 +113,12 @@ internal fun LiveStrengthScreen(
     onExercise: (String?) -> Unit,
     onLog: (index: Int, exercise: String?, reps: Int, kg: Float) -> Unit,
     compact: Boolean = false,
+    /** The workout's heart rate so far (average, peak, lowest), for the figures and the stats page. */
+    stats: WorkoutRecorder.Stats? = null,
+    /** The time in each zone so far, for the stats page. */
+    zoneSeconds: ZoneSeconds = ZoneSeconds(List(Workouts.ZONES) { 0 }),
+    /** The energy so far, for the stats page. */
+    kcal: WorkoutRecorder.Kcal? = null,
 ) {
     val heartZones = LocalHeartZones.current
     val now = nowTickingState()
@@ -129,73 +138,84 @@ internal fun LiveStrengthScreen(
     val unlogged = r.sets.lastOrNull { it.end != null }?.takeIf { r.logSets && it.reps == null && it.index !in skipped && !r.inSet }
     val active = activeSecondsState(r)
     val sport = if (r.resting && !r.paused) RestColor else liveColor(r)
-    LiveFrame(
+    // A paused workout keeps the paused view, with the peak it reached while moving: a pause holds the readings, so the
+    // last one is not the peak (the average from the live stats when they're there, the history's otherwise).
+    if (r.paused) LiveFrame(
         r, color, connected, contentPadding, controls, time = { active.value },
         battery = (connection as? ConnectionState.Connected)?.batteryPercent, fill = true, pauseWhite = false,
         paused = { LivePaused(r, liveHeartRate.takeIf { connected }, history, listOf(
             r.setsCounted.toString() to stringResource(R.string.workout_live_figure_sets),
             Strength.kgLifted(r.sets)?.let { Strength.kgText(it) } to stringResource(R.string.workout_live_figure_kg_lifted),
-            r.workout.maxHeartRate?.toString() to stringResource(R.string.workout_live_figure_peak_bpm),
+            (stats?.max ?: history.maxOfOrNull { it.second } ?: r.workout.maxHeartRate)?.toString() to
+                stringResource(R.string.workout_live_figure_peak_bpm),
         )) },
-    ) {
-        val moment = steady
-        // Board HaloLiveStrengthSet and HaloLiveStrengthRest: the lit hero, a solid card, the plain figures, then the
-        // screen's own next step as the one white tap, with Pause dark.
-        StrengthHero(r, moment, momentNow, sport) { naming = true }
-        if (!compact) LiveCard {
-            if (r.resting && !r.inSet) {
-                HeartLine(
-                    bpm, r.maxHeartRate, r.paused,
-                    unit = moment.drop?.takeIf { it > 0 && bpm != null }?.let { stringResource(R.string.workout_live_bpm_down_unit, it) },
-                )
-                val since = r.sets.lastOrNull()?.end
-                val rule = Strength.Rest.parse(r.workout.rest) ?: Strength.Rest.DEFAULT
-                if (since != null) FallingHeart(remember(history, since) { history.filter { it.first >= since - 10 } }, rule.belowBpm)
-                // Two lines, what the line is and then when rest ends, so they never run into one sentence.
-                Column(verticalArrangement = Arrangement.spacedBy(Space.S4)) {
-                    Text(stringResource(R.string.workout_live_sets_falling_description), color = GlowType.noteColor,
-                        style = GlowType.noteSmall)
-                    Text(WorkoutCopy.restRule(rule.belowBpm), color = RestColor, style = GlowType.noteSmall)
+    ) {}
+    // Running, the screen and the stats page it swipes to (issue #94), under one bar.
+    else LiveStatsPager(
+        r, color, connected, contentPadding, controls, time = { active.value },
+        battery = (connection as? ConnectionState.Connected)?.batteryPercent, pauseWhite = false,
+        main = {
+            val moment = steady
+            // Board HaloLiveStrengthSet and HaloLiveStrengthRest: the lit hero, a solid card, the plain figures, then the
+            // screen's own next step as the one white tap, with Pause dark.
+            StrengthHero(r, moment, momentNow, sport) { naming = true }
+            if (!compact) LiveCard {
+                if (r.resting && !r.inSet) {
+                    HeartLine(
+                        bpm, r.maxHeartRate, r.paused,
+                        unit = moment.drop?.takeIf { it > 0 && bpm != null }
+                            ?.let { stringResource(R.string.workout_live_bpm_down_unit, it) },
+                    )
+                    val since = r.sets.lastOrNull()?.end
+                    val rule = Strength.Rest.parse(r.workout.rest) ?: Strength.Rest.DEFAULT
+                    if (since != null) FallingHeart(remember(history, since) { history.filter { it.first >= since - 10 } }, rule.belowBpm)
+                    // Two lines, what the line is and then when rest ends, so they never run into one sentence.
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.S4)) {
+                        Text(stringResource(R.string.workout_live_sets_falling_description), color = GlowType.noteColor,
+                            style = GlowType.noteSmall)
+                        Text(WorkoutCopy.restRule(rule.belowBpm), color = RestColor, style = GlowType.noteSmall)
+                    }
+                } else {
+                    HeartLine(bpm, r.maxHeartRate, r.paused)
+                    DoneSets(r.sets, history, logSets = r.logSets, pending = unlogged?.index)
                 }
-            } else {
-                HeartLine(bpm, r.maxHeartRate, r.paused)
-                DoneSets(r.sets, history, logSets = r.logSets, pending = unlogged?.index)
             }
-        }
-        if (!compact) {
-            val kg = Strength.kgLifted(r.sets)?.let { Strength.kgText(it) }
-            val avg = history.takeIf { it.isNotEmpty() }?.let { h -> h.sumOf { it.second } / h.size }
-            LiveFigures(listOf(
-                kg to stringResource(R.string.workout_live_figure_kg_lifted),
-                r.setsCounted.toString() to stringResource(R.string.workout_live_figure_sets),
-                avg?.toString() to stringResource(R.string.workout_live_figure_avg_bpm),
-            ))
-        }
-        Spacer(Modifier.weight(1f))
-        when {
-            r.inSet -> HaloButton(
-                stringResource(R.string.workout_live_sets_set_done), { haptics.perform(HapticEvent.SetDone); onSetDone() },
-                Modifier.fillMaxWidth(), HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.Tick02,
-            )
-            else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonSpec.PairGap)) {
-                if (r.resting) HaloButton(
-                    stringResource(R.string.workout_live_sets_add_30_s), onExtendRest, Modifier.width(96.dp),
-                    HaloButtonVariant.Secondary, HaloButtonSize.Main,
+            if (!compact) {
+                val kg = Strength.kgLifted(r.sets)?.let { Strength.kgText(it) }
+                val avg = stats?.average ?: history.takeIf { it.isNotEmpty() }?.let { h -> h.sumOf { it.second } / h.size }
+                LiveFigures(listOf(
+                    kg to stringResource(R.string.workout_live_figure_kg_lifted),
+                    r.setsCounted.toString() to stringResource(R.string.workout_live_figure_sets),
+                    avg?.toString() to stringResource(R.string.workout_live_figure_avg_bpm),
+                ))
+            }
+            Spacer(Modifier.weight(1f))
+            when {
+                r.inSet -> HaloButton(
+                    stringResource(R.string.workout_live_sets_set_done), { haptics.perform(HapticEvent.SetDone); onSetDone() },
+                    Modifier.fillMaxWidth(), HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.Tick02,
                 )
-                HaloButton(
-                    stringResource(R.string.workout_live_sets_start_set, moment.setNumber), onStartSet, Modifier.weight(1f),
-                    HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.PlayFill,
+                else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonSpec.PairGap)) {
+                    if (r.resting) HaloButton(
+                        stringResource(R.string.workout_live_sets_add_30_s), onExtendRest, Modifier.width(96.dp),
+                        HaloButtonVariant.Secondary, HaloButtonSize.Main,
+                    )
+                    HaloButton(
+                        stringResource(R.string.workout_live_sets_start_set, moment.setNumber), onStartSet, Modifier.weight(1f),
+                        HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.PlayFill,
+                    )
+                }
+            }
+            val target = r.workout.setsTarget
+            if (!compact && target != null && moment.done >= target && !r.inSet) {
+                Text(
+                    pluralStringResource(R.plurals.workout_live_sets_all_done, target, target), color = GlowType.noteColor,
+                    style = GlowType.secondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                 )
             }
-        }
-        val target = r.workout.setsTarget
-        if (!compact && target != null && moment.done >= target && !r.inSet) {
-            Text(
-                pluralStringResource(R.plurals.workout_live_sets_all_done, target, target), color = GlowType.noteColor,
-                style = GlowType.secondary, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-            )
-        }
-    }
+        },
+        statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal) },
+    )
     if (unlogged != null) LogCard(
         unlogged, r.sets, exercises, history, restLeft = { momentNow().restLeft },
         onSave = { exercise, reps, kg -> onLog(unlogged.index, exercise, reps, kg) },

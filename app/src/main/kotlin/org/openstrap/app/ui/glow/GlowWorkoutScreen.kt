@@ -239,22 +239,17 @@ private fun PastSummary(
                     FamilySection(family, summary, emptyList(), others, weekStarts, heartLine = false, figures = hero.figures)
                     // Always there, even before any heart rate, since it holds Trim.
                     HeartRateCard(a, trim)
-                    val facts = WorkoutDetailCopy.facts(
-                        a.distanceMeters, a.distanceFromSteps, (a.durationSeconds - a.activeSeconds).coerceAtLeast(0), w.steps, w.calories,
-                        activeKcal = Workouts.activeKcal(a, null),
-                    ) + listOfNotNull(WorkoutDetailCopy.targetFact(a.target, a.targetReachedSeconds, a.activeKcal?.roundToInt()))
-                    // The map is in the route card for a run; any other kind with a kept route has it here. The figures
-                    // the hero's row shows are not said twice: only what it doesn't have.
-                    val map = family != Workouts.Family.Distance && Route.mappable(summary.route)
-                    val rest = facts.filter { it.kind != WorkoutFact.Kind.Distance && it.kind != WorkoutFact.Kind.Calories }
-                    if (rest.isNotEmpty() || map) WorkoutFacts(rest, summary.takeIf { map }, null)
+                    // The map is in the route card for a run; any other kind with a kept route has it here.
+                    val mapping = family != Workouts.Family.Distance && Route.mappable(summary.route)
+                    val facts = remember(family, summary) { phoneSummaryFacts(family, summary) }
+                    if (facts.isNotEmpty() || mapping) WorkoutFacts(facts, summary.takeIf { mapping }, null)
                     val inDay = Workouts.activeKcal(a, null)?.let { k ->
                         val date = Instant.ofEpochSecond(a.shownStart).atZone(ZoneId.systemDefault()).toLocalDate()
                         val sport = WorkoutDetailCopy.sport(w.sportType)
                         CaloriesCopy.inYourDay(sport, k, dayActiveKcal?.roundToInt(), date, LocalDate.now(), true)
                     }
                     // Zones and splits for the kinds whose section doesn't already show them.
-                    if (zonesPanelShown(family, summary, zones)) ZoneStripPanel(zones)
+                    if (zonesPanelShown(family, summary, zones)) ZonesList(zones, a.maxHeartRate)
                     if (inDay != null) InYourDayCard(inDay, onOpenDay)
                     val drop = WorkoutDetailCopy.dropLine(a.recovery60, a.recoveryIsMeaningful, null)
                     if (w.trainingLoad != null || (a.recoveryMinutes ?: 0) > 0 || drop != null) {
@@ -274,10 +269,12 @@ private fun PastSummary(
  * Whether a past phone workout's page has its own time in zones panel: not when the family section already shows them,
  * as an indoor card does, and a run with no route, splits or laps has one ([hasRunCard]).
  */
-private fun zonesPanelShown(family: Workouts.Family, summary: PhoneSummary, zones: ZoneSeconds): Boolean = when {
+internal fun zonesPanelShown(
+    family: Workouts.Family, summary: PhoneSummary, zones: ZoneSeconds, liveRoute: List<Route.Point> = emptyList(),
+): Boolean = when {
     zones.sum() <= 0 -> false
     family == Workouts.Family.IndoorCardio || family == Workouts.Family.Games -> false
-    family == Workouts.Family.Distance -> hasRunCard(summary)
+    family == Workouts.Family.Distance -> hasRunCard(summary, liveRoute)
     else -> true
 }
 
@@ -289,7 +286,7 @@ private fun zonesPanelShown(family: Workouts.Family, summary: PhoneSummary, zone
  * even before any heart rate has arrived.
  */
 @Composable
-private fun HeartRateCard(a: WorkoutAnalysis, trim: WorkoutTrim? = null) {
+internal fun HeartRateCard(a: WorkoutAnalysis, trim: WorkoutTrim? = null) {
     val w = a.workout
     val first = a.shownStart
     val last = (a.heartRate.maxOfOrNull { it.timestamp } ?: a.end).coerceIn(a.end, a.end + Workouts.RECOVERY_TAIL_S)
@@ -421,7 +418,7 @@ private fun InYourDayCard(text: String, onOpen: (() -> Unit)?) {
  * rows on a solid card, and the map under them when the route was kept.
  */
 @Composable
-private fun WorkoutFacts(facts: List<WorkoutFact>, summary: PhoneSummary?, workout: WorkoutAnalysis?) {
+internal fun WorkoutFacts(facts: List<WorkoutFact>, summary: PhoneSummary?, workout: WorkoutAnalysis?) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.S12)) {
         if (workout != null) {
             val distance = facts.firstOrNull { it.kind == WorkoutFact.Kind.Distance }
@@ -451,7 +448,7 @@ private fun WorkoutFacts(facts: List<WorkoutFact>, summary: PhoneSummary?, worko
 
 /** The (i) on the Load card: Load, training effect, time to recover, the heart rate drop and VO2 max explained. */
 @Composable
-private fun EffectInfo(a: WorkoutAnalysis, usual: Float?, strap: List<WorkoutAnalysis>, fromStrap: Boolean, onDismiss: () -> Unit) {
+internal fun EffectInfo(a: WorkoutAnalysis, usual: Float?, strap: List<WorkoutAnalysis>, fromStrap: Boolean, onDismiss: () -> Unit) {
     val w = a.workout
     val sheet = WorkoutDetailCopy.effectSheet(
         aerobic = w.aerobicTrainingEffect, anaerobic = w.anaerobicTrainingEffect, load = w.trainingLoad, usualLoad = usual,

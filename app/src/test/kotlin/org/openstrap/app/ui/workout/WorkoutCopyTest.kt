@@ -110,6 +110,7 @@ class WorkoutCopyTest {
     @Test fun `the last view is remembered, Heart by default`() {
         assertEquals(LiveView.Heart, LiveView.of(null))
         assertEquals(LiveView.Map, LiveView.of(LiveView.Map.ordinal))
+        assertEquals(LiveView.Stats, LiveView.of(LiveView.Stats.ordinal))
         assertEquals(LiveView.Heart, LiveView.of(LiveView.Heart.ordinal))
         assertEquals(LiveView.Heart, LiveView.of(7))
         assertEquals(LiveView.Heart, LiveView.of(-1))

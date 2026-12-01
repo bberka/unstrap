@@ -73,6 +73,21 @@ object Strength {
         return if (logged.isEmpty()) null else logged.sumOf { it.reps!! * it.weightKg!!.toDouble() }.toFloat()
     }
 
+    /** Reps done over the finished sets ([end] and [reps] both logged); null without any, or when none was counted. */
+    fun totalReps(sets: List<org.openstrap.app.data.db.AppWorkoutSet>): Int? =
+        sets.mapNotNull { s -> s.reps?.takeIf { s.end != null } }.sum().takeIf { it > 0 }
+
+    /** Seconds under the bar: the finished sets' [end] less [start], never negative. */
+    fun workSeconds(sets: List<org.openstrap.app.data.db.AppWorkoutSet>): Long =
+        sets.sumOf { s -> s.end?.let { (it - s.start).coerceAtLeast(0L) } ?: 0L }
+
+    /** Seconds spent resting: each finished set's [restEnd] less its [end], where a rest was recorded. */
+    fun restSeconds(sets: List<org.openstrap.app.data.db.AppWorkoutSet>): Long = sets.sumOf { s ->
+        val end = s.end
+        val restEnd = s.restEnd
+        if (end != null && restEnd != null && restEnd > end) restEnd - end else 0L
+    }
+
     /**
      * The highest heart rate of [readings] (time, bpm, oldest first, as every workout's are) from [from] to [to]; null
      * without any. Found by a binary search and a scan of just that stretch: it's asked once per set row and round.

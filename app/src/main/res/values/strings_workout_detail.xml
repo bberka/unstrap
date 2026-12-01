@@ -86,6 +86,20 @@
     <string name="workout_detail_target_short">Not reached, <xliff:g id="burned" example="212">%1$s</xliff:g> of <xliff:g id="kcal" example="300">%2$s</xliff:g></string>
     <!-- Under Target: not reached, with no figure to show. -->
     <string name="workout_detail_target_not_reached">Not reached</string>
+    <!-- A fact's name on a strength workout: all the reps of its finished sets. -->
+    <string name="workout_detail_fact_total_reps">Total reps</string>
+    <!-- A fact's name on a strength workout: the time under the bar and the time resting, side by side. -->
+    <string name="workout_detail_fact_work_rest">Work / rest</string>
+    <!-- A fact's name on a strength workout with no rests logged: the time under the bar alone. -->
+    <string name="workout_detail_fact_work_time">Work time</string>
+    <!-- Under Work / rest: the time spent resting, which the Work / rest figure doesn't count. -->
+    <string name="workout_detail_fact_rest_note">Rest <xliff:g id="time" example="18:15">%1$s</xliff:g></string>
+    <!-- A fact's name on a run or a ride: the lowest and highest altitude of its route. One word. -->
+    <string name="workout_detail_fact_elevation">Elevation</string>
+    <!-- A fact's name on a run: the pace of its quickest whole kilometre (or mile). -->
+    <string name="workout_detail_fact_fastest_pace">Fastest pace</string>
+    <!-- A fact's name on a ride: the speed of its quickest whole kilometre (or mile). -->
+    <string name="workout_detail_fact_fastest_speed">Fastest speed</string>
 
     <!-- The Load card's line: how many bpm the heart rate fell in the minute after the end. -->
     <string name="workout_detail_drop">Heart rate drop of <xliff:g id="bpm" example="30">%1$d</xliff:g> bpm in the first minute.</string>

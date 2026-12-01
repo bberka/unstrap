@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,6 +86,11 @@ internal fun LiveMindScreen(
     controls: LiveControls,
     split: Boolean = false,
     compact: Boolean = false,
+    stats: org.openstrap.app.data.WorkoutRecorder.Stats? = null,
+    zoneSeconds: org.openstrap.app.ui.workout.ZoneSeconds = org.openstrap.app.ui.workout.ZoneSeconds(
+        List(org.openstrap.app.data.Workouts.ZONES) { 0 },
+    ),
+    kcal: org.openstrap.app.data.WorkoutRecorder.Kcal? = null,
 ) {
     val connected = connection is ConnectionState.Connected
     val bpm = liveHeartRate.takeIf { connected && !r.paused }
@@ -92,9 +98,10 @@ internal fun LiveMindScreen(
     val length = (WorkoutTarget.parse(r.workout.target) as? WorkoutTarget.Time)?.seconds
     var touched by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var dim by remember { mutableStateOf(false) }
-    LaunchedEffect(touched, r.paused) {
+    var page by remember { mutableIntStateOf(0) }
+    LaunchedEffect(touched, r.paused, page) {
         dim = false
-        if (r.paused) return@LaunchedEffect
+        if (r.paused || page != 0) return@LaunchedEffect
         delay(DIM_AFTER_MS)
         dim = true
     }
@@ -115,7 +122,7 @@ internal fun LiveMindScreen(
         // Board HaloLiveMind: the time as the violet hero, the heart line in a solid card, a quiet hint under them.
         val color = liveColor(r)
         val tint = heroTint(color)
-        LiveFrame(r, color, connected, contentPadding, controls, time = null, quiet = true, tapHint = !compact) {
+        val main: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             LiveHero(color, liveAngle(r)) {
                 HeroTitle(
                     stringResource(R.string.workout_live_mind_time_title),
@@ -127,26 +134,39 @@ internal fun LiveMindScreen(
                         stringResource(R.string.workout_live_mind_open), tint,
                 )
             }
-            if (split) return@LiveFrame
-            val now = recent.lastOrNull()?.first ?: (System.currentTimeMillis() / 1000)
-            val values = remember(recent) { bucketRecent(recent, now) }
-            val first = values.firstOrNull { it != null }?.toInt()
-            LiveCard {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.workout_live_heart_title), color = Color.White, style = GlowType.cardTitle, maxLines = 1,
-                        modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.workout_live_mind_settling), color = GlowType.noteColor, style = GlowType.noteSmall)
+            if (!split) {
+                val now = recent.lastOrNull()?.first ?: (System.currentTimeMillis() / 1000)
+                val values = remember(recent) { bucketRecent(recent, now) }
+                val first = values.firstOrNull { it != null }?.toInt()
+                LiveCard {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.workout_live_heart_title), color = Color.White, style = GlowType.cardTitle,
+                            maxLines = 1, modifier = Modifier.weight(1f),
+                        )
+                        Text(stringResource(R.string.workout_live_mind_settling), color = GlowType.noteColor, style = GlowType.noteSmall)
+                    }
+                    // The heart rate as one thin line edge to edge, with a dot at now: no axis, no numbers.
+                    PlainLine(values, color, if (compact) 40.dp else 64.dp, smooth = false, dots = LineDots.Last, stroke = 2.dp)
+                    Text(
+                        bpm?.let { b ->
+                            first?.minus(b)?.takeIf { it > 0 }?.let { stringResource(R.string.workout_live_mind_heart_down, b, it) }
+                                ?: stringResource(R.string.workout_live_mind_heart, b)
+                        } ?: WorkoutCopy.noHeartRate(r.paused, connected),
+                        color = LiveLabelInk, style = GlowType.secondary,
+                    )
                 }
-                // The heart rate as one thin line edge to edge, with a dot at now: no axis, no numbers.
-                PlainLine(values, color, if (compact) 40.dp else 64.dp, smooth = false, dots = LineDots.Last, stroke = 2.dp)
-                Text(
-                    bpm?.let { b ->
-                        first?.minus(b)?.takeIf { it > 0 }?.let { stringResource(R.string.workout_live_mind_heart_down, b, it) }
-                            ?: stringResource(R.string.workout_live_mind_heart, b)
-                    } ?: WorkoutCopy.noHeartRate(r.paused, connected),
-                    color = LiveLabelInk, style = GlowType.secondary,
-                )
             }
+        }
+        if (r.paused) {
+            LiveFrame(r, color, connected, contentPadding, controls, time = null, quiet = true, tapHint = !compact, content = main)
+        } else {
+            LiveStatsPager(
+                r, color, connected, contentPadding, controls, time = null, quiet = true, tapHint = !compact,
+                onPageChange = { page = it },
+                main = main,
+                statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal) },
+            )
         }
         // Dimmed, the first touch only lights the screen: the veil takes it.
         Box(

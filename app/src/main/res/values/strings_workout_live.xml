@@ -410,4 +410,31 @@
     <string name="workout_live_try_again">Try again</string>
     <!-- The total time under the sport's name while paused: the time, then that it is paused. -->
     <string name="workout_live_total_paused"><xliff:g id="time" example="12:40">%1$s</xliff:g>, paused</string>
+
+    <!-- ======================================== The stats page ======================================== -->
+
+    <!-- A label under a figure in a row of three: the lowest heart rate so far. About 12 characters. -->
+    <string name="workout_live_figure_min_bpm">Lowest bpm</string>
+    <!-- A label under a figure in a row of three: all the calories of the workout, resting ones included. About 12 characters. -->
+    <string name="workout_live_figure_total_kcal">Total kcal</string>
+    <!-- A label under a figure in a row of three: the time spent paused. One word. -->
+    <string name="workout_live_figure_paused">Paused</string>
+    <!-- A label under a figure in a row of three, on a strength workout: all the reps so far. About 12 characters. -->
+    <string name="workout_live_figure_total_reps">Total reps</string>
+    <!-- A label under a figure in a row of three, on a strength workout: the time under the bar. One short word. -->
+    <string name="workout_live_figure_work_time">Work</string>
+    <!-- A label under a figure in a row of three, on a strength workout: the time between sets. One short word. -->
+    <string name="workout_live_figure_rest_time">Rest</string>
+    <!-- A label under a figure in a row of three: the metres climbed, on a run or a ride. One word. -->
+    <string name="workout_live_figure_elevation">Elevation</string>
+    <!-- A label under a figure in a row of three, on a run: the pace of the quickest whole kilometre. About 12 characters. -->
+    <string name="workout_live_figure_fastest_pace">Fastest pace</string>
+    <!-- A label under a figure in a row of three, on a ride: the speed of the quickest whole kilometre. -->
+    <string name="workout_live_figure_fastest_speed">Top speed</string>
+    <!-- Where the bar of time in zones goes on the stats page before any zone has a minute. One line. -->
+    <string name="workout_live_zones_none">No time in zones yet</string>
+    <!-- A heading over the stats page's calories and the figures that go with them. One word. -->
+    <string name="workout_live_stats_energy">Energy</string>
+    <!-- A heading over the stats page's time, distance and heart rate figures. One word. -->
+    <string name="workout_live_stats_session">Session</string>
 </resources>

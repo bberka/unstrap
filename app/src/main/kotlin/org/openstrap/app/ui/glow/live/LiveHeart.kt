@@ -138,19 +138,19 @@ fun GlowWorkoutLiveScreen(
                 when {
                     family == Workouts.Family.Distance && r.workout.useGps ->
                         LiveDistanceScreen(r, liveHeartRate, recent, stats, connection, contentPadding, controls, route,
-                            history, onLap, liveView, onLiveView, kcal, onSkip, split, compact)
+                            history, onLap, liveView, onLiveView, kcal, onSkip, split, compact, zoneSeconds)
                     family == Workouts.Family.Strength -> LiveStrengthScreen(
                         r, liveHeartRate, remember(history, recent) { WorkoutCopy.readings(history, recent) }, connection, contentPadding,
                         controls, exercises,
-                        onStartSet, onSetDone, onExtendRest, onExercise, onLogSet, compact,
+                        onStartSet, onSetDone, onExtendRest, onExercise, onLogSet, compact, stats, zoneSeconds, kcal,
                     )
                     family == Workouts.Family.Intervals && r.structure != null ->
                         LiveIntervalsScreen(
                             r, liveHeartRate, remember(history, recent) { WorkoutCopy.readings(history, recent) }, connection,
-                            contentPadding, controls, onSkip, onAddRest, split, compact, kcal,
+                            contentPadding, controls, onSkip, onAddRest, split, compact, kcal, stats, zoneSeconds,
                         )
                     family == Workouts.Family.MindBody -> LiveMindScreen(r, liveHeartRate, recent, connection,
-                        contentPadding, controls, split, compact)
+                        contentPadding, controls, split, compact, stats, zoneSeconds, kcal)
                     family == Workouts.Family.Games ->
                         LiveGameScreen(
                             r, liveHeartRate, remember(history, recent) { WorkoutCopy.readings(history, recent) }, stats, zoneSeconds,
