@@ -241,6 +241,7 @@ private fun DataPage(
             profile, padding, onSave = { hooks.deviceVm.saveProfile(it); close() }, onBack = close,
             onHeartZones = { open(Page.HeartZones) },
         )
+        Page.Weight -> WeightPageHost(container, padding, close)
         Page.HeartZones -> HeartZonesPage(container, padding, hooks.rootVm::setMaxHeartRate, hooks.rootVm::setHeartZones, close)
         Page.WorkoutSettings -> {
             val askToEnd by hooks.rootVm.askToEnd.collectAsStateWithLifecycle()
@@ -256,6 +257,17 @@ private fun DataPage(
         }
         else -> Unit
     }
+}
+
+@androidx.compose.runtime.NonRestartableComposable
+@Composable
+private fun WeightPageHost(
+    container: AppContainer,
+    padding: PaddingValues,
+    close: () -> Unit,
+    vm: org.openstrap.app.ui.device.WeightViewModel = viewModel(key = "weight", factory = ViewModelFactories.weight(container)),
+) {
+    org.openstrap.app.ui.device.WeightScreen(vm, padding, onBack = close)
 }
 
 /** The alarms, or the health alerts, read from the strap afresh as the page opens. */
@@ -292,6 +304,7 @@ private fun YouPageHost(
     val updateWaiting by hooks.rootVm.updateWaiting.collectAsStateWithLifecycle()
     val deletedSleep by hooks.dayVm.deletedSleep.collectAsStateWithLifecycle()
     val youMaxHr by hooks.workoutsVm.maxHeartRate.collectAsStateWithLifecycle()
+    val weightEntries by container.bodyWeight.entries.collectAsStateWithLifecycle(emptyList())
     val askToEnd by hooks.rootVm.askToEnd.collectAsStateWithLifecycle()
     // The Sleep goal row's own sheet, a small picker in place of the five goals.
     var sleepGoalOpen by rememberSaveable { mutableStateOf(false) }
@@ -303,6 +316,8 @@ private fun YouPageHost(
     YouPage(
         profile, goals, Recovery.sleepNeed(profile.age(), profile.sleepNeedMinutes), log.size, padding,
         onProfile = { open(Page.Profile) },
+        latestWeightKg = weightEntries.firstOrNull()?.weightKg,
+        onWeight = { open(Page.Weight) },
         maxHeartRate = youMaxHr,
         onHeartZones = { open(Page.HeartZones) },
         onGoals = onGoals,

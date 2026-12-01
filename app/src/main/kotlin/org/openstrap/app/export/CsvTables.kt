@@ -8,6 +8,7 @@ import org.openstrap.app.data.db.AppWorkoutHeartRate
 import org.openstrap.app.data.db.AppWorkoutRound
 import org.openstrap.app.data.db.AppWorkoutRoutePoint
 import org.openstrap.app.data.db.BadgeRow
+import org.openstrap.app.data.db.BodyWeightRow
 import org.openstrap.app.data.db.ExerciseRow
 import org.openstrap.app.data.db.SavedWorkout
 import org.openstrap.app.data.db.WeekResult
@@ -309,6 +310,21 @@ val CSV_TABLES: List<CsvTable<*>> = listOf(
         Key("skin_temperature", "timestamp", "epoch"),
         { d, f, t -> d.skinTemperatureOnce(f, t) }, { listOf(iso(it.timestamp), it.timestamp, it.celsius) },
         { SkinTemperature(it.long("epoch"), it.float("celsius")) }, { d, r -> d.insertSkinTemperature(r) }),
+    // What the user weighed, kept by its id so a restore doesn't write a measurement twice; a file without one falls
+    // back to the user's own log as its source.
+    CsvTable("body_weight.csv", "time,epoch,id,weight_kg,source",
+        Key("body_weight", "timestamp", "epoch", unique = Unique("id", "id")),
+        { d, f, t -> d.bodyWeightsOnce(f, t) },
+        { listOf(iso(it.timestamp), it.timestamp, it.id, it.weightKg, it.source) },
+        {
+            BodyWeightRow(
+                id = it.string("id"),
+                timestamp = it.long("epoch"),
+                weightKg = it.float("weight_kg"),
+                source = it.intOrNull("source") ?: BodyWeightRow.SOURCE_MANUAL,
+            )
+        },
+        { d, r -> d.insertBodyWeights(r) }),
     CsvTable("breath_rate.csv", "time,epoch,breaths_per_minute",
         Key("breath_rate", "timestamp", "epoch"),
         { d, f, t -> d.breathRateOnce(f, t) }, { listOf(iso(it.timestamp), it.timestamp, it.perMinute) },

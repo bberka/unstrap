@@ -140,6 +140,29 @@ class HealthConnectAutoSync(
         }
     }
 
+    /**
+     * A measurement was logged, moved or replaced: writes just it now, so Health Connect has it without waiting for a
+     * sync, and an edit updates the record its id wrote before.
+     */
+    fun weightSaved(row: org.openstrap.app.data.db.BodyWeightRow) {
+        scope.launch {
+            guarded("weight ${row.id}") {
+                val n = exporter.exportWeight(row)
+                Log.i(TAG, "health connect: wrote weight ${row.id}, $n records")
+            }
+        }
+    }
+
+    /** A logged measurement was deleted: takes its record out of Health Connect now, as it is deleted now. */
+    fun weightDeleted(row: org.openstrap.app.data.db.BodyWeightRow) {
+        scope.launch {
+            guarded("weight ${row.id} deleted") {
+                exporter.deleteWeight(row)
+                Log.i(TAG, "health connect: took out weight ${row.id}")
+            }
+        }
+    }
+
     /** Writes the recent days ([AutoHealthConnect.range]); from [HealthConnectWorker]. */
     suspend fun syncRecent() {
         guarded("recent days") {

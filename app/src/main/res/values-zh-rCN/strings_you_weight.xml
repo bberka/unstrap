@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="you_row_weight">体重</string>
+    <string name="you_weight_title">体重</string>
+    <string name="you_weight_log">记录</string>
+    <string name="you_weight_log_first">记录体重</string>
+    <string name="you_weight_empty">还没有体重记录</string>
+    <string name="you_weight_trend_need_more">再记录一次体重即可查看趋势</string>
+    <string name="you_weight_range_7d">7 天</string>
+    <string name="you_weight_range_30d">30 天</string>
+    <string name="you_weight_range_90d">90 天</string>
+    <string name="you_weight_history">历史</string>
+    <string name="you_weight_sheet_add">记录体重</string>
+    <string name="you_weight_sheet_edit">编辑体重</string>
+    <string name="you_weight_field_label">体重</string>
+    <string name="you_weight_date">日期</string>
+    <string name="you_weight_time">时间</string>
+    <string name="you_weight_delete">删除</string>
+    <string name="you_weight_delete_title">删除这条体重记录</string>
+    <string name="you_weight_delete_text">个人资料会恢复为剩余最新的体重</string>
+    <string name="you_weight_delete_confirm">删除</string>
+    <string name="you_weight_pick_date">选择日期</string>
+    <string name="you_weight_pick_time">选择时间</string>
+    <string name="you_weight_hour">小时</string>
+    <string name="you_weight_minute">分钟</string>
+    <string name="you_weight_hour_earlier">提前一小时</string>
+    <string name="you_weight_hour_later">延后一小时</string>
+    <string name="you_weight_minute_earlier">提前一分钟</string>
+    <string name="you_weight_minute_later">延后一分钟</string>
+    <string name="you_weight_prev_month">上个月</string>
+    <string name="you_weight_next_month">下个月</string>
+    <string name="you_weight_delta">变化 %1$s</string>
+    <string name="you_weight_stamp">%1$s，%2$s</string>
+</resources>

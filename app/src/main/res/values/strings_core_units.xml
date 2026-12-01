@@ -43,6 +43,10 @@
     <string name="core_unit_lb"><xliff:g id="pounds" example="165">%1$d</xliff:g> lb</string>
     <!-- Body weight in kilograms, on the profile. -->
     <string name="core_unit_kg"><xliff:g id="kilograms" example="75">%1$d</xliff:g> kg</string>
+    <!-- A logged body weight in kilograms, to a tenth: the logged figures keep the decimal the user entered. -->
+    <string name="core_unit_kg_decimal"><xliff:g id="kilograms" example="75.4">%1$s</xliff:g> kg</string>
+    <!-- A logged body weight in pounds, to a tenth. -->
+    <string name="core_unit_lb_decimal"><xliff:g id="pounds" example="166.3">%1$s</xliff:g> lb</string>
     <!-- Height in feet and inches, on the profile. -->
     <string name="core_unit_feet_inches"><xliff:g id="feet" example="5">%1$d</xliff:g>′<xliff:g id="inches" example="10">%2$d</xliff:g>″</string>
     <!-- Height in centimetres, on the profile. -->

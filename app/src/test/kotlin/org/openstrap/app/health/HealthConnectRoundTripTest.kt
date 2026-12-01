@@ -195,6 +195,7 @@ class HealthConnectRoundTripTest {
             override suspend fun insert(records: List<Record>) = Unit
             override suspend fun ownRecords(type: kotlin.reflect.KClass<out Record>, range: androidx.health.connect.client.time.TimeRangeFilter) = listOf<Record>(written, phone)
             override suspend fun deleteIds(type: kotlin.reflect.KClass<out Record>, ids: List<String>) { deleted += ids.map { it } }
+            override suspend fun deleteClientIds(type: kotlin.reflect.KClass<out Record>, clientIds: List<String>) { deleted += clientIds.map { it } }
             override suspend fun deleteRange(type: kotlin.reflect.KClass<out Record>, range: androidx.health.connect.client.time.TimeRangeFilter) = Unit
         }
         // Nothing of the strap's is written any more: only its own session goes, the phone's stays.

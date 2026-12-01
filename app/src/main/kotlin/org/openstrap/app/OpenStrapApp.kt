@@ -59,6 +59,10 @@ class AppContainer(val app: Application) {
     val companion = CompanionLink(app, settings)
     val phoneAlerts = PhoneAlerts(app, settings, strap)
     val autoHealthConnect = org.openstrap.app.health.HealthConnectAutoSync(app, settings, healthConnect, strap, scope = appScope)
+    /** The user's logged body weight, and the profile's weight kept in step with it; each change goes to Health Connect. */
+    val bodyWeight = org.openstrap.app.data.BodyWeightRepository(
+        database.healthDao(), settings, onSaved = autoHealthConnect::weightSaved, onDeleted = autoHealthConnect::weightDeleted,
+    )
     val workout = org.openstrap.app.device.WorkoutSession(
         app, database.healthDao(), settings, strap, maxHeartRates, callRinging = { phoneAlerts.callRinging }, onSaved = autoHealthConnect::workoutSaved,
         onRemoved = autoHealthConnect::workoutDiscarded,

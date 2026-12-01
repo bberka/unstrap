@@ -5,6 +5,7 @@ import org.openstrap.app.data.settings.UserProfile.Companion.CM_PER_INCH
 import org.openstrap.app.data.settings.UserProfile.Companion.KG_PER_LB
 import org.openstrap.app.i18n.Strings
 import kotlin.math.roundToInt
+import java.util.Locale
 
 /**
  * The system distances are written in: kilometres and metres, or miles and feet. It follows the profile's Metric and
@@ -49,6 +50,20 @@ object Units {
         } else {
             strings.format(R.string.core_unit_kg, kg.roundToInt())
         }
+
+    /**
+     * A logged weight to a tenth, in the unit the phone shows: "75.4 kg", "166.3 lb". Formatted in [locale], so a
+     * comma decimal mark stays one.
+     */
+    fun formatWeightDecimal(
+        kg: Float,
+        imperial: Boolean,
+        locale: Locale = Locale.getDefault(),
+        strings: Strings = Strings.app,
+    ): String {
+        val shown = String.format(locale, "%.1f", if (imperial) kgToLb(kg) else kg)
+        return if (imperial) strings.format(R.string.core_unit_lb_decimal, shown) else strings.format(R.string.core_unit_kg_decimal, shown)
+    }
 
     fun formatHeight(cm: Int, imperial: Boolean, strings: Strings = Strings.app): String =
         if (imperial) {

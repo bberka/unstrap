@@ -9,7 +9,7 @@ import org.openstrap.app.data.HeartRate
 import java.time.LocalDate
 
 // A DAO is its queries, one function each: splitting it by count would only scatter them.
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 @Dao
 interface HealthDao : RangedReads {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -875,6 +875,33 @@ interface HealthDao : RangedReads {
      */
     @androidx.room.RawQuery
     suspend fun newestKeyOnce(query: androidx.sqlite.db.SupportSQLiteQuery): Long?
+
+    // Body weight, logged by the user. Its id is stable, so a row written again keeps its Health Connect record.
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertBodyWeight(row: BodyWeightRow)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBodyWeights(rows: List<BodyWeightRow>)
+
+    @Query("DELETE FROM body_weight WHERE id = :id")
+    suspend fun deleteBodyWeight(id: String)
+
+    /** Every weight, newest first, for the list and the chart. */
+    @Query("SELECT * FROM body_weight ORDER BY timestamp DESC")
+    fun bodyWeights(): Flow<List<BodyWeightRow>>
+
+    @Query("SELECT * FROM body_weight ORDER BY timestamp DESC")
+    suspend fun bodyWeightsAll(): List<BodyWeightRow>
+
+    @Query("SELECT * FROM body_weight WHERE timestamp BETWEEN :from AND :to ORDER BY timestamp")
+    suspend fun bodyWeightsOnce(from: Long, to: Long): List<BodyWeightRow>
+
+    @Query("SELECT * FROM body_weight WHERE id = :id")
+    suspend fun bodyWeightOnce(id: String): BodyWeightRow?
+
+    @Query("SELECT * FROM body_weight ORDER BY timestamp DESC LIMIT 1")
+    suspend fun latestBodyWeightOnce(): BodyWeightRow?
 }
 
 /**

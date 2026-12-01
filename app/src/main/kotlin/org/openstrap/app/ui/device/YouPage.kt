@@ -138,6 +138,10 @@ fun YouPage(
     onBack: () -> Unit,
     /** The row whose page is open beside the list on a wide screen, by its key in [PageRowKeys], or null. */
     selected: String? = null,
+    /** The newest weight logged on the Weight page, said on its row; null shows the profile's own weight. */
+    latestWeightKg: Float? = null,
+    /** Opens the Weight page, where weights are logged and listed. */
+    onWeight: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     HaloPageList(contentPadding, variant = PageVariant.Settings) {
@@ -148,6 +152,16 @@ fun YouPage(
                     stringResource(R.string.you_row_profile), profile.summary(), onClick = onProfile, below = true, divider = false,
                     icon = AppIcons.User,
                     selected = selected == PageRowKeys.PROFILE,
+                )
+                NavRow(
+                    stringResource(R.string.you_row_weight),
+                    (latestWeightKg ?: profile.weightKg)
+                        ?.let { org.openstrap.app.data.settings.Units.formatWeightDecimal(it, profile.usesImperial) }
+                        ?: stringResource(R.string.you_profile_not_set),
+                    onClick = onWeight,
+                    below = true,
+                    icon = AppIcons.ChartLineUp,
+                    selected = selected == PageRowKeys.WEIGHT,
                 )
                 NavRow(
                     org.openstrap.app.ui.workout.HeartZonesCopy.TITLE, org.openstrap.app.ui.workout.HeartZonesCopy.youLine(maxHeartRate), onClick = onHeartZones,
