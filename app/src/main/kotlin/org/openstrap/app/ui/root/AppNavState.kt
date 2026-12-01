@@ -46,6 +46,7 @@ enum class Page(
     HeartZones(PageRowKeys.HEART_ZONES),
     HealthConnect(PageRowKeys.HEALTH_CONNECT),
     Backup(PageRowKeys.BACKUP),
+    LanServer(PageRowKeys.LOCAL_SERVER),
     DeletedSleep(PageRowKeys.DELETED_SLEEP),
     Updates(PageRowKeys.UPDATES),
     Diagnostics(PageRowKeys.DIAGNOSTICS),

@@ -2,6 +2,8 @@ package org.openstrap.app.device
 
 import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.StateFlow
+import org.openstrap.app.data.db.HealthAlertRow
+import org.openstrap.app.data.db.WearEventRow
 import org.openstrap.app.i18n.Strings
 import org.openstrap.protocol.services.Alarm
 import org.openstrap.protocol.services.AlarmCapabilities
@@ -103,6 +105,12 @@ interface StrapController {
      */
     val todaySteps: StateFlow<StepTotals?>
 
+    /** Latest known wear state change (on-body, off-body, or unknown on disconnect), or null before the first read. */
+    val wearState: StateFlow<WearEventRow?>
+
+    /** Alerts pushed by the strap (high/low HR, stress, SpO2, irregular rhythm) as they arrive. */
+    val healthAlerts: kotlinx.coroutines.flow.SharedFlow<HealthAlertRow>
+
     /** Versions and capabilities of the connected strap, or null before the first connect. */
     val info: StateFlow<StrapInfo?>
 
@@ -145,9 +153,15 @@ interface StrapController {
 
     /**
      * A screen that shows live heart rate holds it with [key] while [shown], as Zepp's screens do. Live HR streams only
-     * while one holds it and the app is in front, or a workout records.
+     * while one holds it and the app is in front, or a workout records, or an authorized LAN client is subscribed.
      */
     fun showLiveHeartRate(key: Any, shown: Boolean)
+
+    /**
+     * While at least one authorized LAN client is subscribed to the opt-in live heart rate stream, live HR stays active
+     * and stops as soon as the last subscriber disconnects.
+     */
+    fun setLanLiveHeartRateActive(active: Boolean)
 
     /**
      * Reads whether the strap reports GENERAL key 45 (restart), into [StrapInfo.canRestart]. Asked by the Device screen

@@ -828,6 +828,64 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
         store.edit { if (tag == null) it.remove(updateInstallingKey) else it[updateInstallingKey] = tag }
     }
 
+    private val lanEnabledKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.LAN_SERVER_ENABLED)
+    private val lanPortKey = androidx.datastore.preferences.core.intPreferencesKey(SettingsKeys.LAN_SERVER_PORT)
+    private val lanTokenKey = stringPreferencesKey(SettingsKeys.LAN_SERVER_TOKEN)
+    private val lanAllowLiveHrKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.LAN_SERVER_ALLOW_LIVE_HR)
+    private val lanMdnsKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.LAN_SERVER_MDNS)
+    private val lanWifiOnlyKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.LAN_SERVER_WIFI_ONLY)
+    private val lanChargingOnlyKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.LAN_SERVER_CHARGING_ONLY)
+
+    /** Opt-in local network server settings. Off by default. */
+    val lanServer: Flow<LanServerConfig> = read { prefs ->
+        LanServerConfig(
+            enabled = prefs[lanEnabledKey] ?: false,
+            port = (prefs[lanPortKey] ?: LanServerConfig.DEFAULT_PORT)
+                .coerceIn(LanServerConfig.MIN_PORT, LanServerConfig.MAX_PORT),
+            token = prefs[lanTokenKey].orEmpty(),
+            allowLiveHeartRate = prefs[lanAllowLiveHrKey] ?: false,
+            mdnsEnabled = prefs[lanMdnsKey] ?: false,
+            wifiOnly = prefs[lanWifiOnlyKey] ?: true,
+            chargingOnly = prefs[lanChargingOnlyKey] ?: false,
+        )
+    }
+
+    suspend fun setLanServerEnabled(on: Boolean) {
+        store.edit { prefs ->
+            prefs[lanEnabledKey] = on
+            if (on && prefs[lanTokenKey].isNullOrEmpty()) {
+                prefs[lanTokenKey] = LanServerConfig.generateToken()
+            }
+        }
+    }
+
+    suspend fun setLanServerPort(port: Int) {
+        val clamped = port.coerceIn(LanServerConfig.MIN_PORT, LanServerConfig.MAX_PORT)
+        store.edit { it[lanPortKey] = clamped }
+    }
+
+    suspend fun rotateLanServerToken(): String {
+        val fresh = LanServerConfig.generateToken()
+        store.edit { it[lanTokenKey] = fresh }
+        return fresh
+    }
+
+    suspend fun setLanServerAllowLiveHr(on: Boolean) {
+        store.edit { it[lanAllowLiveHrKey] = on }
+    }
+
+    suspend fun setLanServerMdnsEnabled(on: Boolean) {
+        store.edit { it[lanMdnsKey] = on }
+    }
+
+    suspend fun setLanServerWifiOnly(on: Boolean) {
+        store.edit { it[lanWifiOnlyKey] = on }
+    }
+
+    suspend fun setLanServerChargingOnly(on: Boolean) {
+        store.edit { it[lanChargingOnlyKey] = on }
+    }
+
     /**
      * The settings a backup [carries], by key name, as stored. The backup passes its own rule in, so the store names
      * nothing in export.
@@ -970,6 +1028,13 @@ object SettingsKeys {
     const val UPDATE_NOTIFIED_TAG = "update_notified_tag"
     const val UPDATE_INSTALLING_TAG = "update_installing_tag"
     const val UPDATE_SEEN_TAG = "update_seen_tag"
+    const val LAN_SERVER_ENABLED = "lan_server_enabled"
+    const val LAN_SERVER_PORT = "lan_server_port"
+    const val LAN_SERVER_TOKEN = "lan_server_token"
+    const val LAN_SERVER_ALLOW_LIVE_HR = "lan_server_allow_live_hr"
+    const val LAN_SERVER_MDNS = "lan_server_mdns"
+    const val LAN_SERVER_WIFI_ONLY = "lan_server_wifi_only"
+    const val LAN_SERVER_CHARGING_ONLY = "lan_server_charging_only"
 
     /** Before a type, the keys of [SettingsStore.lastSync]. */
     const val LAST_SYNC_PREFIX = "last_sync_"
