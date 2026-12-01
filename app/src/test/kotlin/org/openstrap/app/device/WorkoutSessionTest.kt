@@ -1188,6 +1188,8 @@ class WorkoutSessionTest {
         override val heartRateReadings: SharedFlow<Int> = readings
         val steps = MutableStateFlow<StepTotals?>(null)
         override val todaySteps: StateFlow<StepTotals?> = steps
+        override val wearState: StateFlow<org.openstrap.app.data.db.WearEventRow?> = MutableStateFlow(null)
+        override val healthAlerts: SharedFlow<org.openstrap.app.data.db.HealthAlertRow> = MutableSharedFlow()
         override val info: StateFlow<StrapInfo?> = MutableStateFlow(null)
         override val firmwareUpdating: StateFlow<Boolean> = MutableStateFlow(false)
         override val log: StateFlow<List<String>> = MutableStateFlow(emptyList())
@@ -1211,6 +1213,7 @@ class WorkoutSessionTest {
             }
         }
         override fun showLiveHeartRate(key: Any, shown: Boolean) = Unit
+        override fun setLanLiveHeartRateActive(active: Boolean) = Unit
         override suspend fun checkCanRestart() = Unit
         override suspend fun installFirmware(file: ByteArray, type: Int, onProgress: (org.openstrap.protocol.firmware.DfuProgress) -> Unit) = Unit
         override suspend fun readAlarms(): Pair<AlarmCapabilities, List<Alarm>> = throw StrapCommandException("not connected")

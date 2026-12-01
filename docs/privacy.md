@@ -14,6 +14,7 @@ unstrap goes online for your Zepp account, for firmware and for workout maps onl
 
 - **New versions of unstrap.** Once a day, when the phone has a network, unstrap reads the list of its releases from GitHub (`GET api.github.com/repos/sayed0am/unstrap/releases`), and again when you tap **Check now**. The request carries no account, token or ID, only unstrap's version in the user agent. Like any server, GitHub sees your IP address. When a newer release is out, a notification says so once. Turn it off with **Check every day** in **You → Updates**.
 - **Installing an update** downloads that release's APK from GitHub, only when you tap it. unstrap checks it against the SHA-256 GitHub lists for it, and that it's unstrap signed with the same key, before handing it to Android to install.
+- **Local server** (off by default, in **You → Your data → Local server**) lets devices on your own Wi-Fi network subscribe to strap events and pull backups or incremental changes directly from this phone, with no cloud service. All connections use TLS with a self-signed certificate pinned by SHA-256 fingerprint and require a bearer token generated on this phone. Live heart rate streaming over LAN is separately opt-in and only activates while a client is subscribed. Optional mDNS advertisement (`_unstrap._tcp.`) broadcasts only the service name, port, protocol version, and certificate fingerprint prefix — never health data or tokens.
 
 You can skip the sign-in and paste the key and token by hand instead.
 
@@ -24,7 +25,8 @@ You can skip the sign-in and paste the key and token by hand instead.
 - **Notifications** for the "Helio Strap" connection notification, health alerts, the off-body reminder and new versions of unstrap.
 - **Health Connect** read and write, only if you export to or restore from it.
 - **Phone state and notification access** only if you turn on phone alerts (see [Phone access](#phone-access)).
-- **Internet** only for the Zepp sign-in, firmware, workout maps and unstrap updates (see [Network use](#network-use)).
+- **Internet** only for the Zepp sign-in, firmware, workout maps, unstrap updates, and the opt-in local network server (see [Network use](#network-use)).
+- **Network state** (install-time, no prompt) only to check whether the phone is on Wi-Fi when the opt-in local server's Wi-Fi-only rule is enabled.
 - **Install unknown apps** only to install an unstrap update you tapped. Android asks you to allow it the first time.
 - **Keep strap connected in the background.** At the end of pairing, or from that row on the strap page, unstrap asks Android to link the strap to it as a companion device. Android shows its own prompt for that strap. It's a plain link, not Android's watch profile, so unstrap doesn't get access to calls, contacts or calendar. Once it's linked, Android leaves unstrap out of battery optimization and lets it reconnect from the background. On Android 12 and newer, Android also wakes unstrap when the strap comes into range, so it reconnects after the app is stopped or the phone restarts, without opening the app. Forget this strap removes the link. On phones without companion device support, or if you turn the prompt down, the row asks to turn off battery optimization for unstrap instead.
 

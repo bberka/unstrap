@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="you_row_local_server">Local server</string>
+    <string name="you_lan_title">Local server</string>
+    <string name="you_lan_summary_off">Off</string>
+    <string name="you_lan_summary_running">Running on port <xliff:g id="port" example="8443">%1$d</xliff:g></string>
+    <string name="you_lan_summary_paused_wifi">Paused, waiting for Wi-Fi</string>
+    <string name="you_lan_summary_paused_charging">Paused, waiting for charger</string>
+    <string name="you_lan_summary_error">Could not start</string>
+
+    <string name="you_lan_banner_running">Server is running</string>
+    <string name="you_lan_banner_running_note"><xliff:g id="address" example="192.168.1.42:8443">%1$s</xliff:g>, <xliff:g id="clients" example="0 clients">%2$s</xliff:g></string>
+    <plurals name="you_lan_clients">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> client</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> clients</item>
+    </plurals>
+    <string name="you_lan_banner_paused">Server is paused</string>
+    <string name="you_lan_banner_paused_wifi">Connect to Wi-Fi to allow local connections.</string>
+    <string name="you_lan_banner_paused_charging">Plug in the phone to allow local connections.</string>
+    <string name="you_lan_banner_error">Server could not start</string>
+
+    <string name="you_lan_enable">Enable local server</string>
+    <string name="you_lan_enable_note">Stream strap events and sync changes over your local network with no cloud.</string>
+    <string name="you_lan_port">Port</string>
+    <string name="you_lan_port_dialog_title">Server port</string>
+    <string name="you_lan_port_dialog_hint">1024 to 65535</string>
+    <string name="you_lan_port_save">Save</string>
+    <string name="you_lan_port_cancel">Cancel</string>
+    <string name="you_lan_main_footnote">Runs inside unstrap while active with no extra wake locks or polling. All traffic uses TLS and requires the bearer token.</string>
+
+    <string name="you_lan_group_pairing">Pairing</string>
+    <string name="you_lan_qr_note">Scan with a local client to fill in the address, bearer token and TLS certificate fingerprint.</string>
+    <string name="you_lan_address">Address</string>
+    <string name="you_lan_address_unknown">Waiting for local IP</string>
+    <string name="you_lan_token">Bearer token</string>
+    <string name="you_lan_fingerprint">TLS SHA-256</string>
+    <string name="you_lan_copy">Copy</string>
+    <string name="you_lan_copied">Copied to clipboard</string>
+    <string name="you_lan_clip_label">unstrap local server</string>
+
+    <string name="you_lan_group_options">Options</string>
+    <string name="you_lan_live_hr">Allow live heart rate</string>
+    <string name="you_lan_live_hr_note">Wakes the strap sensor only while a client subscribes to the live heart rate stream.</string>
+    <string name="you_lan_mdns">Advertise on local network</string>
+    <string name="you_lan_mdns_note">Broadcasts _unstrap._tcp over mDNS with no health data or token.</string>
+    <string name="you_lan_wifi_only">Wi-Fi only</string>
+    <string name="you_lan_wifi_only_note">Pause the server when the phone leaves Wi-Fi.</string>
+    <string name="you_lan_charging_only">Only while charging</string>
+    <string name="you_lan_charging_only_note">Pause the server when running on battery.</string>
+
+    <string name="you_lan_rotate_token">Rotate bearer token</string>
+    <string name="you_lan_rotate_note">Disconnects all active clients and invalidates the previous token right away.</string>
+    <string name="you_lan_token_rotated">Bearer token rotated</string>
+</resources>

@@ -74,7 +74,7 @@ class StrapManager(
     override val log = MutableStateFlow<List<String>>(emptyList())
     override val firmwareUpdating = MutableStateFlow(false)
 
-    private val healthAlerts = HealthAlertNotifier(context)
+    private val healthAlertNotifier = HealthAlertNotifier(context)
     private val wearNotifier = WearNotifier(context)
     private val wearEvents = WearEventLog(scope, dao::insertWearEvent) { log("wear event not stored: $it") }
 
@@ -100,7 +100,7 @@ class StrapManager(
     private val buzzer: BuzzCoordinator = BuzzCoordinator(scope, connections, firmwareUpdating, commands, ::log)
     private val syncs: SyncCoordinator = SyncCoordinator(
         context, scope, settings, dao, connections, firmwareUpdating,
-        SyncCoordinator.Notifiers(AutoDetectNotifier(context), healthAlerts), ::log,
+        SyncCoordinator.Notifiers(AutoDetectNotifier(context), healthAlertNotifier), ::log,
         workoutActive = { workoutActive },
         afterFinished = { s -> clock.write(s, StrapClock.Why.AFTER_SYNC) },
     )
@@ -116,6 +116,8 @@ class StrapManager(
     override val heartRateReadings: MutableSharedFlow<Int> = live.heartRateReadings
     override val sportSessionPushes = MutableSharedFlow<SportSession.Push>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val todaySteps = MutableStateFlow<StepTotals?>(null)
+    override val wearState = MutableStateFlow<WearEventRow?>(null)
+    override val healthAlerts = MutableSharedFlow<HealthAlertRow>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val info = MutableStateFlow<StrapInfo?>(null)
     override val alarmsChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val settingsChanged = MutableSharedFlow<SettingsGroup>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -403,9 +405,11 @@ class StrapManager(
             val alert = HealthAlert.parse(p)
             log("health alert < ${p.toHex()}: $alert")
             alert ?: return@collect
-            healthAlerts.show(alert)
+            healthAlertNotifier.show(alert)
+            val row = HealthAlertRow(alert.timestamp, alert.type.code, alert.value)
+            healthAlerts.tryEmit(row)
             // Kept so Today can list the day's alerts; a failed write mustn't stop the watcher.
-            catching { dao.insertHealthAlerts(listOf(HealthAlertRow(alert.timestamp, alert.type.code, alert.value))) }
+            catching { dao.insertHealthAlerts(listOf(row)) }
                 .onFailure { log("health alert not stored: $it") }
         }
     }
@@ -472,7 +476,9 @@ class StrapManager(
         synchronized(this) {
             if (worn == lastWorn) return
             lastWorn = worn
-            wearEvents.record(System.currentTimeMillis() / 1000, worn) {
+            val at = System.currentTimeMillis() / 1000
+            wearState.value = WearEventRow(at, worn)
+            wearEvents.record(at, worn) {
                 wearNotifier.apply(WearReminder.decide(worn, settings.wearReminder.first(), wearNotifier.shown))
             }
         }
@@ -697,6 +703,8 @@ class StrapManager(
     }
 
     override fun showLiveHeartRate(key: Any, shown: Boolean) = live.showOnScreen(key, shown)
+
+    override fun setLanLiveHeartRateActive(active: Boolean) = live.setLanSubscriberActive(active)
 
     override suspend fun readAlarms(): Pair<AlarmCapabilities, List<Alarm>> = commands.readAlarms()
 
