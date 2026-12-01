@@ -29,6 +29,7 @@ import java.io.BufferedOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketException
 import java.security.MessageDigest
@@ -88,12 +89,10 @@ class LanServer(
     fun start(port: Int, bindAddress: InetAddress? = null) {
         stop()
         val factory = tls.sslContext.serverSocketFactory
-        val socket = (if (bindAddress != null) {
-            factory.createServerSocket(port, BACKLOG, bindAddress)
-        } else {
-            factory.createServerSocket(port, BACKLOG)
-        }) as SSLServerSocket
+        val socket = factory.createServerSocket() as SSLServerSocket
         socket.reuseAddress = true
+        val endpoint = if (bindAddress != null) InetSocketAddress(bindAddress, port) else InetSocketAddress(port)
+        socket.bind(endpoint, BACKLOG)
 
         val scope = CoroutineScope(SupervisorJob() + options.ioDispatcher)
         serverSocket = socket
