@@ -243,6 +243,7 @@ private fun PastSummary(
                     val mapping = family != Workouts.Family.Distance && Route.mappable(summary.route)
                     val facts = remember(family, summary) { phoneSummaryFacts(family, summary) }
                     if (facts.isNotEmpty() || mapping) WorkoutFacts(facts, summary.takeIf { mapping }, null)
+                    if (family == Workouts.Family.Strength) ExerciseBreakdownList(summary.sets)
                     val inDay = Workouts.activeKcal(a, null)?.let { k ->
                         val date = Instant.ofEpochSecond(a.shownStart).atZone(ZoneId.systemDefault()).toLocalDate()
                         val sport = WorkoutDetailCopy.sport(w.sportType)

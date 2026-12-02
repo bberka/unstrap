@@ -144,8 +144,8 @@ class LiveStatsAndSummaryTest {
             AppWorkoutHeartRate(start, start + t, if (t == 900L) 169 else if (t == 0L) 92 else 136, false)
         }
         val sets = listOf(
-            AppWorkoutSet(start, 0, start = start + 10, end = start + 55, restEnd = start + 145, reps = 10, weightKg = 60f),
-            AppWorkoutSet(start, 1, start = start + 150, end = start + 200, restEnd = start + 290, reps = 8, weightKg = 60f),
+            AppWorkoutSet(start, 0, exercise = "Bench press", start = start + 10, end = start + 55, restEnd = start + 145, reps = 10, weightKg = 60f),
+            AppWorkoutSet(start, 1, exercise = "Bench press", start = start + 150, end = start + 200, restEnd = start + 290, reps = 8, weightKg = 60f),
         )
         val analysis = WorkoutRecorder.analyse(w, hr, 190, HeartZones.STANDARD)
         val summary = PhoneSummary(
@@ -170,6 +170,9 @@ class LiveStatsAndSummaryTest {
         compose.compose.onNodeWithText("Paused").assertExists()
         compose.compose.onNodeWithText("Total reps").assertExists()
         compose.compose.onNodeWithText("Work / rest").assertExists()
+        compose.compose.onNodeWithText("Avg rest").assertExists()
+        compose.compose.onAllNodesWithText("Exercises").onFirst().assertExists()
+        compose.compose.onAllNodesWithText("Bench press").onFirst().assertExists()
         // Tapping the Load card opens the training effect / VO2 max info sheet.
         compose.compose.onNodeWithContentDescription("About Load and training effect").performScrollTo().performClick()
         compose.compose.onNodeWithText("Load and training effect").assertExists()

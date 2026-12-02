@@ -100,6 +100,26 @@
     <string name="workout_detail_fact_fastest_pace">Fastest pace</string>
     <!-- A fact's name on a ride: the speed of its quickest whole kilometre (or mile). -->
     <string name="workout_detail_fact_fastest_speed">Fastest speed</string>
+    <!-- A fact's name on a run or a ride: total metres descended along the route. -->
+    <string name="workout_detail_fact_descent">Descent</string>
+    <!-- A fact's name on a run or a ride: aerobic decoupling (2nd half vs 1st half HR-to-pace drift). -->
+    <string name="workout_detail_fact_cardiac_drift">Cardiac drift</string>
+    <!-- A fact's name on a strength workout: average rest between sets. -->
+    <string name="workout_detail_fact_avg_rest">Avg rest</string>
+    <!-- Card title on a strength workout summary listing per-exercise totals. -->
+    <string name="workout_detail_exercises_title">Exercises</string>
+    <!-- Subtitle under an exercise row: sets and total reps. -->
+    <plurals name="workout_detail_exercise_sets_reps">
+        <item quantity="one"><xliff:g id="sets" example="1">%1$d</xliff:g> set, <xliff:g id="reps" example="10">%2$s</xliff:g> reps</item>
+        <item quantity="other"><xliff:g id="sets" example="3">%1$d</xliff:g> sets, <xliff:g id="reps" example="28">%2$s</xliff:g> reps</item>
+    </plurals>
+    <!-- Subtitle under an exercise row when estimated 1RM is also known. -->
+    <plurals name="workout_detail_exercise_sets_reps_1rm">
+        <item quantity="one"><xliff:g id="sets" example="1">%1$d</xliff:g> set, <xliff:g id="reps" example="10">%2$s</xliff:g> reps, est. 1RM <xliff:g id="onerm" example="80">%3$s</xliff:g> kg</item>
+        <item quantity="other"><xliff:g id="sets" example="3">%1$d</xliff:g> sets, <xliff:g id="reps" example="28">%2$s</xliff:g> reps, est. 1RM <xliff:g id="onerm" example="80">%3$s</xliff:g> kg</item>
+    </plurals>
+    <!-- Value on an exercise row: total volume lifted in kg. -->
+    <string name="workout_detail_exercise_volume_kg"><xliff:g id="kg" example="1,800">%1$s</xliff:g> kg</string>
 
     <!-- The Load card's line: how many bpm the heart rate fell in the minute after the end. -->
     <string name="workout_detail_drop">Heart rate drop of <xliff:g id="bpm" example="30">%1$d</xliff:g> bpm in the first minute.</string>

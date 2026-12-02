@@ -142,7 +142,7 @@ internal fun LiveIntervalsScreen(
         battery = (connection as? ConnectionState.Connected)?.batteryPercent,
         lap = phaseLap(r, phase, onSkip, onAddRest),
         pauseWhite = !warmUp, title = title,
-        statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal) },
+        statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, history = readings) },
         main = page@{
             val m = intervalMoment(r, now.value, bpm, readings, emptyList()) ?: return@page
             PhaseHero(m, color, liveAngle(r), bpm, onSkip)

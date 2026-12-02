@@ -52,8 +52,10 @@ import kotlinx.coroutines.delay
 import org.openstrap.app.data.Phases
 import org.openstrap.app.data.Route
 import org.openstrap.app.data.SportTypes
+import org.openstrap.app.data.Strength
 import org.openstrap.app.data.WorkoutAnalysis
 import org.openstrap.app.data.Workouts
+import org.openstrap.app.data.db.AppWorkoutSet
 import org.openstrap.app.presentation.Pace
 import org.openstrap.app.ui.workout.WorkoutFact
 import kotlin.math.roundToInt
@@ -252,6 +254,7 @@ fun GlowWorkoutSummaryScreen(
         // The facts its hero's figures row doesn't have: its sets' reps and work, its route's climb and quickest split.
         val restFacts = remember(family, summary, liveRoute) { phoneSummaryFacts(family, summary, liveRoute) }
         if (restFacts.isNotEmpty()) WorkoutFacts(restFacts, null, null)
+        if (family == Workouts.Family.Strength) ExerciseBreakdownList(summary.sets)
         val zones = remember(a) { ZoneSeconds(a.zoneSeconds) }
         if (zonesPanelShown(family, summary, zones, liveRoute)) ZonesList(zones, a.maxHeartRate)
         // The drop only with heart rate to show: recorded in the workout, or arriving live after it.
@@ -417,7 +420,34 @@ internal fun phoneSummaryFacts(
         WorkoutDetailCopy.sportFacts(
             family, summary.sets, route = summary.route.ifEmpty { liveRoute.filter { it.t in a.shownStart..a.end } },
             pauses = summary.pauses, speed = Workouts.tileType(w.sportType) !in SportTypes.ON_FOOT,
+            hr = summary.history,
         )
+}
+
+/** Per-exercise breakdown card for Strength workouts: sets, reps, total volume (kg), and estimated 1RM. */
+@Suppress("UnstableCollections", "ComposeUnstableCollections")
+@Composable
+internal fun ExerciseBreakdownList(sets: List<AppWorkoutSet>) {
+    val rows = remember(sets) { Strength.exerciseBreakdowns(sets) }
+    if (rows.isEmpty()) return
+    ListPanel(title = stringResource(R.string.workout_detail_exercises_title), note = "${rows.size}") {
+        rows.forEachIndexed { i, ex ->
+            val repsText = Units.count(ex.reps)
+            val subtitle = ex.estOneRmKg?.let { oneRm ->
+                pluralStringResource(
+                    R.plurals.workout_detail_exercise_sets_reps_1rm, ex.sets,
+                    ex.sets, repsText, Strength.kgText(oneRm.roundToInt().toFloat()),
+                )
+            } ?: pluralStringResource(R.plurals.workout_detail_exercise_sets_reps, ex.sets, ex.sets, repsText)
+            val value = ex.volumeKg?.let { v ->
+                stringResource(R.string.workout_detail_exercise_volume_kg, Strength.kgText(v))
+            } ?: repsText
+            MetricRow(
+                ex.name, MetricColors.heart, value, subtitle,
+                divider = i > 0, icon = Score.Load.rowIcon(),
+            )
+        }
+    }
 }
 
 /** Time in zones on a solid card: the strip, then each zone with time in it, hardest first. */

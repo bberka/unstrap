@@ -210,11 +210,15 @@
     <string name="workout_live_figure_paused">En pausa</string>
     <string name="workout_live_figure_total_reps">Repeticiones</string>
     <string name="workout_live_figure_work_time">Trabajo</string>
-    <string name="workout_live_figure_rest_time">Descanso</string>
     <string name="workout_live_figure_elevation">Altitud</string>
     <string name="workout_live_figure_fastest_pace">Ritmo más rápido</string>
     <string name="workout_live_figure_fastest_speed">Velocidad máx.</string>
     <string name="workout_live_zones_none">Aún sin tiempo en zonas</string>
     <string name="workout_live_stats_energy">Energía</string>
     <string name="workout_live_stats_session">Sesión</string>
+    <string name="workout_live_hr_pct_max">Media %1$d%%, pico %2$d%% del máx.</string>
+    <string name="workout_live_figure_est_load">Carga est.</string>
+    <string name="workout_live_figure_aerobic_te">TE aeróbico</string>
+    <string name="workout_live_figure_descent">Descenso</string>
+    <string name="workout_live_figure_avg_rest">Descanso med.</string>
 </resources>

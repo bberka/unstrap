@@ -104,7 +104,7 @@ internal fun LiveIndoorScreen(
             LiveFigures(figures, Modifier.padding(top = Space.S4))
         },
         statsPage = {
-            LiveStatsPage(r, liveHeartRate.takeIf { connected && !r.paused }, stats, zoneSeconds, kcal)
+            LiveStatsPage(r, liveHeartRate.takeIf { connected && !r.paused }, stats, zoneSeconds, kcal, history = recent)
         },
     )
 }

@@ -411,6 +411,89 @@ object Route {
     }
 
     /**
+     * Metres descended along [points]: the drops in GPS altitude, each counted once it clears [CLIMB_STEP_M] below the
+     * last peak, from fixes good enough to count ([MAX_ACCURACY_M]). Null without heights.
+     */
+    fun descent(points: List<Point>): Double? {
+        val heights = points.filter { it.accuracy <= MAX_ACCURACY_M }.mapNotNull { it.altitude }
+        if (heights.size < 2) return null
+        var total = 0.0
+        var high = heights.first()
+        var low = high
+        for (h in heights) {
+            if (h < low) low = h
+            if (high - low >= CLIMB_STEP_M && h >= low + CLIMB_STEP_M) {
+                total += high - low
+                high = h
+                low = h
+            } else if (h > high) {
+                high = h
+                low = h
+            }
+        }
+        if (high - low >= CLIMB_STEP_M) total += high - low
+        return total
+    }
+
+    /** Minimum active seconds before cardiac drift (aerobic decoupling) is meaningful: 20 minutes. */
+    private const val MIN_DRIFT_ACTIVE_S = 20L * 60L
+    /** Minimum metres in each half so standing still or GPS noise can't skew efficiency factor. */
+    private const val MIN_DRIFT_HALF_M = 500.0
+    /** Minimum valid HR samples in each half for a stable average. */
+    private const val MIN_DRIFT_HALF_HR = 10
+    private const val DRIFT_PCT_SCALE = 100.0
+
+    private class DriftHalves(val midTime: Long, val speed1: Double, val speed2: Double)
+
+    private fun splitDriftHalves(clean: List<Point>, pauses: List<LongRange>): DriftHalves? {
+        val activeTotal = clean.zipWithNext().sumOf { (a, b) -> if (paused(a, b, pauses)) 0L else (b.t - a.t).coerceAtLeast(0L) }
+        if (activeTotal < MIN_DRIFT_ACTIVE_S) return null
+        val halfTarget = activeTotal / 2
+        var elapsed = 0L
+        var midTime: Long? = null
+        var dist1 = 0.0
+        var dist2 = 0.0
+        var sec1 = 0L
+        var sec2 = 0L
+        clean.zipWithNext().forEach { (a, b) ->
+            if (!paused(a, b, pauses)) {
+                val dt = (b.t - a.t).coerceAtLeast(0L)
+                val dm = meters(a, b)
+                if (elapsed < halfTarget) {
+                    dist1 += dm
+                    sec1 += dt
+                    elapsed += dt
+                    if (elapsed >= halfTarget && midTime == null) midTime = b.t
+                } else {
+                    dist2 += dm
+                    sec2 += dt
+                }
+            }
+        }
+        val valid = midTime != null && dist1 >= MIN_DRIFT_HALF_M && dist2 >= MIN_DRIFT_HALF_M
+        return if (valid && sec1 > 0L && sec2 > 0L) DriftHalves(midTime, dist1 / sec1, dist2 / sec2) else null
+    }
+
+    /**
+     * Aerobic decoupling (cardiac drift) in percent over a steady GPS effort: compares the first and second halves'
+     * efficiency factor (`speed / avgHr`). Positive means heart rate rose relative to pace in the second half.
+     * Null when the workout is shorter than [MIN_DRIFT_ACTIVE_S], lacks distance in either half, or lacks heart rate.
+     */
+    fun cardiacDriftPercent(points: List<Point>, hr: List<Pair<Long, Int>>, pauses: List<LongRange> = emptyList()): Int? {
+        val clean = track(points)
+        val halves = if (clean.size >= 2 && hr.size >= MIN_DRIFT_HALF_HR * 2) splitDriftHalves(clean, pauses) else null
+        return halves?.let { h ->
+            val hr1 = hr.filter { (t, _) -> t in clean.first().t..h.midTime && pauses.none { t in it } }
+            val hr2 = hr.filter { (t, _) -> t in (h.midTime + 1)..clean.last().t && pauses.none { t in it } }
+            if (hr1.size < MIN_DRIFT_HALF_HR || hr2.size < MIN_DRIFT_HALF_HR) null else {
+                val ef1 = h.speed1 / hr1.map { it.second }.average()
+                val ef2 = h.speed2 / hr2.map { it.second }.average()
+                if (ef1 > 0.0) kotlin.math.round((ef1 - ef2) / ef1 * DRIFT_PCT_SCALE).toInt() else null
+            }
+        }
+    }
+
+    /**
      * The lowest and highest altitude of [points] that count (accuracy within [MAX_ACCURACY_M]) and carry one; null
      * without at least two heights to compare.
      */

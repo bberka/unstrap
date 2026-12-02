@@ -31,7 +31,7 @@ import org.openstrap.app.presentation.sportNoun
  * what its colour and icon go by, so a change to the words can't change them.
  */
 data class WorkoutFact(val name: String, val value: String, val status: String?, val kind: Kind) {
-    enum class Kind { Distance, Paused, Steps, Calories, Target, Reps, WorkRest, Elevation, FastestPace }
+    enum class Kind { Distance, Paused, Steps, Calories, Target, Reps, WorkRest, AvgRest, Elevation, Descent, FastestPace, CardiacDrift }
 }
 
 /** What a workout's other figures look like, for the strap's own record of a phone workout; [from] its start, "22:53". */
@@ -171,6 +171,7 @@ object WorkoutDetailCopy {
     fun sportFacts(
         family: Workouts.Family, sets: List<AppWorkoutSet>, route: List<Route.Point>, pauses: List<LongRange>, speed: Boolean,
         locale: Locale = Locale.getDefault(), strings: Strings = Strings.app,
+        hr: List<Pair<Long, Int>> = emptyList(),
     ): List<WorkoutFact> = when (family) {
         Workouts.Family.Strength -> listOfNotNull(
             Strength.totalReps(sets)?.let {
@@ -191,6 +192,12 @@ object WorkoutDetailCopy {
                     else -> null
                 }
             },
+            Strength.avgRestSeconds(sets)?.let { avgRest ->
+                WorkoutFact(
+                    strings.get(R.string.workout_detail_fact_avg_rest), Units.workoutClock(avgRest, Units.DOT_LOCALE),
+                    null, WorkoutFact.Kind.AvgRest,
+                )
+            },
         )
         Workouts.Family.Distance -> listOfNotNull(
             Route.elevationRange(route)?.let { (lo, hi) ->
@@ -198,6 +205,13 @@ object WorkoutDetailCopy {
                     strings.get(R.string.workout_detail_fact_elevation),
                     Ranges.of(Units.minor(lo.toFloat(), Units.DOT_LOCALE), Units.minor(hi.toFloat(), Units.DOT_LOCALE)),
                     Units.minorUnit(strings), WorkoutFact.Kind.Elevation,
+                )
+            },
+            Route.descent(route)?.takeIf { it >= 1.0 }?.let { d ->
+                WorkoutFact(
+                    strings.get(R.string.workout_detail_fact_descent),
+                    Units.minor(d.toFloat(), Units.DOT_LOCALE),
+                    Units.minorUnit(strings), WorkoutFact.Kind.Descent,
                 )
             },
             Route.fastestSplitPace(Route.splits(route, pauses))?.let { pace ->
@@ -216,6 +230,13 @@ object WorkoutDetailCopy {
                         )
                     }
                 }
+            },
+            Route.cardiacDriftPercent(route, hr, pauses)?.let { drift ->
+                val signed = if (drift > 0) "+$drift%" else "$drift%"
+                WorkoutFact(
+                    strings.get(R.string.workout_detail_fact_cardiac_drift), signed,
+                    null, WorkoutFact.Kind.CardiacDrift,
+                )
             },
         )
         else -> emptyList()

@@ -155,7 +155,7 @@ internal fun LiveGameScreen(
                 onHalfTime, Modifier.fillMaxWidth(), HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.PlayFill,
             )
         },
-        statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal) },
+        statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, history = readings) },
     )
 }
 

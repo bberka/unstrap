@@ -35,14 +35,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import org.openstrap.app.R
 import org.openstrap.app.data.Route
 import org.openstrap.app.data.Strength
+import org.openstrap.app.data.WorkoutEffect
 import org.openstrap.app.data.WorkoutRecorder
 import org.openstrap.app.data.Workouts
+import kotlin.math.roundToInt
 import org.openstrap.app.device.WorkoutState
 import org.openstrap.app.ui.dashboard.LocalHeartZones
 import org.openstrap.app.ui.glow.workoutClock
@@ -73,6 +76,7 @@ internal fun ColumnScope.LiveStatsPage(
     kcal: WorkoutRecorder.Kcal?,
     route: List<Route.Point> = emptyList(),
     speed: Boolean = false,
+    history: List<Pair<Long, Int>> = emptyList(),
 ) {
     val landscape = LocalLiveLandscape.current
     val scrollMod = if (landscape) Modifier.fillMaxWidth()
@@ -88,6 +92,11 @@ internal fun ColumnScope.LiveStatsPage(
                     stats?.min?.toString() to stringResource(R.string.workout_live_figure_min_bpm),
                 ),
             )
+            if (stats != null && r.maxHeartRate > 0) {
+                val avgPct = (stats.average * PCT_SCALE / r.maxHeartRate.toFloat()).roundToInt()
+                val peakPct = (stats.max * PCT_SCALE / r.maxHeartRate.toFloat()).roundToInt()
+                HaloNote(stringResource(R.string.workout_live_hr_pct_max, avgPct, peakPct))
+            }
         }
         LiveCard {
             // The zones as the summary draws them once there is time in one; before that, the bar and why it's blank.
@@ -100,6 +109,9 @@ internal fun ColumnScope.LiveStatsPage(
         // The pauses' own seconds, worked out from the ranges: no clock is read here, so nothing composes again each
         // second with it (a pause under way isn't a range yet, and the paused view counts it).
         val pausedS = r.workout.pauseRanges.sumOf { (it.last - it.first).coerceAtLeast(0L) }
+        val liveEffect = remember(history.size, r.workout.start, r.workout.pauseRanges, r.maxHeartRate) {
+            WorkoutEffect.liveEstimate(history, r.workout.start, r.workout.pauseRanges, r.maxHeartRate)
+        }
         LiveCard {
             HaloTitle(stringResource(R.string.workout_live_stats_energy))
             LiveFigures(
@@ -109,6 +121,17 @@ internal fun ColumnScope.LiveStatsPage(
                     pausedS.takeIf { it > 0 }?.let { workoutClock(it) to stringResource(R.string.workout_live_figure_paused) },
                 ),
             )
+            if (liveEffect != null) {
+                val locale = LocalLocale.current.platformLocale
+                CardDivider()
+                LiveFigures(
+                    listOf(
+                        liveEffect.load.toString() to stringResource(R.string.workout_live_figure_est_load),
+                        String.format(locale, "%.1f", liveEffect.aerobicTe) to
+                            stringResource(R.string.workout_live_figure_aerobic_te),
+                    ),
+                )
+            }
         }
         val sessionFigures = sessionFigures(r, route, speed)
         if (sessionFigures.isNotEmpty()) LiveCard {
@@ -117,6 +140,8 @@ internal fun ColumnScope.LiveStatsPage(
         }
     }
 }
+
+private const val PCT_SCALE = 100f
 
 /**
  * What the sport itself has to say (workout-rules.md, section 5): a distance workout its climb and its fastest split
@@ -134,6 +159,10 @@ private fun sessionFigures(r: WorkoutState.Recording, route: List<Route.Point>, 
                 Ranges.of(Units.minor(lo.toFloat(), Units.DOT_LOCALE), Units.minor(hi.toFloat(), Units.DOT_LOCALE)) + " " +
                     Units.minorUnit() to stringResource(R.string.workout_live_figure_elevation)
             },
+            Route.descent(route)?.takeIf { it >= 1.0 }?.let { d ->
+                Units.minor(d.toFloat(), Units.DOT_LOCALE) + " " + Units.minorUnit() to
+                    stringResource(R.string.workout_live_figure_descent)
+            },
             Route.fastestSplitPace(Route.splits(route, r.workout.pauseRanges))?.let { p ->
                 if (speed) liveSpeed(Units.speed(p)) to stringResource(R.string.workout_live_figure_fastest_speed)
                 else Pace.clock(p) to stringResource(R.string.workout_live_figure_fastest_pace)
@@ -143,8 +172,8 @@ private fun sessionFigures(r: WorkoutState.Recording, route: List<Route.Point>, 
             Strength.totalReps(r.sets)?.let { Units.count(it) to stringResource(R.string.workout_live_figure_total_reps) },
             Strength.workSeconds(r.sets).takeIf { it > 0 }
                 ?.let { workoutClock(it) to stringResource(R.string.workout_live_figure_work_time) },
-            Strength.restSeconds(r.sets).takeIf { it > 0 }
-                ?.let { workoutClock(it) to stringResource(R.string.workout_live_figure_rest_time) },
+            Strength.avgRestSeconds(r.sets)
+                ?.let { workoutClock(it) to stringResource(R.string.workout_live_figure_avg_rest) },
         )
         Workouts.Family.Intervals -> listOfNotNull(
             FamilySummary.workSeconds(r.rounds).takeIf { it > 0 }

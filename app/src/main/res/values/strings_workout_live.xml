@@ -423,8 +423,6 @@
     <string name="workout_live_figure_total_reps">Total reps</string>
     <!-- A label under a figure in a row of three, on a strength workout: the time under the bar. One short word. -->
     <string name="workout_live_figure_work_time">Work</string>
-    <!-- A label under a figure in a row of three, on a strength workout: the time between sets. One short word. -->
-    <string name="workout_live_figure_rest_time">Rest</string>
     <!-- A label under a figure in a row of three: the metres climbed, on a run or a ride. One word. -->
     <string name="workout_live_figure_elevation">Elevation</string>
     <!-- A label under a figure in a row of three, on a run: the pace of the quickest whole kilometre. About 12 characters. -->
@@ -437,4 +435,14 @@
     <string name="workout_live_stats_energy">Energy</string>
     <!-- A heading over the stats page's time, distance and heart rate figures. One word. -->
     <string name="workout_live_stats_session">Session</string>
+    <!-- Under the live heart rate figures on the stats page: avg and peak as a percent of max HR. -->
+    <string name="workout_live_hr_pct_max">Avg <xliff:g id="avg_pct" example="76">%1$d</xliff:g>%%, peak <xliff:g id="peak_pct" example="91">%2$d</xliff:g>%% of max</string>
+    <!-- A label under a figure on the stats page: live estimated training load (EPOC). -->
+    <string name="workout_live_figure_est_load">Est. load</string>
+    <!-- A label under a figure on the stats page: live estimated aerobic training effect. -->
+    <string name="workout_live_figure_aerobic_te">Aerobic TE</string>
+    <!-- A label under a figure on the stats page: metres descended on a GPS run or ride. -->
+    <string name="workout_live_figure_descent">Descent</string>
+    <!-- A label under a figure on the stats page: average rest between strength sets. -->
+    <string name="workout_live_figure_avg_rest">Avg rest</string>
 </resources>

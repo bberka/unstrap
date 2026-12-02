@@ -230,10 +230,11 @@ class WorkoutDetailCopyTest {
         val facts = WorkoutDetailCopy.sportFacts(
             org.openstrap.app.data.Workouts.Family.Strength, sets, emptyList(), emptyList(), speed = false, locale = Locale.UK,
         )
-        assertEquals(listOf(WorkoutFact.Kind.Reps, WorkoutFact.Kind.WorkRest), facts.map { it.kind })
+        assertEquals(listOf(WorkoutFact.Kind.Reps, WorkoutFact.Kind.WorkRest, WorkoutFact.Kind.AvgRest), facts.map { it.kind })
         assertEquals("18", facts[0].value)
         assertEquals("1:35", facts[1].value)
         assertEquals("Rest 3:00", facts[1].status)
+        assertEquals("1:30", facts[2].value)
     }
 
     @Test fun `filterPhoneFacts keeps calories for Run and Strength and when total differs from active`() {

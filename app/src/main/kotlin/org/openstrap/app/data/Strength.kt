@@ -9,6 +9,7 @@ import org.openstrap.app.i18n.Strings
  * time only). Arm-worn optical heart rate is least reliable while lifting, so the heart-rate rule is a convenience:
  * the time limit always applies.
  */
+@Suppress("TooManyFunctions")
 object Strength {
     /** How rest works for a workout, chosen on the ready screen; stored as [code] ("r:90:110"). */
     data class Rest(val seconds: Long, val belowBpm: Int?) {
@@ -86,6 +87,65 @@ object Strength {
         val end = s.end
         val restEnd = s.restEnd
         if (end != null && restEnd != null && restEnd > end) restEnd - end else 0L
+    }
+
+    /** Average duration in seconds of finished sets, or null without any. */
+    fun avgSetSeconds(sets: List<org.openstrap.app.data.db.AppWorkoutSet>): Long? {
+        val finished = sets.mapNotNull { s -> s.end?.let { (it - s.start).coerceAtLeast(0L) } }
+        return if (finished.isEmpty()) null else finished.sum() / finished.size
+    }
+
+    /** Average duration in seconds of recorded rests, or null without any. */
+    fun avgRestSeconds(sets: List<org.openstrap.app.data.db.AppWorkoutSet>): Long? {
+        val rests = sets.mapNotNull { s ->
+            val end = s.end
+            val restEnd = s.restEnd
+            if (end != null && restEnd != null && restEnd > end) restEnd - end else null
+        }
+        return if (rests.isEmpty()) null else rests.sum() / rests.size
+    }
+
+    /** Per-exercise summary for a Strength workout: sets, total reps, volume (kg), heaviest set, and Epley est. 1RM. */
+    data class ExerciseBreakdown(
+        val name: String,
+        val sets: Int,
+        val reps: Int,
+        val volumeKg: Float?,
+        val bestWeightKg: Float?,
+        val bestReps: Int?,
+        val estOneRmKg: Float?,
+    )
+
+    /** Epley formula upper rep bound: above 12 reps, 1RM estimates diverge too far from true max. */
+    private const val MAX_ONE_RM_REPS = 12
+    private const val EPLEY_DIVISOR = 30f
+
+    /**
+     * Groups finished sets by trimmed exercise name (preserving first-seen order, skipping unnamed sets) and computes
+     * sets, total reps, total kg volume, heaviest set, and Epley estimated 1RM.
+     */
+    fun exerciseBreakdowns(sets: List<org.openstrap.app.data.db.AppWorkoutSet>): List<ExerciseBreakdown> {
+        val grouped = LinkedHashMap<String, MutableList<org.openstrap.app.data.db.AppWorkoutSet>>()
+        sets.filter { it.end != null }.forEach { s ->
+            val name = s.exercise?.trim()?.takeIf { it.isNotEmpty() }
+            if (name != null) grouped.getOrPut(name) { mutableListOf() } += s
+        }
+        return grouped.map { (name, list) ->
+            val reps = list.sumOf { it.reps ?: 0 }
+            val volume = kgLifted(list)
+            val weighted = list.filter { it.weightKg != null && it.weightKg > 0f && (it.reps ?: 0) > 0 }
+            val best = weighted.maxWithOrNull(compareBy<org.openstrap.app.data.db.AppWorkoutSet> { it.weightKg!! }.thenBy { it.reps!! })
+            val est1Rm = weighted.mapNotNull { s ->
+                val r = s.reps ?: return@mapNotNull null
+                val w = s.weightKg ?: return@mapNotNull null
+                when {
+                    r == 1 -> w
+                    r in 2..MAX_ONE_RM_REPS -> w * (1f + r / EPLEY_DIVISOR)
+                    else -> null
+                }
+            }.maxOrNull()
+            ExerciseBreakdown(name, list.size, reps, volume, best?.weightKg, best?.reps, est1Rm)
+        }
     }
 
     /**

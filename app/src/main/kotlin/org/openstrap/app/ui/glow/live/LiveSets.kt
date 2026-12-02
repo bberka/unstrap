@@ -214,7 +214,7 @@ internal fun LiveStrengthScreen(
                 )
             }
         },
-        statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal) },
+        statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, history = history) },
     )
     if (unlogged != null) LogCard(
         unlogged, r.sets, exercises, history, restLeft = { momentNow().restLeft },

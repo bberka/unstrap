@@ -165,7 +165,7 @@ internal fun LiveMindScreen(
                 r, color, connected, contentPadding, controls, time = null, quiet = true, tapHint = !compact,
                 onPageChange = { page = it },
                 main = main,
-                statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal) },
+                statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, history = recent) },
             )
         }
         // Dimmed, the first touch only lights the screen: the veil takes it.

@@ -13,6 +13,7 @@ import kotlin.math.sqrt
  * Anaerobic training effect is left out: Zepp's is a network on EPOC increments (native 04 §4.2), and no published
  * HR-only model holds up for short efforts, where heart rate lags the work by tens of seconds.
  */
+@Suppress("TooManyFunctions")
 object WorkoutEffect {
     /**
      * Raised when [epoc], recovery or [vo2max] changes, so saved workouts are worked out again once
@@ -278,6 +279,26 @@ object WorkoutEffect {
     private fun quantile(sorted: List<Double>, p: Double): Double = Stats.quantileOfSorted(sorted, p)
 
     /* ---------------------------------------------- Together ---------------------------------------------- */
+
+    /** Live estimate of Load (EPOC) and aerobic training effect during a workout. */
+    data class LiveEstimate(val load: Int, val aerobicTe: Float)
+
+    private const val DEFAULT_LIVE_RESTING_HR = 60f
+    private const val DEFAULT_LIVE_CLASS = 50
+
+    /**
+     * Live estimate of workout Load (EPOC, rounded) and aerobic training effect from [hr] readings recorded so far
+     * since [from]. Returns null until at least [MIN_TE_EPOCHS] 5-second epochs and 1 ml/kg of EPOC have accumulated.
+     */
+    fun liveEstimate(
+        hr: List<Pair<Long, Int>>, from: Long, pauses: List<LongRange>, maxHr: Int,
+        restingHr: Float = DEFAULT_LIVE_RESTING_HR, activityClass: Int = DEFAULT_LIVE_CLASS,
+    ): LiveEstimate? {
+        val last = hr.lastOrNull()?.first?.takeIf { it > from && maxHr > restingHr } ?: return null
+        val eps = epochs(hr, from, last + 1, pauses).filter { !it.paused }
+        val e = if (eps.size >= MIN_TE_EPOCHS) epoc(eps, restingHr, maxHr.toFloat()) else 0f
+        return if (e >= 1f) LiveEstimate(kotlin.math.round(e).toInt(), aerobicTe(e, eps.size, activityClass)) else null
+    }
 
     /** A workout's figures. [epoc] is null without heart rate; [vo2max] null outside a valid run. */
     /** [recoveryMinutes] counts what earlier workouts left; [ownRecoveryMinutes] is this workout's alone. */

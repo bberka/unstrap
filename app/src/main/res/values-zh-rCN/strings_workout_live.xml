@@ -195,11 +195,15 @@
     <string name="workout_live_figure_paused">已暂停</string>
     <string name="workout_live_figure_total_reps">总次数</string>
     <string name="workout_live_figure_work_time">训练</string>
-    <string name="workout_live_figure_rest_time">休息</string>
     <string name="workout_live_figure_elevation">海拔</string>
     <string name="workout_live_figure_fastest_pace">最快配速</string>
     <string name="workout_live_figure_fastest_speed">最高速度</string>
     <string name="workout_live_zones_none">暂无区间用时</string>
     <string name="workout_live_stats_energy">能量</string>
     <string name="workout_live_stats_session">本次运动</string>
+    <string name="workout_live_hr_pct_max">平均 %1$d%%，峰值 %2$d%% 最大心率</string>
+    <string name="workout_live_figure_est_load">预估负荷</string>
+    <string name="workout_live_figure_aerobic_te">有氧效果</string>
+    <string name="workout_live_figure_descent">累计下降</string>
+    <string name="workout_live_figure_avg_rest">平均休息</string>
 </resources>
