@@ -469,9 +469,10 @@ private fun WeightStatsRow(minKg: Float, avgKg: Float, maxKg: Float, imperial: B
     }
 }
 
-/** Button and status note for importing body weight history from Health Connect. */
+/** Button for importing body weight history from Health Connect; hidden once granted and up to date. */
 @Composable
 private fun WeightHealthConnectSyncRow(sync: WeightHcSync, onSync: () -> Unit) {
+    if (sync is WeightHcSync.Done && sync.imported == 0) return
     val syncing = sync is WeightHcSync.Syncing
     HaloButton(
         stringResource(if (syncing) R.string.you_weight_hc_syncing else R.string.you_weight_hc_import),
@@ -480,11 +481,8 @@ private fun WeightHealthConnectSyncRow(sync: WeightHcSync, onSync: () -> Unit) {
         enabled = !syncing,
         icon = AppIcons.Heart,
     )
-    if (sync is WeightHcSync.Done) {
-        HaloNote(
-            if (sync.imported > 0) stringResource(R.string.you_weight_hc_imported, sync.imported)
-            else stringResource(R.string.you_weight_hc_up_to_date),
-        )
+    if (sync is WeightHcSync.Done && sync.imported > 0) {
+        HaloNote(stringResource(R.string.you_weight_hc_imported, sync.imported))
     }
 }
 

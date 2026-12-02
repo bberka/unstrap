@@ -19,7 +19,6 @@
     <string name="you_weight_stamp_source">%1$s, %2$s</string>
     <string name="you_weight_hc_import">Sincronizar con Health Connect</string>
     <string name="you_weight_hc_syncing">Sincronizando</string>
-    <string name="you_weight_hc_up_to_date">Health Connect está al día</string>
     <string name="you_weight_hc_imported">Se importaron %1$d de Health Connect</string>
     <string name="you_weight_history">Historial</string>
     <string name="you_weight_sheet_add">Registrar peso</string>
