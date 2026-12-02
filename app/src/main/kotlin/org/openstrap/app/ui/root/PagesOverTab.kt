@@ -337,7 +337,6 @@ private fun YouPageHost(
     val updateWaiting by hooks.rootVm.updateWaiting.collectAsStateWithLifecycle()
     val deletedSleep by hooks.dayVm.deletedSleep.collectAsStateWithLifecycle()
     val youMaxHr by hooks.workoutsVm.maxHeartRate.collectAsStateWithLifecycle()
-    val weightEntries by container.bodyWeight.entries.collectAsStateWithLifecycle(emptyList())
     val askToEnd by hooks.rootVm.askToEnd.collectAsStateWithLifecycle()
     // The Sleep goal row's own sheet, a small picker in place of the five goals.
     var sleepGoalOpen by rememberSaveable { mutableStateOf(false) }
@@ -349,8 +348,6 @@ private fun YouPageHost(
     YouPage(
         profile, goals, Recovery.sleepNeed(profile.age(), profile.sleepNeedMinutes), log.size, padding,
         onProfile = { open(Page.Profile) },
-        latestWeightKg = weightEntries.firstOrNull()?.weightKg,
-        onWeight = { open(Page.Weight) },
         maxHeartRate = youMaxHr,
         onHeartZones = { open(Page.HeartZones) },
         onGoals = onGoals,
