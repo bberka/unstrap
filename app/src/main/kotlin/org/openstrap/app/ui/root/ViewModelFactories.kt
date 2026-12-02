@@ -36,9 +36,16 @@ internal object ViewModelFactories {
         initializer { WorkoutsViewModel(c.workouts, dateChanges = Today.changes(c.app)) }
     }
 
-    /** The Weight page: your logged weights, and the profile that says which unit they are shown in. */
+    /** The Weight page: your logged weights, Health Connect import, and the profile that says which unit they are shown in. */
     fun weight(c: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-        initializer { org.openstrap.app.ui.device.WeightViewModel(c.bodyWeight, c.settings.profile, Today.changes(c.app)) }
+        initializer {
+            org.openstrap.app.ui.device.WeightViewModel(
+                c.bodyWeight,
+                c.settings.profile,
+                Today.changes(c.app),
+                importFromHealthConnect = { c.healthConnect.importWeights() },
+            )
+        }
     }
 
     /** [workouts] is the workouts view model's list: both live as long as the activity, so the list is worked out once. */

@@ -5,6 +5,8 @@
 
 package org.openstrap.app.ui.root
 
+import kotlinx.coroutines.launch
+
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -259,7 +261,6 @@ private fun DataPage(
     }
 }
 
-@androidx.compose.runtime.NonRestartableComposable
 @Composable
 private fun WeightPageHost(
     container: AppContainer,
@@ -267,7 +268,31 @@ private fun WeightPageHost(
     close: () -> Unit,
     vm: org.openstrap.app.ui.device.WeightViewModel = viewModel(key = "weight", factory = ViewModelFactories.weight(container)),
 ) {
-    org.openstrap.app.ui.device.WeightScreen(vm, padding, onBack = close)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val hc = container.healthConnect
+    val hcAvailable = remember(hc) { hc.isAvailable() }
+    val hcLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.health.connect.client.PermissionController.createRequestPermissionResultContract(),
+    ) { granted ->
+        val readWeight = androidx.health.connect.client.permission.HealthPermission
+            .getReadPermission(androidx.health.connect.client.records.WeightRecord::class)
+        if (readWeight in granted) vm.syncHealthConnect()
+    }
+    LaunchedEffect(hcAvailable) {
+        if (hcAvailable && org.openstrap.app.data.catching { hc.hasWeightReadPermission() }.getOrDefault(false)) {
+            vm.syncHealthConnect(silent = true)
+        }
+    }
+    val onSyncHealthConnect: (() -> Unit)? = if (!hcAvailable) null else {
+        {
+            scope.launch {
+                val granted = org.openstrap.app.data.catching { hc.hasWeightReadPermission() }.getOrDefault(false)
+                if (granted) vm.syncHealthConnect()
+                else org.openstrap.app.data.catching { hcLauncher.launch(hc.weightReadPermissions) }
+            }
+        }
+    }
+    org.openstrap.app.ui.device.WeightScreen(vm, padding, onBack = close, onSyncHealthConnect = onSyncHealthConnect)
 }
 
 /** The alarms, or the health alerts, read from the strap afresh as the page opens. */

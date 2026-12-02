@@ -25,18 +25,40 @@ class WeightHistoryTest {
         WeightHistory.trend(entries, range, today, zone, imperial, Locale.US)
 
     @Test fun `a week, a month and a quarter each hold a point a day, the last one today`() {
-        for (range in WeightRange.entries) {
+        for (range in listOf(WeightRange.Week, WeightRange.Month, WeightRange.Quarter)) {
+            val days = range.days!!
             val trend = trend(listOf(row("only", today, kg = 72f)), range)
-            assertEquals(range.days, trend.values.size)
-            assertEquals(range.days, trend.dates.size)
-            assertEquals(today.minusDays((range.days - 1).toLong()), trend.dates.first())
+            assertEquals(days, trend.values.size)
+            assertEquals(days, trend.dates.size)
+            assertEquals(today.minusDays((days - 1).toLong()), trend.dates.first())
             assertEquals(today, trend.dates.last())
             assertEquals(1, trend.pointCount)
             assertEquals(72f, trend.values.last())
             // Every day before it has no measurement.
-            assertEquals(range.days - 1, trend.values.count { it == null })
+            assertEquals(days - 1, trend.values.count { it == null })
         }
-        assertEquals(listOf(7, 30, 90), WeightRange.entries.map { it.days })
+        assertEquals(listOf(7, 30, 90, 365, null), WeightRange.entries.map { it.days })
+    }
+
+    @Test fun `year and all ranges bucket long spans and compute min, avg, max and weekly rate`() {
+        val entries = listOf(
+            row("old", today.minusDays(200), kg = 80f),
+            row("mid", today.minusDays(100), kg = 76f),
+            row("now", today, kg = 72f),
+        )
+        val year = trend(entries, WeightRange.Year)
+        assertEquals(90, year.values.size)
+        assertEquals(3, year.pointCount)
+        assertEquals(72f, year.minKg!!, 0.001f)
+        assertEquals(80f, year.maxKg!!, 0.001f)
+        assertEquals(76f, year.avgKg!!, 0.001f)
+        assertEquals(-8f, year.deltaKg!!, 0.001f)
+        assertEquals(-8f * (7f / 200f), year.weeklyRateKg!!, 0.001f)
+
+        val all = trend(entries, WeightRange.All)
+        assertEquals(today.minusDays(200), all.dates.first())
+        assertEquals(today, all.dates.last())
+        assertEquals(3, all.pointCount)
     }
 
     @Test fun `a measurement older than the range is neither a point nor part of the change`() {

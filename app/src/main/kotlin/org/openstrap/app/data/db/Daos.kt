@@ -884,6 +884,9 @@ interface HealthDao : RangedReads {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBodyWeights(rows: List<BodyWeightRow>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertBodyWeightsIfMissing(rows: List<BodyWeightRow>): List<Long>
+
     @Query("DELETE FROM body_weight WHERE id = :id")
     suspend fun deleteBodyWeight(id: String)
 
