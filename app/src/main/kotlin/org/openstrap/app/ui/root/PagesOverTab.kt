@@ -242,6 +242,7 @@ private fun DataPage(
         Page.Profile -> ProfileScreen(
             profile, padding, onSave = { hooks.deviceVm.saveProfile(it); close() }, onBack = close,
             onHeartZones = { open(Page.HeartZones) },
+            onWeight = { open(Page.Weight) },
         )
         Page.Weight -> WeightPageHost(container, padding, close)
         Page.HeartZones -> HeartZonesPage(container, padding, hooks.rootVm::setMaxHeartRate, hooks.rootVm::setHeartZones, close)
