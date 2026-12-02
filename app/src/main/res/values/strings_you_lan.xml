@@ -20,7 +20,7 @@
     <string name="you_lan_banner_error">Server could not start</string>
 
     <string name="you_lan_enable">Enable local server</string>
-    <string name="you_lan_enable_note">Stream strap events and sync changes over your local network with no cloud.</string>
+    <string name="you_lan_enable_note">Stream events and sync changes on your local network.</string>
     <string name="you_lan_port">Port</string>
     <string name="you_lan_port_dialog_title">Server port</string>
     <string name="you_lan_port_dialog_hint">1024 to 65535</string>
@@ -40,13 +40,13 @@
 
     <string name="you_lan_group_options">Options</string>
     <string name="you_lan_live_hr">Allow live heart rate</string>
-    <string name="you_lan_live_hr_note">Wakes the strap sensor only while a client subscribes to the live heart rate stream.</string>
+    <string name="you_lan_live_hr_note">Wakes the strap sensor only while a client listens.</string>
     <string name="you_lan_mdns">Advertise on local network</string>
-    <string name="you_lan_mdns_note">Broadcasts _unstrap._tcp over mDNS with no health data or token.</string>
+    <string name="you_lan_mdns_note">Broadcasts _unstrap._tcp with no health data or token.</string>
     <string name="you_lan_wifi_only">Wi-Fi only</string>
-    <string name="you_lan_wifi_only_note">Pause the server when the phone leaves Wi-Fi.</string>
+    <string name="you_lan_wifi_only_note">Pause when the phone leaves Wi-Fi.</string>
     <string name="you_lan_charging_only">Only while charging</string>
-    <string name="you_lan_charging_only_note">Pause the server when running on battery.</string>
+    <string name="you_lan_charging_only_note">Pause when running on battery.</string>
 
     <string name="you_lan_rotate_token">Rotate bearer token</string>
     <string name="you_lan_rotate_note">Disconnects all active clients and invalidates the previous token right away.</string>
