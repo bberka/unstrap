@@ -34,7 +34,6 @@
     <!-- Health Connect weight history sync button and status feedback. -->
     <string name="you_weight_hc_import">Sync from Health Connect</string>
     <string name="you_weight_hc_syncing">Syncing</string>
-    <string name="you_weight_hc_up_to_date">Health Connect is up to date</string>
     <string name="you_weight_hc_imported">Imported <xliff:g id="count" example="12">%1$d</xliff:g> from Health Connect</string>
     <!-- The heading over the list of logged weights. -->
     <string name="you_weight_history">History</string>

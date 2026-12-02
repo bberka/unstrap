@@ -21,14 +21,14 @@ private const val DAYS_WEEK = 7
 private const val DAYS_MONTH = 30
 private const val DAYS_QUARTER = 90
 private const val DAYS_YEAR = 365
-private const val MAX_BUCKETS = 90
+private const val MAX_POINTS = 90
 private const val MIN_RATE_DAYS = 3L
 private const val DAYS_PER_WEEK = 7f
 
 /**
- * A weight chart's points for [WeightRange]: [values] one per day (or evenly-spaced bucket for spans over 90 days),
- * null for an empty slot, and the [dates] they stand for. [deltaKg], [minKg], [maxKg], [avgKg], and [weeklyRateKg]
- * stay in kilograms (the stored unit, whatever is shown).
+ * A weight chart's points for [WeightRange]: only days that have a measurement are plotted (days with no data are
+ * omitted so the line spans the full chart width). [deltaKg], [minKg], [maxKg], [avgKg], and [weeklyRateKg] stay in
+ * kilograms (the stored unit, whatever is shown).
  */
 data class WeightTrend(
     val values: List<Float?>,
@@ -43,8 +43,8 @@ data class WeightTrend(
 )
 
 /**
- * The logged weights as a chart: one point per day up to a quarter, or evenly-spaced buckets for a year or all time,
- * the newest measurement winning each slot, plus range summary statistics. Plain functions, tested without a database.
+ * The logged weights as a chart: one point per logged day in the range (the day's newest measurement wins), omitting
+ * empty days, downsampled to [MAX_POINTS] for very long histories, plus range summary statistics.
  */
 object WeightHistory {
     fun trend(
@@ -55,48 +55,36 @@ object WeightHistory {
         imperial: Boolean,
         locale: Locale = Locale.getDefault(),
     ): WeightTrend {
-        val earliestDay = entries
-            .map { Instant.ofEpochSecond(it.timestamp).atZone(zone).toLocalDate() }
-            .filter { !it.isAfter(today) }
-            .minOrNull()
-        val spanDays = when (val fixed = range.days) {
-            null -> earliestDay?.let { (ChronoUnit.DAYS.between(it, today).toInt() + 1).coerceAtLeast(DAYS_WEEK) } ?: DAYS_MONTH
-            else -> fixed
-        }
-        val first = today.minusDays((spanDays - 1).toLong())
+        val first = range.days?.let { today.minusDays((it - 1).toLong()) }
 
         val inRange = entries
-            .filter { Instant.ofEpochSecond(it.timestamp).atZone(zone).toLocalDate().let { day -> day in first..today } }
+            .filter { entry ->
+                val day = Instant.ofEpochSecond(entry.timestamp).atZone(zone).toLocalDate()
+                !day.isAfter(today) && (first == null || !day.isBefore(first))
+            }
             .sortedBy { it.timestamp }
 
-        val (dates, bucketRows) = if (spanDays <= MAX_BUCKETS) {
-            val newestOnDay = HashMap<LocalDate, BodyWeightRow>()
-            for (entry in inRange) {
-                val day = Instant.ofEpochSecond(entry.timestamp).atZone(zone).toLocalDate()
-                val held = newestOnDay[day]
-                if (held == null || entry.timestamp > held.timestamp) newestOnDay[day] = entry
-            }
-            val d = (0 until spanDays).map { first.plusDays(it.toLong()) }
-            d to d.map { newestOnDay[it] }
+        // Keep the newest measurement per local day, in chronological order (empty days omitted).
+        val newestOnDay = LinkedHashMap<LocalDate, BodyWeightRow>()
+        for (entry in inRange) {
+            val day = Instant.ofEpochSecond(entry.timestamp).atZone(zone).toLocalDate()
+            val held = newestOnDay[day]
+            if (held == null || entry.timestamp > held.timestamp) newestOnDay[day] = entry
+        }
+        val dayPairs = newestOnDay.entries.sortedBy { it.key }.map { it.key to it.value }
+        val plotted = if (dayPairs.size <= MAX_POINTS) {
+            dayPairs
         } else {
-            val buckets = arrayOfNulls<BodyWeightRow>(MAX_BUCKETS)
-            val spanLong = (spanDays - 1).coerceAtLeast(1).toLong()
-            for (entry in inRange) {
-                val day = Instant.ofEpochSecond(entry.timestamp).atZone(zone).toLocalDate()
-                val offset = ChronoUnit.DAYS.between(first, day).coerceIn(0L, spanLong)
-                val idx = ((offset * (MAX_BUCKETS - 1)) / spanLong).toInt().coerceIn(0, MAX_BUCKETS - 1)
-                val held = buckets[idx]
-                if (held == null || entry.timestamp > held.timestamp) buckets[idx] = entry
+            val lastIndex = dayPairs.lastIndex
+            (0 until MAX_POINTS).map { i ->
+                dayPairs[(i.toLong() * lastIndex / (MAX_POINTS - 1)).toInt()]
             }
-            val d = (0 until MAX_BUCKETS).map { idx ->
-                val dayOffset = (idx.toLong() * spanLong) / (MAX_BUCKETS - 1)
-                first.plusDays(dayOffset)
-            }
-            d to buckets.toList()
         }
 
-        val values = bucketRows.map { row -> row?.let { if (imperial) Units.kgToLb(it.weightKg) else it.weightKg } }
-        val pointCount = values.count { it != null }
+        val dates = plotted.map { it.first }
+        val values = plotted.map { (_, row) -> if (imperial) Units.kgToLb(row.weightKg) else row.weightKg }
+        val pointCount = values.size
+
         val deltaKg = if (inRange.size >= 2) inRange.last().weightKg - inRange.first().weightKg else null
         val minKg = inRange.minOfOrNull { it.weightKg }
         val maxKg = inRange.maxOfOrNull { it.weightKg }
@@ -110,10 +98,17 @@ object WeightHistory {
             null
         }
 
+        val axisDates = when {
+            dates.isEmpty() -> emptyList()
+            dates.size == 1 -> listOf(dates.first())
+            dates.size == 2 -> listOf(dates.first(), dates.last())
+            else -> listOf(dates.first(), dates[dates.size / 2], dates.last())
+        }
+
         return WeightTrend(
             values = values,
             dates = dates,
-            axisLabels = listOf(dates.first(), dates[dates.size / 2], dates.last()).map { DayWords.short(it, locale) },
+            axisLabels = axisDates.map { DayWords.short(it, locale) },
             deltaKg = deltaKg,
             pointCount = pointCount,
             minKg = minKg,

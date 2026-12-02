@@ -279,24 +279,31 @@ private fun WeightPageHost(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val hc = container.healthConnect
     val hcAvailable = remember(hc) { hc.isAvailable() }
+    var hcGranted by remember { mutableStateOf<Boolean?>(null) }
     val hcLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.health.connect.client.PermissionController.createRequestPermissionResultContract(),
     ) { granted ->
         val readWeight = androidx.health.connect.client.permission.HealthPermission
             .getReadPermission(androidx.health.connect.client.records.WeightRecord::class)
-        if (readWeight in granted) vm.syncHealthConnect()
-    }
-    LaunchedEffect(hcAvailable) {
-        if (hcAvailable && org.openstrap.app.data.catching { hc.hasWeightReadPermission() }.getOrDefault(false)) {
+        if (readWeight in granted) {
+            hcGranted = true
             vm.syncHealthConnect(silent = true)
         }
     }
-    val onSyncHealthConnect: (() -> Unit)? = if (!hcAvailable) null else {
+    LaunchedEffect(hcAvailable) {
+        if (!hcAvailable) {
+            hcGranted = false
+            return@LaunchedEffect
+        }
+        val granted = org.openstrap.app.data.catching { hc.hasWeightReadPermission() }.getOrDefault(false)
+        hcGranted = granted
+        if (granted) vm.syncHealthConnect(silent = true)
+    }
+    // Only offer the sync button when Health Connect is available and read access hasn't been granted yet.
+    val onSyncHealthConnect: (() -> Unit)? = if (!hcAvailable || hcGranted != false) null else {
         {
             scope.launch {
-                val granted = org.openstrap.app.data.catching { hc.hasWeightReadPermission() }.getOrDefault(false)
-                if (granted) vm.syncHealthConnect()
-                else org.openstrap.app.data.catching { hcLauncher.launch(hc.weightReadPermissions) }
+                org.openstrap.app.data.catching { hcLauncher.launch(hc.weightReadPermissions) }
             }
         }
     }
