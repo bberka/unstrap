@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.openstrap.app.R
@@ -220,7 +222,7 @@ private fun LanPairingGroup(
         footnote = stringResource(R.string.you_lan_qr_note),
     ) {
         if (pairingUri != null) {
-            LanQrCard(pairingUri)
+            LanQrCard(pairingUri, onCopy = onCopy)
         }
         NavRow(
             title = stringResource(R.string.you_lan_address),
@@ -289,11 +291,16 @@ private fun LanOptionsGroup(
 }
 
 @Composable
-private fun LanQrCard(payload: String) {
+private fun LanQrCard(
+    payload: String,
+    onCopy: (String) -> Unit,
+) {
     val matrix = remember(payload) { LanQr.encode(payload) } ?: return
+    val copyLabel = stringResource(R.string.you_lan_copy)
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClickLabel = copyLabel, role = Role.Button) { onCopy(payload) }
             .padding(vertical = Space.S20),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -320,7 +327,7 @@ private fun LanQrCard(payload: String) {
         }
         Spacer(Modifier.height(Space.S8))
         Text(
-            text = stringResource(R.string.you_lan_copy),
+            text = copyLabel,
             style = GlowType.secondary,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
