@@ -20,7 +20,7 @@
     <string name="you_lan_banner_error">No se pudo iniciar el servidor</string>
 
     <string name="you_lan_enable">Activar servidor local</string>
-    <string name="you_lan_enable_note">Envía eventos de la pulsera y sincroniza cambios en tu red local sin la nube.</string>
+    <string name="you_lan_enable_note">Envía eventos y sincroniza cambios en tu red local.</string>
     <string name="you_lan_port">Puerto</string>
     <string name="you_lan_port_dialog_title">Puerto del servidor</string>
     <string name="you_lan_port_dialog_hint">1024 a 65535</string>
@@ -40,13 +40,13 @@
 
     <string name="you_lan_group_options">Opciones</string>
     <string name="you_lan_live_hr">Permitir frecuencia cardíaca en vivo</string>
-    <string name="you_lan_live_hr_note">Activa el sensor de la pulsera solo mientras un cliente esté suscrito al flujo en vivo.</string>
+    <string name="you_lan_live_hr_note">Activa el sensor solo mientras un cliente escucha.</string>
     <string name="you_lan_mdns">Anunciar en la red local</string>
-    <string name="you_lan_mdns_note">Anuncia _unstrap._tcp por mDNS sin datos de salud ni token.</string>
+    <string name="you_lan_mdns_note">Anuncia _unstrap._tcp sin datos de salud ni token.</string>
     <string name="you_lan_wifi_only">Solo con Wi-Fi</string>
-    <string name="you_lan_wifi_only_note">Pausa el servidor cuando el teléfono salga del Wi-Fi.</string>
+    <string name="you_lan_wifi_only_note">Pausa el servidor al salir del Wi-Fi.</string>
     <string name="you_lan_charging_only">Solo mientras carga</string>
-    <string name="you_lan_charging_only_note">Pausa el servidor cuando use batería.</string>
+    <string name="you_lan_charging_only_note">Pausa el servidor al usar batería.</string>
 
     <string name="you_lan_rotate_token">Rotar token de acceso</string>
     <string name="you_lan_rotate_note">Desconecta a todos los clientes activos e invalida el token anterior al instante.</string>
