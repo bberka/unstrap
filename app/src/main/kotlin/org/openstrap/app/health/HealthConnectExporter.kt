@@ -91,12 +91,13 @@ class HealthConnectExporter(
      */
     private val writeLock = Mutex()
 
-    /** Every record of [type] in [range] that OpenStrap wrote, a page at a time. */
-    private suspend fun <T : Record> readAll(type: KClass<T>, range: TimeRangeFilter): List<T> {
+    /** Every record of [type] in [range], a page at a time; [ownOnly] restricts to records OpenStrap wrote. */
+    private suspend fun <T : Record> readAll(type: KClass<T>, range: TimeRangeFilter, ownOnly: Boolean = true): List<T> {
         val out = mutableListOf<T>()
         var page: String? = null
+        val origins = if (ownOnly) setOf(DataOrigin(context.packageName)) else emptySet()
         do {
-            val request = ReadRecordsRequest(type, range, setOf(DataOrigin(context.packageName)), pageSize = 1000, pageToken = page)
+            val request = ReadRecordsRequest(type, range, origins, pageSize = 1000, pageToken = page)
             val response = client.readRecords(request)
             out += response.records
             page = response.pageToken
@@ -132,7 +133,7 @@ class HealthConnectExporter(
     /** What a write asks Health Connect for: the needed ones with the optional ones, so they are offered in the same screen. */
     val requestedPermissions: Set<String> get() = permissions + optionalPermissions
 
-    /** Reading back what was exported; history is the permission to read further back than 30 days. */
+    /** Reading back what was exported (plus weight history from any app); history reads further back than 30 days. */
     val readPermissions: Set<String>
         get() = setOf(
             HealthPermission.getReadPermission(HeartRateRecord::class),
@@ -141,7 +142,17 @@ class HealthConnectExporter(
             HealthPermission.getReadPermission(OxygenSaturationRecord::class),
             HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class),
             HealthPermission.getReadPermission(RestingHeartRateRecord::class),
+            HealthPermission.getReadPermission(WeightRecord::class),
         ) + listOfNotNull(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY.takeIf { historyAvailable() })
+
+    /** Permissions needed to read body weight history (smart scales and other apps) from Health Connect. */
+    val weightReadPermissions: Set<String>
+        get() = setOf(HealthPermission.getReadPermission(WeightRecord::class)) +
+            listOfNotNull(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY.takeIf { historyAvailable() })
+
+    /** Whether reading body weight records from Health Connect is granted. */
+    suspend fun hasWeightReadPermission(): Boolean =
+        HealthPermission.getReadPermission(WeightRecord::class) in client.permissionController.getGrantedPermissions()
 
     private fun historyAvailable() = has(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)
 
@@ -195,8 +206,58 @@ class HealthConnectExporter(
     private fun offset(epochSeconds: Long): ZoneOffset =
         ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(epochSeconds))
 
+    /**
+     * Converts a Health Connect [WeightRecord] to a [BodyWeightRow]. Records originally written by unstrap reuse their
+     * UUID and manual source; records from smart scales or other apps use `hc:<recordId>` and [BodyWeightRow.SOURCE_HEALTH_CONNECT].
+     * Returns null when the weight is outside the accepted range.
+     */
+    internal fun weightRowFromRecord(record: WeightRecord): BodyWeightRow? {
+        val kg = record.weight.inKilograms.toFloat()
+        if (kg !in org.openstrap.app.data.BodyWeightRepository.MIN_WEIGHT_KG..org.openstrap.app.data.BodyWeightRepository.MAX_WEIGHT_KG) {
+            return null
+        }
+        val clientId = record.metadata.clientRecordId
+        return if (clientId != null && clientId.startsWith(WEIGHT_CLIENT_PREFIX)) {
+            BodyWeightRow(
+                id = clientId.removePrefix(WEIGHT_CLIENT_PREFIX),
+                timestamp = record.time.epochSecond,
+                weightKg = kg,
+                source = BodyWeightRow.SOURCE_MANUAL,
+            )
+        } else {
+            val hcId = record.metadata.id.ifBlank { "${record.time.epochSecond}" }
+            BodyWeightRow(
+                id = "hc:$hcId",
+                timestamp = record.time.epochSecond,
+                weightKg = kg,
+                source = BodyWeightRow.SOURCE_HEALTH_CONNECT,
+            )
+        }
+    }
+
+    /**
+     * Imports body weight records from Health Connect (including smart scales and other apps) across up to
+     * [IMPORT_YEARS] years, skipping entries already stored. Returns the number of newly inserted rows.
+     */
+    suspend fun importWeights(now: Instant = Instant.now()): Int = withContext(work) {
+        if (!isAvailable() || !hasWeightReadPermission()) return@withContext 0
+        var inserted = 0
+        val start = now.minus(Duration.ofDays(IMPORT_YEARS * 365L))
+        for (year in 0 until IMPORT_YEARS) {
+            val from = start.plus(Duration.ofDays(year * 365L))
+            val reach = if (year == 0) from else from.minus(Duration.ofDays(1))
+            val range = if (year == IMPORT_YEARS - 1) TimeRangeFilter.after(reach)
+            else TimeRangeFilter.between(reach, from.plus(Duration.ofDays(365)))
+            val rows = readAll(WeightRecord::class, range, ownOnly = false).mapNotNull(::weightRowFromRecord)
+            if (rows.isNotEmpty()) {
+                inserted += dao.insertBodyWeightsIfMissing(rows).count { it != -1L }
+            }
+        }
+        inserted
+    }
+
     /** The Health Connect id of the logged measurement [id]: kept across edits, so a moved weight updates its record. */
-    internal fun weightClientId(id: String) = "openstrap:weight:$id"
+    internal fun weightClientId(id: String) = "$WEIGHT_CLIENT_PREFIX$id"
 
     /** A logged measurement as Health Connect's record, versioned by [version] so a later write replaces it. */
     internal fun weightRecord(row: BodyWeightRow, version: Long): WeightRecord = WeightRecord(
@@ -604,7 +665,8 @@ class HealthConnectExporter(
     suspend fun import(now: Instant = Instant.now()): Int {
         val granted = client.permissionController.getGrantedPermissions()
         suspend fun <T : Record> read(type: KClass<T>, range: TimeRangeFilter): List<T> =
-            if (HealthPermission.getReadPermission(type) !in granted) emptyList() else readAll(type, range)
+            if (HealthPermission.getReadPermission(type) !in granted) emptyList()
+            else readAll(type, range, ownOnly = type != WeightRecord::class)
         var n = 0
         val start = now.minus(Duration.ofDays(IMPORT_YEARS * 365L))
         for (year in 0 until IMPORT_YEARS) {
@@ -701,6 +763,11 @@ class HealthConnectExporter(
             RestingHeartRate(it.zoneOffset?.let { o -> DayKey.dayOf(t, o) } ?: DayKey.dayOf(t, zone), it.beatsPerMinute.toInt())
         }
         dao.insertRestingHrIfMissing(rhr); n += rhr.size
+
+        val importedWeights = of(WeightRecord::class).mapNotNull(::weightRowFromRecord)
+        if (importedWeights.isNotEmpty()) {
+            n += dao.insertBodyWeightsIfMissing(importedWeights).count { it != -1L }
+        }
         return n
     }
 
@@ -709,6 +776,7 @@ class HealthConnectExporter(
 
         /** How far back [import] reads, a year at a time. */
         const val IMPORT_YEARS = 10
+        const val WEIGHT_CLIENT_PREFIX = "openstrap:weight:"
     }
 }
 

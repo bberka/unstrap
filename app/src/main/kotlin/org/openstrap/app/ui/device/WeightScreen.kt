@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.openstrap.app.R
 import org.openstrap.app.data.BodyWeightRepository
@@ -87,17 +88,24 @@ import java.time.format.TextStyle
 // A whole page, placed by the page host like the Strap page's others, so there's nothing for a caller to modify.
 @Suppress("ModifierMissing", "ComposeModifierMissing")
 @Composable
-fun WeightScreen(vm: WeightViewModel, contentPadding: PaddingValues, onBack: () -> Unit) {
+fun WeightScreen(
+    vm: WeightViewModel,
+    contentPadding: PaddingValues,
+    onBack: () -> Unit,
+    onSyncHealthConnect: (() -> Unit)? = null,
+) {
     BackHandler(onBack = onBack)
     val entries by vm.entries.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
+    val hcSync by vm.hcSync.collectAsStateWithLifecycle()
     val imperial = profile.usesImperial
     val zone = remember { ZoneId.systemDefault() }
+    val locale = LocalLocale.current.platformLocale
+    val unit = weightUnit(imperial)
     // The chart's range, and the sheet: closed, or open on a new weight (no id) or on one already logged.
     var rangeIndex by rememberSaveable { mutableIntStateOf(WeightRange.Month.ordinal) }
     val selectedRange = WeightRange.entries[rangeIndex]
-    // Something marks a wide list, so it marks every item: a column, a text line, a centred alignment.
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     val editing = entries.firstOrNull { it.id == editingId }
@@ -121,16 +129,19 @@ fun WeightScreen(vm: WeightViewModel, contentPadding: PaddingValues, onBack: () 
                     HaloButton(
                         stringResource(R.string.you_weight_log_first), openNew, Modifier.fillMaxWidth(), icon = AppIcons.Plus,
                     )
+                    if (onSyncHealthConnect != null) {
+                        WeightHealthConnectSyncRow(hcSync, onSyncHealthConnect)
+                    }
                 }
             }
         } else {
             item {
                 val latest = entries.first()
                 val latestDate = Instant.ofEpochSecond(latest.timestamp).atZone(zone).toLocalDate()
-                val trend = WeightHistory.trend(entries, selectedRange, today, zone, imperial)
+                val trend = WeightHistory.trend(entries, selectedRange, today, zone, imperial, locale)
                 val delta = trend.deltaKg
                 HaloCard {
-                    Text(Units.formatWeightDecimal(latest.weightKg, imperial), color = Color.White, style = GlowType.figureLarge)
+                    Text(Units.formatWeightDecimal(latest.weightKg, imperial, locale), color = Color.White, style = GlowType.figureLarge)
                     Text(
                         stringResource(
                             R.string.you_weight_stamp,
@@ -141,49 +152,84 @@ fun WeightScreen(vm: WeightViewModel, contentPadding: PaddingValues, onBack: () 
                     )
                     if (delta != null) {
                         val shown = if (imperial) Units.kgToLb(delta) else delta
-                        Text(
-                            stringResource(R.string.you_weight_delta, Signed.of(shown, 1) + SINGLE_SPACE + weightUnit(imperial)),
-                            color = GlowType.noteColor, style = GlowType.secondary,
-                        )
+                        val deltaText = stringResource(R.string.you_weight_delta, Signed.of(shown, WEIGHT_PLACES) + SINGLE_SPACE + unit)
+                        val rate = trend.weeklyRateKg
+                        val fullDelta = if (rate != null) {
+                            val shownRate = if (imperial) Units.kgToLb(rate) else rate
+                            val rateAmount = Signed.of(shownRate, WEIGHT_PLACES) + SINGLE_SPACE + unit
+                            val rateText = stringResource(R.string.you_weight_weekly_rate, rateAmount)
+                            stringResource(R.string.you_weight_stamp_source, deltaText, rateText)
+                        } else {
+                            deltaText
+                        }
+                        Text(fullDelta, color = GlowType.noteColor, style = GlowType.secondary)
                     }
                     GlowSegments(
                         listOf(
                             stringResource(R.string.you_weight_range_7d),
                             stringResource(R.string.you_weight_range_30d),
                             stringResource(R.string.you_weight_range_90d),
+                            stringResource(R.string.you_weight_range_1y),
+                            stringResource(R.string.you_weight_range_all),
                         ),
                         selectedRange.ordinal, { rangeIndex = it },
                     )
                     if (trend.pointCount >= MIN_POINTS) {
                         GlowLineChart(
                             values = trend.values,
+                            height = CHART_HEIGHT,
                             labels = trend.axisLabels,
                             showAverage = true,
-                            format = { org.openstrap.app.presentation.Units.decimal(it, WEIGHT_PLACES) },
+                            format = { org.openstrap.app.presentation.Units.decimal(it, WEIGHT_PLACES, locale) },
                             describe = { i, v ->
                                 val day = trend.dates.getOrNull(i)
-                                val formatted = org.openstrap.app.presentation.Units.decimal(v, WEIGHT_PLACES)
+                                val formatted = org.openstrap.app.presentation.Units.decimal(v, WEIGHT_PLACES, locale)
                                 if (day != null) DayWords.relative(day, today) + SINGLE_SPACE + formatted else formatted
                             },
                         )
                     } else {
                         HaloNote(stringResource(R.string.you_weight_trend_need_more))
                     }
+                    if (trend.minKg != null && trend.avgKg != null && trend.maxKg != null) {
+                        WeightStatsRow(trend.minKg, trend.avgKg, trend.maxKg, imperial, locale)
+                    }
+                    if (onSyncHealthConnect != null) {
+                        WeightHealthConnectSyncRow(hcSync, onSyncHealthConnect)
+                    }
                 }
             }
             item {
+                val hcLabel = stringResource(R.string.you_weight_source_hc)
                 PageGroup(heading = stringResource(R.string.you_weight_history)) {
                     entries.forEachIndexed { i, entry ->
                         val entryDate = Instant.ofEpochSecond(entry.timestamp).atZone(zone).toLocalDate()
+                        val stamp = stringResource(
+                            R.string.you_weight_stamp,
+                            DayWords.relative(entryDate, today),
+                            TimeOfDay.format(entry.timestamp, zone),
+                        )
+                        val details = if (entry.source == BodyWeightRow.SOURCE_HEALTH_CONNECT) {
+                            stringResource(R.string.you_weight_stamp_source, stamp, hcLabel)
+                        } else {
+                            stamp
+                        }
+                        val prev = entries.getOrNull(i + 1)
+                        val entryDelta = prev?.let { entry.weightKg - it.weightKg }
                         ItemRow(
-                            Units.formatWeightDecimal(entry.weightKg, imperial),
-                            stringResource(
-                                R.string.you_weight_stamp,
-                                DayWords.relative(entryDate, today),
-                                TimeOfDay.format(entry.timestamp, zone),
-                            ),
+                            Units.formatWeightDecimal(entry.weightKg, imperial, locale),
+                            details,
                             divider = i > 0,
                             onClick = { editingId = entry.id; sheetOpen = true },
+                            trailing = entryDelta?.let { diff ->
+                                {
+                                    val shown = if (imperial) Units.kgToLb(diff) else diff
+                                    Text(
+                                        Signed.of(shown, WEIGHT_PLACES) + SINGLE_SPACE + unit,
+                                        color = Ink.Secondary,
+                                        style = GlowType.secondary,
+                                    )
+                                }
+                            },
                         )
                     }
                 }
@@ -401,6 +447,47 @@ private fun WeightTimeSheet(hour: Int, minute: Int, onSave: (Int, Int) -> Unit, 
     }
 }
 
+/** Low, average, and high weights across the active chart range. */
+@Composable
+private fun WeightStatsRow(minKg: Float, avgKg: Float, maxKg: Float, imperial: Boolean, locale: java.util.Locale) {
+    val cells = listOf(
+        R.string.you_weight_stat_low to minKg,
+        R.string.you_weight_stat_avg to avgKg,
+        R.string.you_weight_stat_high to maxKg,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.S8)) {
+        for ((labelRes, kg) in cells) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(labelRes), color = Ink.Secondary, style = GlowType.caption)
+                Text(
+                    Units.formatWeightDecimal(kg, imperial, locale),
+                    color = Color.White,
+                    style = GlowType.body.copy(fontFeatureSettings = FIGURES),
+                )
+            }
+        }
+    }
+}
+
+/** Button and status note for importing body weight history from Health Connect. */
+@Composable
+private fun WeightHealthConnectSyncRow(sync: WeightHcSync, onSync: () -> Unit) {
+    val syncing = sync is WeightHcSync.Syncing
+    HaloButton(
+        stringResource(if (syncing) R.string.you_weight_hc_syncing else R.string.you_weight_hc_import),
+        onSync,
+        Modifier.fillMaxWidth(),
+        enabled = !syncing,
+        icon = AppIcons.Heart,
+    )
+    if (sync is WeightHcSync.Done) {
+        HaloNote(
+            if (sync.imported > 0) stringResource(R.string.you_weight_hc_imported, sync.imported)
+            else stringResource(R.string.you_weight_hc_up_to_date),
+        )
+    }
+}
+
 /**
  * The unit alone, "kg" or "lb", read from the format a logged weight is written in with its number left blank, so the
  * field and the change say what [formatWeightDecimal][Units.formatWeightDecimal] would.
@@ -423,6 +510,7 @@ private const val DAYS_IN_WEEK = 7
 private const val WEEKDAY_LETTERS = 2
 private const val DIGITS = 2
 private const val MIN_POINTS = 2
+private val CHART_HEIGHT = 168.dp
 
 /** A logged weight's two parts: one place after the decimal mark, as the chart and the list write it. */
 private const val WEIGHT_PLACES = 1

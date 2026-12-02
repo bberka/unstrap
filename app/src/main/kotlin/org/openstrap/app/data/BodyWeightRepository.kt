@@ -58,7 +58,7 @@ class BodyWeightRepository(
      * The profile's weight is the newest measurement's, dated when it was taken, so a backdated one never overwrites a
      * newer reading. A profile with no height keeps the date the user gave it.
      */
-    private suspend fun syncProfileWeight() {
+    suspend fun syncProfileWeight() {
         val latest = dao.latestBodyWeightOnce() ?: return
         val profile = settings.profile.first()
         val nextMeasuredAt = if (profile.heightCm != null) latest.timestamp else profile.bodyMeasuredAt

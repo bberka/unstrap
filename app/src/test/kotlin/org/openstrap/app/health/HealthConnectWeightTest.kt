@@ -113,4 +113,32 @@ class HealthConnectWeightTest {
         assertEquals(listOf("openstrap:weight:inside"), exporter.weights(1_500, 10_000, now = 1).map { it.metadata.clientRecordId })
         assertTrue(exporter.weights(5_000, 10_000, now = 1).isEmpty())
     }
+
+    @Test fun `weight records from Health Connect import with deterministic ids and source`() = runTest {
+        val own = exporter.weightRecord(BodyWeightRow("uuid-1", 1_792_000_000, 76.2f), version = 1)
+        val external = WeightRecord(
+            time = Instant.ofEpochSecond(1_792_100_000),
+            zoneOffset = java.time.ZoneOffset.UTC,
+            weight = Mass.kilograms(75.8),
+            metadata = Metadata.unknownRecordingMethod(),
+        )
+        val outOfRange = WeightRecord(
+            time = Instant.ofEpochSecond(1_792_200_000),
+            zoneOffset = java.time.ZoneOffset.UTC,
+            weight = Mass.kilograms(10.0),
+            metadata = Metadata.unknownRecordingMethod(),
+        )
+
+        val ownRow = exporter.weightRowFromRecord(own)!!
+        assertEquals("uuid-1", ownRow.id)
+        assertEquals(BodyWeightRow.SOURCE_MANUAL, ownRow.source)
+        assertEquals(76.2f, ownRow.weightKg, 0.001f)
+
+        val extRow = exporter.weightRowFromRecord(external)!!
+        assertTrue(extRow.id.startsWith("hc:"))
+        assertEquals(BodyWeightRow.SOURCE_HEALTH_CONNECT, extRow.source)
+        assertEquals(75.8f, extRow.weightKg, 0.001f)
+
+        assertEquals(null, exporter.weightRowFromRecord(outOfRange))
+    }
 }
