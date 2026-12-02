@@ -65,8 +65,6 @@
     <string name="you_profile_units_imperial">Imperial</string>
     <string name="you_profile_units_covers">Distancias, ritmo, peso y estatura.</string>
     <string name="you_profile_weight">Peso</string>
-    <string name="you_profile_unit_lb">lb</string>
-    <string name="you_profile_unit_kg">kg</string>
     <string name="you_profile_height">Altura</string>
     <string name="you_profile_unit_cm">cm</string>
     <string name="you_profile_activity_note">unstrap lo usa para estimar el VO2 max.</string>

@@ -106,8 +106,6 @@
     <!-- Under the Units row and in its sheet: what the choice changes. -->
     <string name="you_profile_units_covers">Distances, pace, weight and height.</string>
     <string name="you_profile_weight">Weight</string>
-    <string name="you_profile_unit_lb">lb</string>
-    <string name="you_profile_unit_kg">kg</string>
     <string name="you_profile_height">Height</string>
     <string name="you_profile_unit_cm">cm</string>
     <!-- Over five numbered segments, 1 to 5. -->

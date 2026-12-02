@@ -5,8 +5,7 @@
   units the profile shows weights in. Keep them as they are.
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <!-- The You page's row that opens the Weight page, and the page's own title. -->
-    <string name="you_row_weight">Weight</string>
+    <!-- The Weight page's own title. -->
     <string name="you_weight_title">Weight</string>
     <!-- The header's button that opens the sheet to log a weight now. -->
     <string name="you_weight_log">Log</string>
