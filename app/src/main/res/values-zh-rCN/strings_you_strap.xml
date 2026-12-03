@@ -86,4 +86,6 @@
     <string name="you_strap_restart_failed">无法重启手环。</string>
     <string name="you_error_no_answer">手环没有响应。请重试。</string>
     <string name="you_strap_row_off_body_note">摘下时震动提醒</string>
+    <string name="you_strap_row_share_hr">广播心率</string>
+    <string name="you_strap_row_share_hr_note">在健身器械、码表或手表上配对。会增加耗电。</string>
 </resources>

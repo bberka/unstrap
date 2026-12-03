@@ -46,6 +46,8 @@ data class AlarmsUiState(
     val caps: AlarmCapabilities? = null,
     val alarms: List<Alarm> = emptyList(),
     val health: SettingsGroup? = null,
+    /** The Bluetooth group (settings 0x0B), whose key 2 turns the strap's heart-rate broadcast on; null when unread or unsupported. */
+    val bluetooth: SettingsGroup? = null,
 ) {
     val loading: Boolean get() = read is AlarmsRead.Loading
 
@@ -59,6 +61,23 @@ data class AlarmsUiState(
      * (`zas`). A strap that doesn't report the switch keeps the alert open.
      */
     val oxygenAlertAvailable: Boolean get() = health?.get(SettingsCodec.KEY_SMART_SPO2)?.bool != false
+
+    /**
+     * Whether the strap broadcasts its heart rate at all: it is offered the switch only if it reports one of the two
+     * keys that turn the broadcast on (HEALTH key 5, or BLUETOOTH key 2 on straps that moved it there).
+     */
+    val shareHeartRateAvailable: Boolean
+        get() = health?.get(SettingsCodec.KEY_HR_SHARING)?.bool != null ||
+            bluetooth?.get(SettingsCodec.KEY_CONNECTED_ADVERTISING)?.bool != null
+
+    /**
+     * The switch's position. A strap that reports both keys broadcasts only with both on, so one off shows it off; a
+     * key it doesn't report counts as on.
+     */
+    val shareHeartRateOn: Boolean
+        get() = shareHeartRateAvailable &&
+            (health?.get(SettingsCodec.KEY_HR_SHARING)?.bool ?: true) &&
+            (bluetooth?.get(SettingsCodec.KEY_CONNECTED_ADVERTISING)?.bool ?: true)
 }
 
 /** Reads alarms and health settings from the strap and writes changes back, re-reading after each write. */
@@ -75,7 +94,12 @@ class AlarmsViewModel(private val strap: StrapController) : ViewModel() {
         // A setting changed on the strap: apply it as a fresh read would (03 §3.6.1).
         viewModelScope.launch {
             strap.settingsChanged.collect { pushed ->
-                _state.update { s -> s.health?.updatedWith(pushed)?.let { s.copy(health = it) } ?: s }
+                _state.update { s ->
+                    val nextHealth = s.health?.updatedWith(pushed) ?: s.health
+                    val nextBluetooth = s.bluetooth?.updatedWith(pushed) ?: s.bluetooth
+                    if (nextHealth === s.health && nextBluetooth === s.bluetooth) s
+                    else s.copy(health = nextHealth, bluetooth = nextBluetooth)
+                }
             }
         }
     }
@@ -125,6 +149,26 @@ class AlarmsViewModel(private val strap: StrapController) : ViewModel() {
 
     fun setAutoOxygen(on: Boolean) = writeHealth { listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_SMART_SPO2, on)) }
 
+    /**
+     * Turns the strap's heart-rate broadcast (sharing with gym machines, bike computers and watches) on or off. The
+     * strap may carry the switch in HEALTH key 5, in BLUETOOTH key 2, or in both; each group that reports a key is
+     * written only when its value differs, so a strap that moved the setting on gets both in step.
+     */
+    fun setShareHeartRate(on: Boolean): Deferred<Boolean> = run {
+        val s = _state.value
+        val health = s.health
+        val bluetooth = s.bluetooth
+        val healthOn = health?.get(SettingsCodec.KEY_HR_SHARING)?.bool
+        val btOn = bluetooth?.get(SettingsCodec.KEY_CONNECTED_ADVERTISING)?.bool
+        if (healthOn == null && btOn == null) throw StrapCommandException(Strings.app.get(R.string.you_alarms_not_loaded))
+        if (healthOn != null && healthOn != on) {
+            strap.writeHealthSettings(health.version, listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_HR_SHARING, on)))
+        }
+        if (btOn != null && btOn != on) {
+            strap.writeBluetoothSettings(bluetooth.version, listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, on)))
+        }
+    }
+
     private fun writeHealth(build: (SettingsGroup) -> List<Setting>) = run {
         val g = _state.value.health ?: throw StrapCommandException(Strings.app.get(R.string.you_alarms_not_loaded))
         strap.writeHealthSettings(g.version, build(g))
@@ -173,6 +217,9 @@ class AlarmsViewModel(private val strap: StrapController) : ViewModel() {
         }.onFailure { (strap as? StrapManager)?.log("alarms: read from the strap failed: $it") }
         val healthRead = catching { strap.readHealthSettings() }
             .onFailure { (strap as? StrapManager)?.log("alarms: health settings read from the strap failed: $it") }
+        // Not every strap has the Bluetooth group: a failure here is logged and leaves its last good read in place.
+        val bluetoothRead = catching { strap.readBluetoothSettings() }
+            .onFailure { (strap as? StrapManager)?.log("alarms: bluetooth settings read from the strap failed: $it") }
         _state.update { s ->
             val withAlarms = alarmsRead.fold(
                 { (caps, alarms) -> s.copy(read = AlarmsRead.Loaded, caps = caps, alarms = alarms, alarmsError = null) },
@@ -183,10 +230,15 @@ class AlarmsViewModel(private val strap: StrapController) : ViewModel() {
                 },
             )
             // A failed re-read keeps the last good settings.
-            healthRead.fold(
+            val withHealth = healthRead.fold(
                 { health -> withAlarms.copy(health = health, healthError = null) },
                 { e -> withAlarms.copy(healthError = ErrorCopy.strap(e, Strings.app.get(R.string.you_alarms_read_failed))) },
-            ).copy(busy = false, error = error)
+            )
+            // Same for the Bluetooth group, whose absence isn't an error the page shows.
+            withHealth.copy(
+                bluetooth = if (bluetoothRead.isSuccess) bluetoothRead.getOrNull() else withHealth.bluetooth,
+                busy = false, error = error,
+            )
         }
     }
 }

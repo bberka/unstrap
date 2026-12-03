@@ -718,6 +718,10 @@ class StrapManager(
 
     override suspend fun writeHealthSettings(version: Int, settings: List<Setting>) = commands.writeHealthSettings(version, settings)
 
+    override suspend fun readBluetoothSettings(): SettingsGroup? = commands.readBluetoothSettings()
+
+    override suspend fun writeBluetoothSettings(version: Int, settings: List<Setting>) = commands.writeBluetoothSettings(version, settings)
+
     override suspend fun restartStrap() = commands.restartStrap()
 
     /**

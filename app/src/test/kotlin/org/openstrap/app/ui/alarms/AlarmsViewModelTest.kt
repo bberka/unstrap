@@ -23,6 +23,8 @@ import org.openstrap.app.device.StrapController
 import org.openstrap.app.testing.endMain
 import org.openstrap.protocol.services.Alarm
 import org.openstrap.protocol.services.AlarmCapabilities
+import org.openstrap.protocol.services.Setting
+import org.openstrap.protocol.services.SettingsCodec
 import org.openstrap.protocol.services.SettingsGroup
 import java.lang.reflect.Proxy
 import kotlin.coroutines.Continuation
@@ -152,13 +154,175 @@ class AlarmsViewModelTest {
         assertFalse(vm.state.value.busy)
     }
 
+    @Test fun `share heart rate is hidden when neither key is reported`() {
+        val strap = FakeStrap()
+        val vm = AlarmsViewModel(strap.controller).also { models += it }
+        assertFalse(vm.state.value.shareHeartRateAvailable)
+        assertFalse(vm.state.value.shareHeartRateOn)
+    }
+
+    @Test fun `share heart rate with only health key writes only health group`() {
+        val strap = FakeStrap(
+            healthGroup = SettingsGroup(
+                SettingsCodec.GROUP_HEALTH,
+                3,
+                mapOf(SettingsCodec.KEY_HR_SHARING to SettingsCodec.boolSetting(SettingsCodec.KEY_HR_SHARING, false)),
+            ),
+        )
+        val vm = AlarmsViewModel(strap.controller).also { models += it }
+        assertTrue(vm.state.value.shareHeartRateAvailable)
+        assertFalse(vm.state.value.shareHeartRateOn)
+
+        assertTrue(vm.setShareHeartRate(true).getCompleted())
+        assertEquals(listOf(3 to listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_HR_SHARING, true))), strap.healthWrites)
+        assertTrue(strap.bluetoothWrites.isEmpty())
+        assertTrue(vm.state.value.shareHeartRateOn)
+    }
+
+    @Test fun `share heart rate with only bluetooth key writes only bluetooth group`() {
+        val strap = FakeStrap(
+            bluetoothGroup = SettingsGroup(
+                SettingsCodec.GROUP_BLUETOOTH,
+                1,
+                mapOf(
+                    SettingsCodec.KEY_CONNECTED_ADVERTISING to
+                        SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, true),
+                ),
+            ),
+        )
+        val vm = AlarmsViewModel(strap.controller).also { models += it }
+        assertTrue(vm.state.value.shareHeartRateAvailable)
+        assertTrue(vm.state.value.shareHeartRateOn)
+
+        assertTrue(vm.setShareHeartRate(false).getCompleted())
+        assertTrue(strap.healthWrites.isEmpty())
+        assertEquals(
+            listOf(1 to listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, false))),
+            strap.bluetoothWrites,
+        )
+        assertFalse(vm.state.value.shareHeartRateOn)
+    }
+
+    @Test fun `share heart rate with both keys enables both when one is off and disables both`() {
+        val strap = FakeStrap(
+            healthGroup = SettingsGroup(
+                SettingsCodec.GROUP_HEALTH,
+                3,
+                mapOf(SettingsCodec.KEY_HR_SHARING to SettingsCodec.boolSetting(SettingsCodec.KEY_HR_SHARING, true)),
+            ),
+            bluetoothGroup = SettingsGroup(
+                SettingsCodec.GROUP_BLUETOOTH,
+                2,
+                mapOf(
+                    SettingsCodec.KEY_CONNECTED_ADVERTISING to
+                        SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, false),
+                ),
+            ),
+        )
+        val vm = AlarmsViewModel(strap.controller).also { models += it }
+        assertTrue(vm.state.value.shareHeartRateAvailable)
+        // One of the two keys is off, so the switch reads off until both are on.
+        assertFalse(vm.state.value.shareHeartRateOn)
+
+        // Turning on writes only the key that differs (bluetooth).
+        assertTrue(vm.setShareHeartRate(true).getCompleted())
+        assertTrue(strap.healthWrites.isEmpty())
+        assertEquals(
+            listOf(2 to listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, true))),
+            strap.bluetoothWrites,
+        )
+        assertTrue(vm.state.value.shareHeartRateOn)
+
+        // Turning off writes both keys.
+        assertTrue(vm.setShareHeartRate(false).getCompleted())
+        assertEquals(listOf(3 to listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_HR_SHARING, false))), strap.healthWrites)
+        assertEquals(2, strap.bluetoothWrites.size)
+        assertEquals(
+            2 to listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, false)),
+            strap.bluetoothWrites.last(),
+        )
+        assertFalse(vm.state.value.shareHeartRateOn)
+    }
+
+    @Test fun `share heart rate partial write failure reports error and re-reads strap state`() {
+        val strap = FakeStrap(
+            healthGroup = SettingsGroup(
+                SettingsCodec.GROUP_HEALTH,
+                3,
+                mapOf(SettingsCodec.KEY_HR_SHARING to SettingsCodec.boolSetting(SettingsCodec.KEY_HR_SHARING, false)),
+            ),
+            bluetoothGroup = SettingsGroup(
+                SettingsCodec.GROUP_BLUETOOTH,
+                2,
+                mapOf(
+                    SettingsCodec.KEY_CONNECTED_ADVERTISING to
+                        SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, false),
+                ),
+            ),
+        )
+        val vm = AlarmsViewModel(strap.controller).also { models += it }
+        strap.bluetoothWriteFailure = StrapCommandException("Bluetooth refused")
+        val done = vm.setShareHeartRate(true)
+        assertFalse(done.getCompleted())
+        assertEquals("Bluetooth refused", vm.state.value.error)
+        // Health write succeeded before bluetooth failed, so health is true and bluetooth stays false -> still reads off.
+        assertEquals(true, vm.state.value.health?.get(SettingsCodec.KEY_HR_SHARING)?.bool)
+        assertEquals(false, vm.state.value.bluetooth?.get(SettingsCodec.KEY_CONNECTED_ADVERTISING)?.bool)
+        assertFalse(vm.state.value.shareHeartRateOn)
+    }
+
+    @Test fun `bluetooth settings push updates share heart rate and failed bluetooth read keeps last good value`() {
+        val strap = FakeStrap(
+            bluetoothGroup = SettingsGroup(
+                SettingsCodec.GROUP_BLUETOOTH,
+                1,
+                mapOf(
+                    SettingsCodec.KEY_CONNECTED_ADVERTISING to
+                        SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, false),
+                ),
+            ),
+        )
+        val vm = AlarmsViewModel(strap.controller).also { models += it }
+        assertFalse(vm.state.value.shareHeartRateOn)
+
+        // A 04 push for the Bluetooth group updates the switch in place.
+        strap.settingsChangedFlow.tryEmit(
+            SettingsGroup(
+                SettingsCodec.GROUP_BLUETOOTH,
+                2,
+                mapOf(
+                    SettingsCodec.KEY_CONNECTED_ADVERTISING to
+                        SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, true),
+                ),
+            ),
+        )
+        assertTrue(vm.state.value.shareHeartRateOn)
+        assertEquals(2, vm.state.value.bluetooth?.version)
+
+        // A failed bluetooth read doesn't surface as healthError or alarmsError and keeps the last good bluetooth group.
+        strap.bluetoothFailure = StrapCommandException("Group unsupported")
+        vm.refresh()
+        assertNull(vm.state.value.healthError)
+        assertNull(vm.state.value.alarmsError)
+        assertTrue(vm.state.value.shareHeartRateOn)
+    }
+
     /** A strap that holds one alarm, can hold a save until [release], and counts its reads. */
-    private class FakeStrap {
+    private class FakeStrap(
+        var healthGroup: SettingsGroup = SettingsGroup(SettingsCodec.GROUP_HEALTH, 1, emptyMap()),
+        var bluetoothGroup: SettingsGroup? = null,
+    ) {
         var reads = 0
         var holdSave = false
         var saveFailure: Throwable? = null
         var alarmsFailure: Throwable? = null
         var healthFailure: Throwable? = null
+        var bluetoothFailure: Throwable? = null
+        var healthWriteFailure: Throwable? = null
+        var bluetoothWriteFailure: Throwable? = null
+        val healthWrites = mutableListOf<Pair<Int, List<Setting>>>()
+        val bluetoothWrites = mutableListOf<Pair<Int, List<Setting>>>()
+        val settingsChangedFlow = MutableSharedFlow<SettingsGroup>(extraBufferCapacity = 4)
         private var held: Continuation<Any?>? = null
         private val caps = AlarmCapabilities(version = 1, maxCount = 10, titles = false, smartSupported = false)
         private val flows = mutableMapOf<String, Any>()
@@ -179,8 +343,26 @@ class AlarmsViewModelTest {
                 method.name == "hashCode" -> System.identityHashCode(proxy)
                 method.name == "equals" -> proxy === args?.firstOrNull()
                 method.name == "toString" -> "fake strap"
+                method.name == "getSettingsChanged" -> settingsChangedFlow
                 method.name == "readAlarms" -> { reads++; done(alarmsFailure?.let { Result.failure(it) } ?: Result.success(caps to listOf(Alarm(0, 6, 0, Alarm.WEEKDAYS, enabled = true)))) }
-                method.name == "readHealthSettings" -> done(healthFailure?.let { Result.failure(it) } ?: Result.success(SettingsGroup(0, 1, emptyMap())))
+                method.name == "readHealthSettings" -> done(healthFailure?.let { Result.failure(it) } ?: Result.success(healthGroup))
+                method.name == "readBluetoothSettings" -> done(bluetoothFailure?.let { Result.failure(it) } ?: Result.success(bluetoothGroup))
+                method.name == "writeHealthSettings" -> {
+                    val version = args[0] as Int
+                    val settings = args[1] as List<Setting>
+                    healthWriteFailure?.let { return@newProxyInstance done(Result.failure(it)) }
+                    healthWrites += version to settings
+                    healthGroup = healthGroup.copy(settings = healthGroup.settings + settings.associateBy { it.key })
+                    done(Result.success(Unit))
+                }
+                method.name == "writeBluetoothSettings" -> {
+                    val version = args[0] as Int
+                    val settings = args[1] as List<Setting>
+                    bluetoothWriteFailure?.let { return@newProxyInstance done(Result.failure(it)) }
+                    bluetoothWrites += version to settings
+                    bluetoothGroup = bluetoothGroup?.let { it.copy(settings = it.settings + settings.associateBy { s -> s.key }) }
+                    done(Result.success(Unit))
+                }
                 method.name == "saveAlarm" -> when {
                     saveFailure != null -> done(Result.failure(saveFailure!!))
                     holdSave -> { held = args.last() as Continuation<Any?>; COROUTINE_SUSPENDED }
