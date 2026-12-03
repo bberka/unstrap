@@ -5,11 +5,8 @@
 
 package org.openstrap.app.ui.root
 
-import kotlinx.coroutines.launch
-
 import android.net.Uri
 import android.widget.Toast
-import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -213,7 +210,15 @@ private fun StrapPage(
     val container = hooks.container
     when (shown) {
         Page.Strap -> alarmsVm?.let { StrapPageHost(hooks, it, requestBluetooth, padding, lastSeen, preview, rowOpens, selected, back) }
-        Page.Alarms, Page.HealthAlerts -> alarmsVm?.let { AlarmsPage(it, health = shown == Page.HealthAlerts, padding, close) }
+        Page.Alarms, Page.HealthAlerts -> alarmsVm?.let { alarms ->
+            LaunchedEffect(Unit) { alarms.refresh() }
+            val alarmsState by alarms.state.collectAsStateWithLifecycle()
+            if (shown == Page.HealthAlerts) {
+                HealthAlertsScreen(alarms, alarmsState, padding, onBack = close)
+            } else {
+                AlarmsScreen(alarms, alarmsState, padding, onBack = close)
+            }
+        }
         Page.PhoneAlerts -> PhoneAlertsScreen(
             viewModel(key = "phoneAlerts", factory = ViewModelFactories.phoneAlerts(container)), padding, onBack = close,
         )
@@ -311,18 +316,6 @@ private fun WeightPageHost(
         }
     }
     org.openstrap.app.ui.device.WeightScreen(vm, padding, onBack = close, onSyncHealthConnect = onSyncHealthConnect)
-}
-
-/** The alarms, or the health alerts, read from the strap afresh as the page opens. */
-@Composable
-private fun AlarmsPage(alarms: AlarmsViewModel, health: Boolean, padding: PaddingValues, close: () -> Unit) {
-    LaunchedEffect(Unit) { alarms.refresh() }
-    val alarmsState by alarms.state.collectAsStateWithLifecycle()
-    if (health) {
-        HealthAlertsScreen(alarms, alarmsState, padding, onBack = close)
-    } else {
-        AlarmsScreen(alarms, alarmsState, padding, onBack = close)
-    }
 }
 
 /** The You page: who you are, your goals, your data and the app. */
