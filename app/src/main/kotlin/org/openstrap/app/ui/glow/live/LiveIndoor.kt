@@ -77,23 +77,36 @@ internal fun LiveIndoorScreen(
     val activeKcal = kcal?.active?.toInt()?.toString() to activeKcalLabel(kcal != null)
     val figures = if (distance != null) listOf(distance, average, activeKcal)
     else listOf(average, stats?.max?.toString() to stringResource(R.string.workout_live_figure_peak_bpm), activeKcal)
-    LiveFrame(
-        r, color, connected, contentPadding, controls,
-        lap = if (!r.paused) ({ LapButton(onLap, label = true) }) else null,
-        time = { active.value }, smallTime = compact, battery = (connection as? ConnectionState.Connected)?.batteryPercent,
-        paused = { LivePaused(r, liveHeartRate.takeIf { connected }, recent, figures) },
-    ) {
-        // Time reps on the treadmill side: the rep above the heart.
-        if (r.structure is org.openstrap.app.data.Structure.Reps) RepCard(r, emptyList(), recent,
-            liveHeartRate.takeIf { connected && !r.paused })
-        val reading = liveHeartRate.takeIf { connected && !r.paused }
-        if (split) ZoneTimeBar(zoneSeconds, WorkoutRecorder.liveZone(reading, r.maxHeartRate, heartZones))
-        else WorkoutHeartCard(
-            r, liveHeartRate, zoneSeconds, connected, { active.value }, Modifier.fillMaxWidth(),
-            kcal = kcal?.active, zoneBar = !compact, recent = recent,
-        )
-        LiveFigures(figures, Modifier.padding(top = Space.S4))
+    // Paused, the paused view with the figures so far, as on every screen.
+    if (r.paused) {
+        LiveFrame(
+            r, color, connected, contentPadding, controls, time = { active.value }, smallTime = compact,
+            battery = (connection as? ConnectionState.Connected)?.batteryPercent,
+            paused = { LivePaused(r, liveHeartRate.takeIf { connected }, recent, figures) },
+        ) {}
+        return
     }
+    // Running, the heart rate and the stats page it swipes to (issue #94), under one bar.
+    LiveStatsPager(
+        r, color, connected, contentPadding, controls,
+        lap = { LapButton(onLap, label = true) },
+        time = { active.value }, smallTime = compact, battery = (connection as? ConnectionState.Connected)?.batteryPercent,
+        main = {
+            // Time reps on the treadmill side: the rep above the heart.
+            if (r.structure is org.openstrap.app.data.Structure.Reps) RepCard(r, emptyList(), recent,
+                liveHeartRate.takeIf { connected && !r.paused })
+            val reading = liveHeartRate.takeIf { connected && !r.paused }
+            if (split) ZoneTimeBar(zoneSeconds, WorkoutRecorder.liveZone(reading, r.maxHeartRate, heartZones))
+            else WorkoutHeartCard(
+                r, liveHeartRate, zoneSeconds, connected, { active.value }, Modifier.fillMaxWidth(),
+                kcal = kcal?.active, zoneBar = !compact, recent = recent,
+            )
+            LiveFigures(figures, Modifier.padding(top = Space.S4))
+        },
+        statsPage = {
+            LiveStatsPage(r, liveHeartRate.takeIf { connected && !r.paused }, stats, zoneSeconds, kcal, history = recent)
+        },
+    )
 }
 
 /**

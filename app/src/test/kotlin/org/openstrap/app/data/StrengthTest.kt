@@ -88,4 +88,50 @@ class StrengthTest {
         assertEquals(null, Strength.peak(listOf(10L to 120, 50L to 160), 20, 40))
         assertEquals(null, Strength.peak(emptyList(), 0, 40))
     }
+
+    @Test
+    fun totalRepsWorkAndRestSeconds() {
+        val sets = listOf(
+            org.openstrap.app.data.db.AppWorkoutSet(1, 0, start = 100, end = 145, restEnd = 235, reps = 10, weightKg = 60f),
+            org.openstrap.app.data.db.AppWorkoutSet(1, 1, start = 240, end = 290, restEnd = 380, reps = 8, weightKg = 65f),
+            // Unfinished set: ignored by totalReps, workSeconds, restSeconds.
+            org.openstrap.app.data.db.AppWorkoutSet(1, 2, start = 390, end = null, restEnd = null, reps = 12, weightKg = 65f),
+            // Finished unlogged set with no rest.
+            org.openstrap.app.data.db.AppWorkoutSet(1, 3, start = 500, end = 530, restEnd = null, reps = null, weightKg = null),
+        )
+        assertEquals(18, Strength.totalReps(sets))
+        assertEquals(45L + 50L + 30L, Strength.workSeconds(sets))
+        assertEquals(90L + 90L, Strength.restSeconds(sets))
+        assertNull(Strength.totalReps(emptyList()))
+        assertNull(Strength.totalReps(listOf(set(0, null, null, null))))
+        assertEquals(0L, Strength.workSeconds(emptyList()))
+        assertEquals(0L, Strength.restSeconds(emptyList()))
+        assertEquals(41L, Strength.avgSetSeconds(sets))
+        assertEquals(90L, Strength.avgRestSeconds(sets))
+        assertNull(Strength.avgSetSeconds(emptyList()))
+        assertNull(Strength.avgRestSeconds(emptyList()))
+    }
+
+    @Test
+    fun exerciseBreakdownsGroupsByNameAndEstimates1Rm() {
+        val sets = listOf(
+            org.openstrap.app.data.db.AppWorkoutSet(1, 0, exercise = "Bench press", start = 100, end = 140, restEnd = 230, reps = 10, weightKg = 60f),
+            org.openstrap.app.data.db.AppWorkoutSet(1, 1, exercise = "Bench press", start = 240, end = 285, restEnd = 375, reps = 6, weightKg = 70f),
+            org.openstrap.app.data.db.AppWorkoutSet(1, 2, exercise = "Squat", start = 400, end = 450, restEnd = null, reps = 5, weightKg = 100f),
+            // Unnamed set is skipped in per-exercise breakdown.
+            org.openstrap.app.data.db.AppWorkoutSet(1, 3, exercise = null, start = 500, end = 540, restEnd = null, reps = 10, weightKg = 20f),
+        )
+        val rows = Strength.exerciseBreakdowns(sets)
+        assertEquals(2, rows.size)
+        assertEquals("Bench press", rows[0].name)
+        assertEquals(2, rows[0].sets)
+        assertEquals(16, rows[0].reps)
+        assertEquals(1020f, rows[0].volumeKg)
+        // Epley: 70 * (1 + 6/30) = 84.0 vs 60 * (1 + 10/30) = 80.0 -> 84.0
+        assertEquals(84f, rows[0].estOneRmKg!!, 0.01f)
+        assertEquals("Squat", rows[1].name)
+        assertEquals(1, rows[1].sets)
+        assertEquals(5, rows[1].reps)
+        assertEquals(500f, rows[1].volumeKg)
+    }
 }

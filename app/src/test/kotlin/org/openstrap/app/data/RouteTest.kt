@@ -304,4 +304,41 @@ class RouteTest {
         assertEquals(0.0, Route.climb(listOf(at(0, 100.0), at(1, 150.0, acc = 80f), at(2, 101.0)))!!, 1e-6)
         assertNull(Route.climb(listOf(at(0, null), at(1, null))))
     }
+
+    @Test
+    fun elevationRangeAndFastestSplitPace() {
+        fun at(t: Long, h: Double?, acc: Float = 5f) = Route.Point(t, 51.5, -0.1, acc, altitude = h)
+        val pts = listOf(at(0, 112.0), at(1, 184.0), at(2, 500.0, acc = 80f), at(3, 140.0))
+        assertEquals(112.0 to 184.0, Route.elevationRange(pts))
+        assertNull(Route.elevationRange(listOf(at(0, 112.0))))
+        assertNull(Route.elevationRange(listOf(at(0, null), at(1, null))))
+
+        val splits = listOf(
+            Route.Split(0, 320, 320, 1000.0),
+            Route.Split(1, 610, 290, 1000.0),
+            // Partial split is faster in pace but must be ignored.
+            Route.Split(2, 700, 90, 400.0),
+        )
+        assertEquals(290.0, Route.fastestSplitPace(splits, unit = 1000.0)!!, 1e-6)
+        assertNull(Route.fastestSplitPace(listOf(Route.Split(0, 90, 90, 400.0)), unit = 1000.0))
+    }
+
+    @Test
+    fun descentAndCardiacDrift() {
+        fun at(t: Long, h: Double?, acc: Float = 5f) = Route.Point(t, 51.5, -0.1, acc, altitude = h)
+        // Down 10 m, up 6, down 8 -> 18 m descended; 2 m noise ignored.
+        val hill = listOf(120.0, 118.0, 119.0, 115.0, 110.0, 112.0, 116.0, 114.0, 116.0, 108.0).mapIndexed { i, h -> at(i.toLong(), h) }
+        assertEquals(18.0, Route.descent(hill)!!, 1e-6)
+        assertNull(Route.descent(listOf(at(0, null), at(1, null))))
+
+        // Steady 30-min run: constant speed, HR 140 in 1st half -> 154 in 2nd half (+10% HR => ~9% decoupling).
+        val pts = (0L..1800L step 5L).map { t ->
+            Route.Point(t, 51.5 + t * 3.0 / 111_195.0, -0.1, 5f)
+        }
+        val hr = (0L..1800L step 5L).map { t -> t to if (t <= 900L) 140 else 154 }
+        val drift = Route.cardiacDriftPercent(pts, hr)
+        assertTrue("expected positive cardiac drift around 9%, got $drift", drift != null && drift in 7..11)
+        // Too short (< 20 min) returns null.
+        assertNull(Route.cardiacDriftPercent(pts.take(100), hr.take(100)))
+    }
 }

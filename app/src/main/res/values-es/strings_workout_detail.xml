@@ -80,4 +80,24 @@
     </plurals>
     <string name="workout_detail_strap_from">De %1$s: %2$s.</string>
     <string name="workout_detail_strap_from_start">Desde su inicio: %1$s.</string>
+    <string name="workout_detail_fact_total_reps">Repeticiones</string>
+    <string name="workout_detail_fact_work_rest">Trabajo / descanso</string>
+    <string name="workout_detail_fact_work_time">Tiempo de trabajo</string>
+    <string name="workout_detail_fact_rest_note">Descanso %1$s</string>
+    <string name="workout_detail_fact_elevation">Altitud</string>
+    <string name="workout_detail_fact_fastest_pace">Ritmo más rápido</string>
+    <string name="workout_detail_fact_fastest_speed">Velocidad más rápida</string>
+    <string name="workout_detail_fact_descent">Descenso</string>
+    <string name="workout_detail_fact_cardiac_drift">Deriva cardíaca</string>
+    <string name="workout_detail_fact_avg_rest">Descanso medio</string>
+    <string name="workout_detail_exercises_title">Ejercicios</string>
+    <plurals name="workout_detail_exercise_sets_reps">
+        <item quantity="one">%1$d serie, %2$s rep.</item>
+        <item quantity="other">%1$d series, %2$s rep.</item>
+    </plurals>
+    <plurals name="workout_detail_exercise_sets_reps_1rm">
+        <item quantity="one">%1$d serie, %2$s rep., 1RM est. %3$s kg</item>
+        <item quantity="other">%1$d series, %2$s rep., 1RM est. %3$s kg</item>
+    </plurals>
+    <string name="workout_detail_exercise_volume_kg">%1$s kg</string>
 </resources>

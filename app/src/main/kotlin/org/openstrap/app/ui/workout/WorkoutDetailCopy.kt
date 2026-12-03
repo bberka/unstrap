@@ -6,11 +6,16 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import org.openstrap.app.R
+import org.openstrap.app.data.Route
+import org.openstrap.app.data.Strength
 import org.openstrap.app.data.WorkoutTarget
 import org.openstrap.app.data.Workouts
+import org.openstrap.app.data.db.AppWorkoutSet
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.presentation.DayWords
 import org.openstrap.app.presentation.LoadBands
+import org.openstrap.app.presentation.Pace
+import org.openstrap.app.presentation.Ranges
 import org.openstrap.app.presentation.Units
 import org.openstrap.app.ui.dashboard.Info
 import org.openstrap.app.presentation.sportNoun
@@ -26,7 +31,7 @@ import org.openstrap.app.presentation.sportNoun
  * what its colour and icon go by, so a change to the words can't change them.
  */
 data class WorkoutFact(val name: String, val value: String, val status: String?, val kind: Kind) {
-    enum class Kind { Distance, Paused, Steps, Calories, Target }
+    enum class Kind { Distance, Paused, Steps, Calories, Target, Reps, WorkRest, AvgRest, Elevation, Descent, FastestPace, CardiacDrift }
 }
 
 /** What a workout's other figures look like, for the strap's own record of a phone workout; [from] its start, "22:53". */
@@ -157,6 +162,99 @@ object WorkoutDetailCopy {
                 }
             },
         )
+
+    /**
+     * The facts only a sport's own figures give: on a strength workout the reps of its finished sets and the time under
+     * the bar and resting, and on a run or a ride the lowest and highest altitude of its route and its quickest whole
+     * split (a pace on foot, a speed on wheels). Each left out when there's nothing to say; none for other families.
+     */
+    fun sportFacts(
+        family: Workouts.Family, sets: List<AppWorkoutSet>, route: List<Route.Point>, pauses: List<LongRange>, speed: Boolean,
+        locale: Locale = Locale.getDefault(), strings: Strings = Strings.app,
+        hr: List<Pair<Long, Int>> = emptyList(),
+    ): List<WorkoutFact> = when (family) {
+        Workouts.Family.Strength -> listOfNotNull(
+            Strength.totalReps(sets)?.let {
+                WorkoutFact(strings.get(R.string.workout_detail_fact_total_reps), Units.count(it, locale), null, WorkoutFact.Kind.Reps)
+            },
+            // Work and rest together, so the two add up to the workout's length; the work alone when no rest was logged.
+            (Strength.workSeconds(sets) to Strength.restSeconds(sets)).let { (work, rest) ->
+                when {
+                    work > 0 && rest > 0 -> WorkoutFact(
+                        strings.get(R.string.workout_detail_fact_work_rest), Units.workoutClock(work, Units.DOT_LOCALE),
+                        strings.format(R.string.workout_detail_fact_rest_note, Units.workoutClock(rest, locale)),
+                        WorkoutFact.Kind.WorkRest,
+                    )
+                    work > 0 -> WorkoutFact(
+                        strings.get(R.string.workout_detail_fact_work_time), Units.workoutClock(work, Units.DOT_LOCALE),
+                        null, WorkoutFact.Kind.WorkRest,
+                    )
+                    else -> null
+                }
+            },
+            Strength.avgRestSeconds(sets)?.let { avgRest ->
+                WorkoutFact(
+                    strings.get(R.string.workout_detail_fact_avg_rest), Units.workoutClock(avgRest, Units.DOT_LOCALE),
+                    null, WorkoutFact.Kind.AvgRest,
+                )
+            },
+        )
+        Workouts.Family.Distance -> listOfNotNull(
+            Route.elevationRange(route)?.let { (lo, hi) ->
+                WorkoutFact(
+                    strings.get(R.string.workout_detail_fact_elevation),
+                    Ranges.of(Units.minor(lo.toFloat(), Units.DOT_LOCALE), Units.minor(hi.toFloat(), Units.DOT_LOCALE)),
+                    Units.minorUnit(strings), WorkoutFact.Kind.Elevation,
+                )
+            },
+            Route.descent(route)?.takeIf { it >= 1.0 }?.let { d ->
+                WorkoutFact(
+                    strings.get(R.string.workout_detail_fact_descent),
+                    Units.minor(d.toFloat(), Units.DOT_LOCALE),
+                    Units.minorUnit(strings), WorkoutFact.Kind.Descent,
+                )
+            },
+            Route.fastestSplitPace(Route.splits(route, pauses))?.let { pace ->
+                if (speed) {
+                    Units.speed(pace, Units.DOT_LOCALE)?.let {
+                        WorkoutFact(
+                            strings.get(R.string.workout_detail_fact_fastest_speed), it,
+                            Units.speedUnit(strings), WorkoutFact.Kind.FastestPace,
+                        )
+                    }
+                } else {
+                    Pace.clock(pace, Units.DOT_LOCALE)?.let {
+                        WorkoutFact(
+                            strings.get(R.string.workout_detail_fact_fastest_pace), it,
+                            Units.paceUnit(strings), WorkoutFact.Kind.FastestPace,
+                        )
+                    }
+                }
+            },
+            Route.cardiacDriftPercent(route, hr, pauses)?.let { drift ->
+                val signed = if (drift > 0) "+$drift%" else "$drift%"
+                WorkoutFact(
+                    strings.get(R.string.workout_detail_fact_cardiac_drift), signed,
+                    null, WorkoutFact.Kind.CardiacDrift,
+                )
+            },
+        )
+        else -> emptyList()
+    }
+
+    /**
+     * [facts] without the ones the phone's hero already shows: the distance when the hero has it (a run's), and the
+     * calories when the hero has them and the total adds nothing to them ([hasTotalDifferentFromActive]).
+     */
+    fun filterPhoneFacts(
+        facts: List<WorkoutFact>, hasHeroDistance: Boolean, hasHeroCalories: Boolean, hasTotalDifferentFromActive: Boolean,
+    ): List<WorkoutFact> = facts.filter { f ->
+        when (f.kind) {
+            WorkoutFact.Kind.Distance -> !hasHeroDistance
+            WorkoutFact.Kind.Calories -> !(hasHeroCalories && !hasTotalDifferentFromActive)
+            else -> true
+        }
+    }
 
     /**
      * A kcal target as a fact, after Calories: "300 kcal" with "Reached at 24:40" ([reachedSeconds]), "Reached" when it

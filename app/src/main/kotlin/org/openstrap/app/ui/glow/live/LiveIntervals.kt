@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,8 +67,10 @@ import org.openstrap.app.ui.workout.IntervalMoment
 import org.openstrap.app.ui.workout.StartCopy
 import org.openstrap.app.presentation.WorkoutCopy
 import org.openstrap.app.ui.workout.ZONE_COLORS
+import org.openstrap.app.ui.workout.ZoneSeconds
 import org.openstrap.app.ui.workout.intervalMoment
 import org.openstrap.app.ui.dashboard.LocalHeartZones
+import org.openstrap.app.data.Workouts
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.openstrap.app.R
@@ -94,6 +97,10 @@ internal fun LiveIntervalsScreen(
     split: Boolean = false,
     compact: Boolean = false,
     kcal: WorkoutRecorder.Kcal? = null,
+    /** The workout's heart rate so far (average, peak, lowest), for the stats page. */
+    stats: WorkoutRecorder.Stats? = null,
+    /** The time in each zone so far, for the stats page. */
+    zoneSeconds: ZoneSeconds = ZoneSeconds(List(Workouts.ZONES) { 0 }),
 ) {
     val now = nowTickingState()
     val connected = connection is ConnectionState.Connected
@@ -113,36 +120,50 @@ internal fun LiveIntervalsScreen(
     val plan = structure?.let { StartCopy.planName(it) }
     val active = activeSecondsState(r)
     val warmUp = phase == Phase.WarmUp
-    LiveFrame(
+    // The sport and the plan, on the bar of both pages.
+    val title = remember(r) {
+        listOfNotNull(Workouts.sportName(r.workout.sportType), plan).joinToString(", ")
+    }
+    // Paused, the paused view and the controls under it, with the figures so far.
+    if (r.paused) {
+        LiveFrame(
+            r, color, connected, contentPadding, controls, time = { active.value },
+            battery = (connection as? ConnectionState.Connected)?.batteryPercent, fill = true, pauseWhite = !warmUp,
+            title = title,
+            paused = {
+                LivePaused(r, liveHeartRate.takeIf { connected }, readings, roundFigures(r, kcal, stats), pausedDetail(r, now.value))
+            },
+        ) {}
+        return
+    }
+    // Running, the round and the stats page it swipes to (issue #94), under one bar.
+    LiveStatsPager(
         r, color, connected, contentPadding, controls, time = { active.value },
         battery = (connection as? ConnectionState.Connected)?.batteryPercent,
         lap = phaseLap(r, phase, onSkip, onAddRest),
-        pauseWhite = !warmUp,
-        paused = {
-            LivePaused(r, liveHeartRate.takeIf { connected }, readings, roundFigures(r, kcal), pausedDetail(r, now.value))
+        pauseWhite = !warmUp, title = title,
+        statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, history = readings) },
+        main = page@{
+            val m = intervalMoment(r, now.value, bpm, readings, emptyList()) ?: return@page
+            PhaseHero(m, color, liveAngle(r), bpm, onSkip)
+            if (!split && (m.phase is Phase.Rest || m.phase == Phase.Done)) RoundPeaks(r.rounds, m.rounds)
+            if (!split && m.phase !is Phase.Rest) HeartRow(bpm, r.maxHeartRate, r.paused, readings)
+            LiveFigures(roundFigures(r, kcal, stats))
+            Spacer(Modifier.weight(1f))
+            // The phase's own next step as the one white tap: Start rounds after a warm up, Done on every minute's work.
+            when (m.phase) {
+                Phase.WarmUp -> HaloButton(
+                    stringResource(R.string.workout_live_start_rounds), onSkip, Modifier.fillMaxWidth(),
+                    HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.PlayFill,
+                )
+                is Phase.Work -> if (m.everyMinute) HaloButton(
+                    stringResource(R.string.workout_live_done_button), onSkip, Modifier.fillMaxWidth(),
+                    HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.Tick02,
+                )
+                else -> Unit
+            }
         },
-        fill = true,
-        title = listOfNotNull(org.openstrap.app.data.Workouts.sportName(r.workout.sportType), plan).joinToString(", "),
-    ) {
-        val m = intervalMoment(r, now.value, bpm, readings, emptyList()) ?: return@LiveFrame
-        PhaseHero(m, color, liveAngle(r), bpm, onSkip)
-        if (!split && (m.phase is Phase.Rest || m.phase == Phase.Done)) RoundPeaks(r.rounds, m.rounds)
-        if (!split && m.phase !is Phase.Rest) HeartRow(bpm, r.maxHeartRate, r.paused, readings)
-        LiveFigures(roundFigures(r, kcal))
-        Spacer(Modifier.weight(1f))
-        // The phase's own next step as the one white tap: Start rounds after a warm up, Done on every minute's work.
-        when (m.phase) {
-            Phase.WarmUp -> HaloButton(
-                stringResource(R.string.workout_live_start_rounds), onSkip, Modifier.fillMaxWidth(),
-                HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.PlayFill,
-            )
-            is Phase.Work -> if (m.everyMinute) HaloButton(
-                stringResource(R.string.workout_live_done_button), onSkip, Modifier.fillMaxWidth(),
-                HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.Tick02,
-            )
-            else -> Unit
-        }
-    }
+    )
 }
 
 /**
@@ -185,9 +206,12 @@ private fun pausedDetail(r: WorkoutState.Recording, now: Long): String? {
 /** Rounds, Peak bpm and Active kcal (workout-rules.md, section 5), the figures row of both phases and of the paused view. */
 @Composable
 @ReadOnlyComposable
-private fun roundFigures(r: WorkoutState.Recording, kcal: WorkoutRecorder.Kcal?): List<Pair<String?, String>> = listOf(
+private fun roundFigures(
+    r: WorkoutState.Recording, kcal: WorkoutRecorder.Kcal?, stats: WorkoutRecorder.Stats? = null,
+): List<Pair<String?, String>> = listOf(
     "${r.roundsCounted}" to stringResource(R.string.workout_live_figure_rounds),
-    (r.rounds.mapNotNull { it.peakBpm }.maxOrNull() ?: r.workout.maxHeartRate)?.toString() to
+    // The rounds' own peaks first, then the readings' (a warm up or a rest has none of its own).
+    (r.rounds.mapNotNull { it.peakBpm }.maxOrNull() ?: stats?.max ?: r.workout.maxHeartRate)?.toString() to
         stringResource(R.string.workout_live_figure_peak_bpm),
     kcal?.active?.toInt()?.toString() to activeKcalLabel(kcal != null),
 )

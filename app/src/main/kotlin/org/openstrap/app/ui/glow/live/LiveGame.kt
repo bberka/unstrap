@@ -97,56 +97,66 @@ internal fun LiveGameScreen(
     val sport = liveColor(r)
     val tint = heroTint(sport)
     val inBreak = periods != null && phase is Phase.Rest
-    LiveFrame(
-        r, color, connected, contentPadding, controls, time = { active.value },
-        battery = (connection as? ConnectionState.Connected)?.batteryPercent,
-        // Half time stays on the left, the way every sport's own action does; a break's next step is the white tap.
-        lap = if (periods != null && phase is Phase.Work && !r.paused) ({ SideAction(StartCopy.breakName(periods.rounds),
-            AppIcons.PauseFill, onHalfTime) }) else null,
-        pauseWhite = !inBreak,
-        paused = { LivePaused(r, liveHeartRate.takeIf { connected }, readings, figures) },
-    ) {
-        val zone = WorkoutRecorder.liveZone(bpm, r.maxHeartRate, heartZones)
-        // Board HaloLiveGame: the heart rate as the hero, the period in its one line, then the effort in a solid card.
-        LiveHero(sport, liveAngle(r)) {
-            HeroTitle(stringResource(R.string.workout_live_heart_title), null, tint)
-            if (bpm != null) androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
-                HaloBigNumber(
-                    "$bpm", BigNumber.Live, Modifier.weight(1f), unit = stringResource(R.string.workout_live_unit_bpm), unitColor = tint,
-                )
-                zone?.let { org.openstrap.app.ui.glow.ZoneChip(it, Modifier.padding(bottom = org.openstrap.app.ui.theme.Space.S8)) }
-            }
-            else Text(WorkoutCopy.noHeartRate(r.paused, connected), color = Color.White, style = GlowType.sentence)
-            if (periods != null && phase != null) PeriodLine(r, periods, phase, { now.value }, { active.value }, tint)
-        }
-        if (!split) LiveCard {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(stringResource(R.string.workout_live_effort), color = Color.White, style = GlowType.cardTitle, maxLines = 1,
-                    modifier = Modifier.weight(1f))
-                Text(
-                    effort?.let { stringResource(R.string.workout_live_effort_of,
-                        it) } ?: stringResource(R.string.workout_live_effort_none),
-                    color = GlowType.noteColor, style = GlowType.noteSmall,
-                )
-            }
-            EffortBar(effort, tint)
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Greys.Control))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(stringResource(R.string.workout_live_zones_title), color = GlowType.noteColor, style = GlowType.noteSmall,
-                    maxLines = 1, modifier = Modifier.weight(1f))
-                FamilySummary.mostlyZone(zoneSeconds)?.let {
-                    Text(it, color = GlowType.noteColor, style = GlowType.noteSmall, maxLines = 1)
-                }
-            }
-            ZoneTimeBar(zoneSeconds, zone)
-        }
-        LiveFigures(figures)
-        Spacer(Modifier.weight(1f))
-        if (periods != null && phase is Phase.Rest) HaloButton(
-            stringResource(R.string.workout_live_game_start_period, StartCopy.periodName(phase.round + 1, periods.rounds).lowercase()),
-            onHalfTime, Modifier.fillMaxWidth(), HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.PlayFill,
-        )
+    val battery = (connection as? ConnectionState.Connected)?.batteryPercent
+    // Half time stays on the left, the way every sport's own action does; a break's next step is the white tap.
+    val lap: (@Composable () -> Unit)? = if (periods != null && phase is Phase.Work && !r.paused) ({
+        SideAction(StartCopy.breakName(periods.rounds), AppIcons.PauseFill, onHalfTime)
+    }) else null
+    if (r.paused) {
+        LiveFrame(
+            r, color, connected, contentPadding, controls, time = { active.value }, battery = battery,
+            pauseWhite = !inBreak, paused = { LivePaused(r, liveHeartRate.takeIf { connected }, readings, figures) },
+        ) {}
+        return
     }
+    LiveStatsPager(
+        r, color, connected, contentPadding, controls, lap = lap, time = { active.value }, battery = battery,
+        pauseWhite = !inBreak,
+        main = {
+            val zone = WorkoutRecorder.liveZone(bpm, r.maxHeartRate, heartZones)
+            // Board HaloLiveGame: the heart rate as the hero, the period in its one line, then the effort in a solid card.
+            LiveHero(sport, liveAngle(r)) {
+                HeroTitle(stringResource(R.string.workout_live_heart_title), null, tint)
+                if (bpm != null) androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                    HaloBigNumber(
+                        "$bpm", BigNumber.Live, Modifier.weight(1f),
+                        unit = stringResource(R.string.workout_live_unit_bpm), unitColor = tint,
+                    )
+                    zone?.let { org.openstrap.app.ui.glow.ZoneChip(it, Modifier.padding(bottom = org.openstrap.app.ui.theme.Space.S8)) }
+                }
+                else Text(WorkoutCopy.noHeartRate(r.paused, connected), color = Color.White, style = GlowType.sentence)
+                if (periods != null && phase != null) PeriodLine(r, periods, phase, { now.value }, { active.value }, tint)
+            }
+            if (!split) LiveCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(stringResource(R.string.workout_live_effort), color = Color.White, style = GlowType.cardTitle, maxLines = 1,
+                        modifier = Modifier.weight(1f))
+                    Text(
+                        effort?.let { stringResource(R.string.workout_live_effort_of,
+                            it) } ?: stringResource(R.string.workout_live_effort_none),
+                        color = GlowType.noteColor, style = GlowType.noteSmall,
+                    )
+                }
+                EffortBar(effort, tint)
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Greys.Control))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(stringResource(R.string.workout_live_zones_title), color = GlowType.noteColor, style = GlowType.noteSmall,
+                        maxLines = 1, modifier = Modifier.weight(1f))
+                    FamilySummary.mostlyZone(zoneSeconds)?.let {
+                        Text(it, color = GlowType.noteColor, style = GlowType.noteSmall, maxLines = 1)
+                    }
+                }
+                ZoneTimeBar(zoneSeconds, zone)
+            }
+            LiveFigures(figures)
+            Spacer(Modifier.weight(1f))
+            if (periods != null && phase is Phase.Rest) HaloButton(
+                stringResource(R.string.workout_live_game_start_period, StartCopy.periodName(phase.round + 1, periods.rounds).lowercase()),
+                onHalfTime, Modifier.fillMaxWidth(), HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.PlayFill,
+            )
+        },
+        statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, history = readings) },
+    )
 }
 
 /** The period and the time in it, or the break and its time left, as the hero's line: its own scope, so only it reads each second. */

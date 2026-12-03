@@ -221,4 +221,38 @@ class WorkoutDetailCopyTest {
             .flatMap { listOfNotNull(it.name, it.value, it.status) }
             .forEach { l -> listOf("·", ";", "—").forEach { b -> assertFalse("$l has $b", l.contains(b)) } }
     }
+
+    @Test fun `sportFacts reports strength reps and work vs rest time`() {
+        val sets = listOf(
+            org.openstrap.app.data.db.AppWorkoutSet(1, 0, start = 100, end = 145, restEnd = 235, reps = 10, weightKg = 60f),
+            org.openstrap.app.data.db.AppWorkoutSet(1, 1, start = 240, end = 290, restEnd = 380, reps = 8, weightKg = 65f),
+        )
+        val facts = WorkoutDetailCopy.sportFacts(
+            org.openstrap.app.data.Workouts.Family.Strength, sets, emptyList(), emptyList(), speed = false, locale = Locale.UK,
+        )
+        assertEquals(listOf(WorkoutFact.Kind.Reps, WorkoutFact.Kind.WorkRest, WorkoutFact.Kind.AvgRest), facts.map { it.kind })
+        assertEquals("18", facts[0].value)
+        assertEquals("1:35", facts[1].value)
+        assertEquals("Rest 3:00", facts[1].status)
+        assertEquals("1:30", facts[2].value)
+    }
+
+    @Test fun `filterPhoneFacts keeps calories for Run and Strength and when total differs from active`() {
+        val all = WorkoutDetailCopy.facts(5210f, false, 120, 5000, 420, activeKcal = 350, locale = Locale.UK)
+        // GPS Run: hero shows distance, not calories -> distance dropped, calories kept.
+        val runFacts = WorkoutDetailCopy.filterPhoneFacts(
+            all, hasHeroDistance = true, hasHeroCalories = false, hasTotalDifferentFromActive = true,
+        )
+        assertEquals(listOf(WorkoutFact.Kind.Paused, WorkoutFact.Kind.Steps, WorkoutFact.Kind.Calories), runFacts.map { it.kind })
+        // Indoor cardio with total == active: hero already shows that single calories figure -> calories dropped.
+        val indoorSame = WorkoutDetailCopy.filterPhoneFacts(
+            all, hasHeroDistance = false, hasHeroCalories = true, hasTotalDifferentFromActive = false,
+        )
+        assertEquals(listOf(WorkoutFact.Kind.Distance, WorkoutFact.Kind.Paused, WorkoutFact.Kind.Steps), indoorSame.map { it.kind })
+        // Indoor cardio with total != active: calories kept so total is visible.
+        val indoorDiff = WorkoutDetailCopy.filterPhoneFacts(
+            all, hasHeroDistance = false, hasHeroCalories = true, hasTotalDifferentFromActive = true,
+        )
+        assertTrue(indoorDiff.any { it.kind == WorkoutFact.Kind.Calories })
+    }
 }

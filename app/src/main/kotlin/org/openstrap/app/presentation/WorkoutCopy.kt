@@ -12,9 +12,9 @@ import java.util.Locale
  * ten seconds, the remembered view, the light that follows the zone. Pure, so it's tested without a workout running.
  */
 
-/** The two views of a GPS workout's live screen, in swipe order. */
+/** The views of a workout's live screen, in swipe order: the heart, the map, and the stats page. */
 enum class LiveView {
-    Heart, Map;
+    Heart, Map, Stats;
 
     companion object {
         /** The view saved as [code] (its ordinal), Heart when there's none or it's unknown. */

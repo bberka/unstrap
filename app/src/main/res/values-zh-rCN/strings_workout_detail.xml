@@ -78,4 +78,22 @@
     </plurals>
     <string name="workout_detail_strap_from">自%1$s起：%2$s。</string>
     <string name="workout_detail_strap_from_start">自开始起：%1$s。</string>
+    <string name="workout_detail_fact_total_reps">总次数</string>
+    <string name="workout_detail_fact_work_rest">训练 / 休息</string>
+    <string name="workout_detail_fact_work_time">训练时长</string>
+    <string name="workout_detail_fact_rest_note">休息 %1$s</string>
+    <string name="workout_detail_fact_elevation">海拔</string>
+    <string name="workout_detail_fact_fastest_pace">最快配速</string>
+    <string name="workout_detail_fact_fastest_speed">最快速度</string>
+    <string name="workout_detail_fact_descent">累计下降</string>
+    <string name="workout_detail_fact_cardiac_drift">心率漂移</string>
+    <string name="workout_detail_fact_avg_rest">平均休息</string>
+    <string name="workout_detail_exercises_title">动作明细</string>
+    <plurals name="workout_detail_exercise_sets_reps">
+        <item quantity="other">%1$d 组，%2$s 次</item>
+    </plurals>
+    <plurals name="workout_detail_exercise_sets_reps_1rm">
+        <item quantity="other">%1$d 组，%2$s 次，预估 1RM %3$s kg</item>
+    </plurals>
+    <string name="workout_detail_exercise_volume_kg">%1$s kg</string>
 </resources>

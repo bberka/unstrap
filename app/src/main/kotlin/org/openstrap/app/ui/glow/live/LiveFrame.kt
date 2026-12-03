@@ -417,10 +417,15 @@ internal fun LiveBottomBar(
     r: WorkoutState.Recording, connected: Boolean, contentPadding: PaddingValues, controls: LiveControls, lap: (@Composable () -> Unit)?,
     /** The pager's page plus how far it's swiped, read here so a swipe composes only the bar again. */
     position: () -> Float, count: Int, onPage: (Int) -> Unit, onHeight: (Dp) -> Unit, modifier: Modifier = Modifier,
+    /** Pause is the one white tap, unless the screen has its own next step (Set done, Start set): then that is white. */
+    pauseWhite: Boolean = true,
+    /** Mind and body's bar under its pages: no strap line, and the line saying a tap lights it. */
+    quiet: Boolean = false,
+    tapHint: Boolean = true,
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val items: @Composable ColumnScope.() -> Unit = {
-        if (!connected) HaloNote(WorkoutCopy.STRAP_GONE_NOTE)
+        if (!connected && !quiet) HaloNote(WorkoutCopy.STRAP_GONE_NOTE)
         if (r.endFailed) NotSavedNotice(controls.onEnd)
         r.endPrompt?.let { at -> StoppedPrompt(r, at, controls.onEndAtPrompt, controls.onKeepGoing) }
         val at = position()
@@ -428,7 +433,8 @@ internal fun LiveBottomBar(
         Box(Modifier.fillMaxWidth().semantics { contentDescription = view }) {
             PageDots(kotlin.math.round(at).toInt(), count, at, onPage)
         }
-        ControlsRow(r, controls, lap, labelled = true, Modifier.align(Alignment.CenterHorizontally))
+        if (quiet && tapHint && !r.paused) ControlsHint(stringResource(R.string.workout_live_tap_to_light), alpha = 1f)
+        ControlsRow(r, controls, lap, labelled = true, Modifier.align(Alignment.CenterHorizontally), pauseWhite = pauseWhite)
     }
     if (LocalLiveLandscape.current) {
         val end = contentPadding.calculateEndPadding(androidx.compose.ui.platform.LocalLayoutDirection.current) + GlowLayout.Gutter
