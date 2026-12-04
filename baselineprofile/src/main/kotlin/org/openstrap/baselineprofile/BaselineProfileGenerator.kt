@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
  * each stutters (a 76 ms frame opening You on a release build, 41 ms precompiled, measured on a Galaxy Z Fold).
  *
  * Run it against the dev app on a phone with Android 13 or later, with the strap's data on it (cards it can't find
- * are skipped). It installs as org.openstrap.app.dev, so never over the real app. Nobody should use the phone while
+ * are skipped). It installs as io.github.bberka.unstrap.dev, so never over the real app. Nobody should use the phone while
  * it taps through, about five minutes:
  *
  *     ./gradlew :app:assembleBenchmark :baselineprofile:assembleBenchmark
@@ -89,7 +89,7 @@ class BaselineProfileGenerator {
         device.findObjects(selector).firstOrNull { it.visibleBounds.bottom < device.displayHeight * TAB_BAR_TOP }
 
     private companion object {
-        const val PACKAGE = "org.openstrap.app.dev"
+        const val PACKAGE = "io.github.bberka.unstrap.dev"
 
         /** Each tab by its icon's description, and the cards opened on it by their titles. */
         val JOURNEY = listOf(

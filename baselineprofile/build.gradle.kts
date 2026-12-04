@@ -15,7 +15,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Drives the app's benchmark build (org.openstrap.app.dev). Its own debug build type is unused.
+    // Drives the app's benchmark build (io.github.bberka.unstrap.dev). Its own debug build type is unused.
     buildTypes {
         create("benchmark") {
             isDebuggable = true

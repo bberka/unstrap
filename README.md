@@ -41,7 +41,9 @@ It has been tested with one strap on one Android 16 phone. Other phones and firm
 
 ## Install
 
-This fork has no published releases yet, so [build it from source](#for-developers). It needs Android 11 or newer. The in-app update check still looks at the upstream releases, which don't include this fork's changes; turn off **Check every day** in **You → Updates**.
+Download the APK from the [latest release](https://github.com/bberka/unstrap/releases/latest) and open it on your phone (Android 11 or newer). The app then offers new releases under **You → Updates**.
+
+This fork's app ID is `io.github.bberka.unstrap`, so it installs beside upstream unstrap and starts empty. To move your history, make a backup in the old app and restore it here.
 
 To pair, you need your strap's auth key:
 
@@ -79,7 +81,7 @@ To try it without a strap, build a demo copy that installs beside the real app a
 ```
 
 ```bash
-adb shell am start -n org.openstrap.app.demo/org.openstrap.app.MainActivity --ez demo_data true
+adb shell am start -n io.github.bberka.unstrap.demo/org.openstrap.app.MainActivity --ez demo_data true
 ```
 
 Pushing a `vX.Y.Z` tag runs the release workflow in CI ([`android.yml`](.github/workflows/android.yml)), which needs the signing secrets.

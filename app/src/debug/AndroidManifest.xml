@@ -2,7 +2,7 @@
 <!-- Debug builds only. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- The design v2 component gallery: adb shell am start -n org.openstrap.app/.gallery.ComponentGalleryActivity -->
+        <!-- The design v2 component gallery: adb shell am start -n io.github.bberka.unstrap/org.openstrap.app.gallery.ComponentGalleryActivity -->
         <activity
             android:name=".gallery.ComponentGalleryActivity"
             android:exported="true" />
@@ -11,7 +11,7 @@
           while open its widgets count as placed and refresh with the real ones. To turn it back on, uncomment
           the activity below (CLAUDE.md, "Widget gallery"). Grant binding first
           (adb shell appwidget grantbind, see WidgetGalleryActivity for the whole command), then
-          adb shell am start -n org.openstrap.app/.widget.debug.WidgetGalleryActivity
+          adb shell am start -n io.github.bberka.unstrap/org.openstrap.app.widget.debug.WidgetGalleryActivity
           with the string extras widget (recovery, steps), mood (day, evening, night, auto) and pin (a widget kind).
 
         <activity
