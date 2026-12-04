@@ -136,7 +136,7 @@ fun GlowRecoveryScreen(
     val partialTag = remember { TitleTag(PARTIAL_DAY) { partialInfo = true } }
     val partial = partialTag.takeIf { wear?.partial == true }
     val isToday = state.date == java.time.LocalDate.now()
-    CompositionLocalProvider(LocalGlowPaused provides { list.isScrollInProgress }) {
+    CompositionLocalProvider(LocalGlowPaused provides remember(list) { { list.isScrollInProgress } }) {
         GlowScreenList(contentPadding, list, focus = showCharge, onFocused = onChargeShown) {
             add(Pane.Full, GlowBlocks.HEADER) { header() }
             tabCards(slots, focus = RecoveryCard.Charge) { card, m ->

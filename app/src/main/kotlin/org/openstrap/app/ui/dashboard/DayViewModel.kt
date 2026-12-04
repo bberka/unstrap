@@ -365,13 +365,25 @@ class DayViewModel(
     /** The last Recovery worked out, for yesterday's score when today's fails. */
     @Volatile private var lastRecovery: RecoveryResult? = null
 
+    @OptIn(FlowPreview::class)
+    private fun <T> Flow<T>.debounceAfterFirst(timeoutMillis: Long): Flow<T> = flow {
+        var first = true
+        debounce {
+            if (first) {
+                first = false
+                0L
+            } else {
+                timeoutMillis
+            }
+        }.collect { emit(it) }
+    }
+
     /**
      * [date]'s Readiness and charge, recomputed (off the main thread) when the profile or synced data change: Loading
      * first, and again on a retry, then the result or why there's none.
      */
-    @OptIn(FlowPreview::class)
     private fun recoveryState(date: LocalDate): Flow<RecoveryState> = recoveryRetries.flatMapLatest {
-        combine(profile, repo.changes().debounce(CHANGES_SETTLE_MS)) { p, _ -> p }
+        combine(profile, repo.changes().debounceAfterFirst(CHANGES_SETTLE_MS)) { p, _ -> p }
             .mapLatest { p ->
                 withContext(work) {
                     // mapLatest cancels this when newer data arrives. That's not a failure, and catching lets it through.
@@ -393,11 +405,10 @@ class DayViewModel(
      * after it. The night after [end] belongs to the next morning, so nights are read as of that day, or today.
      * Empty until read, and where the active minutes can't be worked out.
      */
-    @OptIn(FlowPreview::class)
     fun weekThrough(end: LocalDate): Flow<WeekLater> {
         val now = Today.on(clock())
         val morning = minOf(end.plusDays(1), now)
-        val active = combine(profile, repo.changes().debounce(CHANGES_SETTLE_MS)) { p, _ -> p }
+        val active = combine(profile, repo.changes().debounceAfterFirst(CHANGES_SETTLE_MS)) { p, _ -> p }
             .mapLatest { p ->
                 withContext(work) {
                     catching { repo.recovery(end, p).activity?.byDay.orEmpty().mapValues { it.value.equivalent } }
@@ -444,9 +455,8 @@ class DayViewModel(
     }
 
     /** The weekly Healthspan estimate for [d], or why it's withheld; null while loading or on failure. */
-    @OptIn(FlowPreview::class)
     private fun healthspanOf(d: LocalDate): Flow<org.openstrap.app.data.Healthspan.Outcome?> =
-        combine(profile, repo.changes().debounce(CHANGES_SETTLE_MS)) { p, _ -> p }
+        combine(profile, repo.changes().debounceAfterFirst(CHANGES_SETTLE_MS)) { p, _ -> p }
             .mapLatest { p ->
                 withContext(work) {
                     catching { repo.healthspan(d, p) }.onFailure { Log.w("unstrap", "healthspan failed", it) }.getOrNull()

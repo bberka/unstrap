@@ -6,7 +6,6 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.openstrap.app.ble.BleScanner
 import org.openstrap.app.data.HealthRepository
@@ -41,10 +40,6 @@ class AppContainer(val app: Application) {
     val settings = SettingsStore(app)
 
     init {
-        // The profile sets the distance system as it is read. Reading it once here puts that in place before the first
-        // widget or notification is written, which would otherwise be in kilometres for a moment on an imperial phone.
-        // A small file, but this is the main thread at start, so the wait is capped: past it the collector below catches up.
-        kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(PROFILE_WAIT_MS) { settings.profile.first() } }
         // Keeps the distance system on the profile's choice for the app's life, whether or not a screen is reading it.
         appScope.launch { settings.profile.collect { } }
     }
@@ -76,12 +71,15 @@ class AppContainer(val app: Application) {
         app, settings, recording = { workout.state.value is org.openstrap.app.device.WorkoutState.Recording }, scope = appScope,
     )
     /** A GPS workout's route along the roads, for the route card; the road tiles it reads are kept in the cache dir. */
-    val routeSnapper = org.openstrap.app.maps.RouteSnapper(
-        org.openstrap.app.maps.RoadTiles(java.io.File(app.cacheDir, "road-tiles"), "unstrap/${BuildConfig.VERSION_NAME}"),
-    )
+    val routeSnapper by lazy {
+        org.openstrap.app.maps.RouteSnapper(
+            org.openstrap.app.maps.RoadTiles(java.io.File(app.cacheDir, "road-tiles"), "unstrap/${BuildConfig.VERSION_NAME}"),
+        )
+    }
     /** Save a copy, Restore and automatic backup's zip. What a restore couldn't do goes to Diagnostics. */
-    val backups: org.openstrap.app.data.BackupRepository =
+    val backups: org.openstrap.app.data.BackupRepository by lazy {
         org.openstrap.app.export.CsvBackups(app, database, settings, csv, log = { (strap as? StrapManager)?.log(it) })
+    }
     /**
      * Today's steps with the strap's live counter on top: one anchor, so Today and the widgets count alike (audit A5).
      * It follows the strap's readings to know the day each came on.
@@ -164,12 +162,11 @@ class OpenStrapApp : Application(), androidx.work.Configuration.Provider {
         container.widgets.start()
         // The daily check for a new OpenStrap, unless it was turned off on the Updates page.
         container.updater.start()
-        // Reconciles the opt-in LAN server with settings and Wi-Fi/charging policy (off by default).
-        container.lanServer.start()
-        // Looks for the first morning of the week, for the weekly recap (workouts spec 3.4).
-        org.openstrap.app.device.WeeklyRecap.schedule(this)
+        container.appScope.launch {
+            // Reconciles the opt-in LAN server with settings and Wi-Fi/charging policy (off by default).
+            container.lanServer.start()
+            // Looks for the first morning of the week, for the weekly recap (workouts spec 3.4).
+            org.openstrap.app.device.WeeklyRecap.schedule(this@OpenStrapApp)
+        }
     }
 }
-
-/** How long the start waits for the profile's distance system before going on without it. */
-private const val PROFILE_WAIT_MS = 300L

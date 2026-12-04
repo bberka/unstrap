@@ -83,7 +83,7 @@ class FirmwareViewModel(
     val info: StateFlow<StrapInfo?> get() = strap.info
 
     val account: StateFlow<ZeppAccount?> =
-        settings.zeppAccount.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        settings.zeppAccount.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _step = MutableStateFlow<FirmwareStep>(FirmwareStep.Idle)
     val step = _step.asStateFlow()

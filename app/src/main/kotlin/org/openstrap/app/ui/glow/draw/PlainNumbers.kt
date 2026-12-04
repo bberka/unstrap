@@ -34,11 +34,19 @@ fun plainText(text: String): String = text.replace(Units.DOT_GROUP_SPACE, ' ')
 /** The baseline that puts [paint]'s digits, round ones too, inside a box [height] px high. */
 fun plainBaseline(paint: Paint, height: Float): Float = height - paint.textSize * OVERSHOOT_EM
 
+/** Cached Funnel Display typeface so plain number paints don't hit ResourcesCompat.getFont every time. */
+@Volatile
+private var cachedFunnelTypeface: android.graphics.Typeface? = null
+
+private fun funnelTypeface(context: Context): android.graphics.Typeface? =
+    cachedFunnelTypeface ?: ResourcesCompat.getFont(context.applicationContext, R.font.funnel_display)
+        ?.also { cachedFunnelTypeface = it }
+
 /** The paint that draws [text] ([plainText]) with digits [height] px high, shrunk where wider than [maxWidth] px. */
 fun plainNumberPaint(context: Context, text: String, height: Float, maxWidth: Float, color: Color = Color.White): Paint =
     // Linear and subpixel, so the width follows the size exactly and shrinking to [maxWidth] lands inside it.
     Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
-        typeface = ResourcesCompat.getFont(context, R.font.funnel_display)
+        typeface = funnelTypeface(context)
         fontVariationSettings = "'wght' 300"
         fontFeatureSettings = "tnum"
         this.color = color.toArgb()

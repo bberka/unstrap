@@ -17,10 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -119,7 +123,10 @@ class ShownDay(
 class Histories(val daily: DailyHistory)
 
 /** Live heart rate, and whether it can be shown (the strap connected). */
-class LiveHeart(val bpm: Int?, val canUse: Boolean)
+@Stable
+class LiveHeart(private val bpmState: State<Int?>, val canUse: Boolean) {
+    val bpm: Int? get() = bpmState.value
+}
 
 /** Each tab's count of taps asking its lists to scroll to the top. */
 @Stable
@@ -199,9 +206,14 @@ internal fun TabsPager(
     // A detail screen open on this tab keeps the swipe for itself (and for its back gesture).
     val subScreenOpen = currentDetail != null || nav.pages.isNotEmpty()
     val covered = rememberWorkoutCovers(container.workout.state, container.workout.minimized, nav)
+    var beyond by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        beyond = Tab.entries.size - 1
+    }
     HorizontalPager(
         pager, Modifier.padding(start = if (rail) NavRailWidth else 0.dp).sinkBehind(pageGrow).hazeSource(navGlass),
-        userScrollEnabled = !subScreenOpen, key = { it }, beyondViewportPageCount = Tab.entries.size - 1,
+        userScrollEnabled = !subScreenOpen, key = { it }, beyondViewportPageCount = beyond,
     ) { page ->
         val back = if (page == tab) emptyArray() else arrayOf(LocalNavigationEventDispatcherOwner provides idleBack)
         // Every hero on the tab, and on the details opening over it, is lit from the moment's side; Sleep from below.
