@@ -1,6 +1,6 @@
 #!/bin/bash
 # Shared helpers for the screen sweep. Sourced by sweep.sh. Needs adb with one emulator, the .dev app installed.
-P=${P:-org.openstrap.app.dev}
+P=${P:-io.github.bberka.unstrap.dev}
 ACT=$P/org.openstrap.app.MainActivity
 OUT=${OUT:?OUT must name the output folder}
 WAIT=${WAIT:-30}   # the longest a cold start may take; the sweep moves on as soon as the screen has settled

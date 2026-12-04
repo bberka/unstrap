@@ -39,8 +39,8 @@ A single day can't support a fit, so we collect first. Possible changes once the
 On a debug build connected over adb:
 
 ```bash
-adb shell run-as org.openstrap.app cat databases/openstrap.db > openstrap.db
-adb shell run-as org.openstrap.app cat databases/openstrap.db-wal > openstrap.db-wal
+adb shell run-as io.github.bberka.unstrap cat databases/openstrap.db > openstrap.db
+adb shell run-as io.github.bberka.unstrap cat databases/openstrap.db-wal > openstrap.db-wal
 sqlite3 openstrap.db "SELECT date(day, 'unixepoch', 'localtime'), score, hrvScore, restingHrScore, skinTemperatureScore, breathingScore, sleepHrv, sleepRestingHr FROM strap_readiness ORDER BY day"
 ```
 

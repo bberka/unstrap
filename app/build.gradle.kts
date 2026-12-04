@@ -16,7 +16,7 @@ val appVersionName = providers.gradleProperty("appVersion").orNull?.removePrefix
 val appVersionCode = appVersionName.substringBefore('-').split('.').map { it.toInt() }
     .let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
 
-// `-PphoneApp` builds a debug app as the real one (org.openstrap.app, signed with the release key), so a branch installs
+// `-PphoneApp` builds a debug app as the real one (io.github.bberka.unstrap, signed with the release key), so a branch installs
 // over the release on the developer's own phone and keeps its data, and the phone runs one app like everyone else's.
 val phoneApp = providers.gradleProperty("phoneApp").isPresent
 if (phoneApp && (providers.gradleProperty("devApp").isPresent || providers.gradleProperty("demoApp").isPresent)) {
@@ -47,7 +47,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.openstrap.app"
+        applicationId = "io.github.bberka.unstrap"
         minSdk = 30
         targetSdk = 36
         versionCode = appVersionCode
@@ -72,9 +72,9 @@ android {
     }
 
     buildTypes {
-        // `-PdemoApp` builds a debug app that installs beside the real one (org.openstrap.app.demo), so sample data
+        // `-PdemoApp` builds a debug app that installs beside the real one (io.github.bberka.unstrap.demo), so sample data
         // for screenshots never touches a phone's own data.
-        // `-PdevApp` builds a debug app that also installs beside it (org.openstrap.app.dev), named with its version,
+        // `-PdevApp` builds a debug app that also installs beside it (io.github.bberka.unstrap.dev), named with its version,
         // to try a branch on a phone with its own data while the release stays as it is.
         debug {
             // en-XA (accented and longer, so text still in Kotlin or text that clips stands out) and ar-XB (right to

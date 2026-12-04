@@ -4,10 +4,10 @@ The companion device association (sayed0am/unstrap#7) was tested on one phone: a
 
 ## Tested
 
-- Associating from the strap page while the strap is connected. After that, `adb shell dumpsys deviceidle whitelist` lists `org.openstrap.app`.
-- `adb shell am kill org.openstrap.app` leaves the app running. With a foreground service bound by the companion manager, Android treats the process as not safe to kill.
-- After a SIGKILL (`adb shell run-as org.openstrap.app kill -9 <pid>`), a reinstall or a reboot, Android restarts unstrap on its own. The strap is connected and authenticated about 3 s later, with no screen open.
-- The row comes back when the association is removed (`adb shell cmd companiondevice disassociate 0 org.openstrap.app <MAC>`).
+- Associating from the strap page while the strap is connected. After that, `adb shell dumpsys deviceidle whitelist` lists `io.github.bberka.unstrap`.
+- `adb shell am kill io.github.bberka.unstrap` leaves the app running. With a foreground service bound by the companion manager, Android treats the process as not safe to kill.
+- After a SIGKILL (`adb shell run-as io.github.bberka.unstrap kill -9 <pid>`), a reinstall or a reboot, Android restarts unstrap on its own. The strap is connected and authenticated about 3 s later, with no screen open.
+- The row comes back when the association is removed (`adb shell cmd companiondevice disassociate 0 io.github.bberka.unstrap <MAC>`).
 - Declining Android's prompt switches the row to the battery-optimization prompt.
 - An association made outside the app is picked up on resume: new id, presence watching on.
 - A notification arriving while the strap is disconnected reconnects it.
@@ -17,7 +17,7 @@ The companion device association (sayed0am/unstrap#7) was tested on one phone: a
 
 | What | Why not | How to test |
 |---|---|---|
-| **Forget this strap** removes the association | It deletes the strap's auth key from the phone, so you'd have to pair again | Forget the strap, then check `adb shell cmd companiondevice list 0` no longer shows `org.openstrap.app`. Pair again with the key. |
+| **Forget this strap** removes the association | It deletes the strap's auth key from the phone, so you'd have to pair again | Forget the strap, then check `adb shell cmd companiondevice list 0` no longer shows `io.github.bberka.unstrap`. Pair again with the key. |
 | Android's prompt right after a fresh pairing | Needs a new pairing. The row on the strap page runs the same code. | Forget the strap (above), pair again, and check Android's "Allow unstrap to access…" prompt appears once the strap page shows the strap. |
 | A ringing call reconnects the strap | It only applies when the strap dropped without a Disconnect tap (e.g. out of range). It uses the same `PhoneAlerts.reconnectStrap()` path as notifications, which was tested. | Turn on Incoming calls in Phone alerts. Take the strap out of range until unstrap shows it's not connected, bring it back, then call the phone. Look for `connecting to` in the log after `call state 1`. |
 | The strap leaving range and coming back | Needs the strap moved away from the phone | Walk away with the phone for a few minutes, come back, and check the strap reconnects without opening the app. |

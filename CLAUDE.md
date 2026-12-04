@@ -8,7 +8,7 @@ that any other PR tool targets it).
 
 ## Phone builds
 
-The developer's phone runs one app, the real one (org.openstrap.app), like every user's. A branch goes onto it with
+The developer's phone runs one app, the real one (io.github.bberka.unstrap), like every user's. A branch goes onto it with
 `-PphoneApp`: a debug build with the real package, signed with the release key, so it installs over the release and
 keeps its data, and `run-as` and the debug intents still work.
 
@@ -21,7 +21,7 @@ adb install -r --user 0 app/build/outputs/apk/debug/app-debug.apk
   replaces it through in-app update.
 - The key's settings come from the `OPENSTRAP_KEYSTORE*` env vars, or else `~/.openstrap/signing.env`.
 - It runs on the user's own history: try a database migration on the emulator first, and back up before installing.
-- `-PdevApp` (org.openstrap.app.dev) stays for the emulator and anything risky, never paired with the strap, so the
+- `-PdevApp` (io.github.bberka.unstrap.dev) stays for the emulator and anything risky, never paired with the strap, so the
   phone's data never splits between two apps.
 
 ## Widget gallery
@@ -35,9 +35,9 @@ To test widgets again:
 
 1. Uncomment the `WidgetGalleryActivity` `<activity>` in `app/src/debug/AndroidManifest.xml`.
 2. Build and install the debug app (check no workout is recording first: a `workout` notification channel in
-   `adb shell dumpsys notification --noredact | grep "pkg=org.openstrap.app"`).
-3. `adb shell appwidget grantbind --package org.openstrap.app --user 0`
-4. `adb shell am start -f 0x00020000 -n org.openstrap.app/.widget.debug.WidgetGalleryActivity --es widget moment`
+   `adb shell dumpsys notification --noredact | grep "pkg=io.github.bberka.unstrap"`).
+3. `adb shell appwidget grantbind --package io.github.bberka.unstrap --user 0`
+4. `adb shell am start -f 0x00020000 -n io.github.bberka.unstrap/org.openstrap.app.widget.debug.WidgetGalleryActivity --es widget moment`
    Extras: `widget` recovery|steps|sleep|start|moment, `mood` day|evening|night|auto, `cells` oneui|min,
    `moment` a moment name or auto, `placed` kinds or none|auto, `strap` notpaired|low|stale|yesterday|week|syncing|synced|none|auto, `data` sample (the sample day),
    `pin` a kind. A render takes 15 to 20 s.
