@@ -1,5 +1,11 @@
 # unstrap
 
+## Pull requests
+
+Never open a PR against the upstream repo, `sayed0am/unstrap`. This is a separately maintained fork: every PR goes to
+`bberka/unstrap`, base `main`. `gh` defaults to upstream in a fork, so always pass `--repo bberka/unstrap` (and check
+that any other PR tool targets it).
+
 ## Phone builds
 
 The developer's phone runs one app, the real one (org.openstrap.app), like every user's. A branch goes onto it with
