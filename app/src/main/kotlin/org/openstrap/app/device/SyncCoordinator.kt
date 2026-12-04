@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.openstrap.app.R
 import org.openstrap.app.data.catching
 import org.openstrap.app.i18n.Strings
@@ -94,6 +95,14 @@ internal class SyncCoordinator(
         appVisible = visible
     }
 
+    /** True only while history downloads, not during the work after it, which may itself send commands. */
+    private val downloading = MutableStateFlow(false)
+
+    /** Returns when no history download is running, or after [maxMs]: the strap answers commands slowly during one. */
+    suspend fun awaitIdle(maxMs: Long = AWAIT_IDLE_MS) {
+        withTimeoutOrNull(maxMs) { downloading.first { !it } }
+    }
+
     /**
      * A user action (the app comes to the front, pull-to-refresh, the widget, the notification's Sync, Sync now): a
      * full sync if more than 120 s since the last successful one, as Zepp's USER_ACTION. Else nothing goes to the strap,
@@ -163,11 +172,13 @@ internal class SyncCoordinator(
         var end: SyncState? = null
         try {
             val only = (task as? SyncTask.Demand)?.types
+            downloading.value = true
             catching {
                 withTimeout(SyncPolicy.WHOLE_SYNC_MS) {
                     HistorySync(s, client, dao, settings, inner, log, notifiers.autoDetected::show).run(only)
                 }
             }.onFailure { log("sync: $it") }
+            downloading.value = false
             forward.cancelAndJoin()
             val result = inner.value.takeIf { it is SyncState.Done || it is SyncState.Failed }
                 ?: SyncState.Failed(Strings.app.get(R.string.system_sync_stopped))
@@ -181,6 +192,7 @@ internal class SyncCoordinator(
             syncEnded.tryEmit(Unit)
         } finally {
             running = false
+            downloading.value = false
             forward.cancel()
             // A cancelled worker must not leave the state Running.
             if (sync.value is SyncState.Running) sync.value = end ?: SyncState.Failed(Strings.app.get(R.string.system_sync_stopped))
@@ -288,6 +300,7 @@ internal class SyncCoordinator(
         val WORKOUT_PUSHES = setOf(5, 6)
         /** The activity cursor, Zepp's device lastSyncTime for the background sync. */
         const val ACTIVITY_CURSOR = "gdsp_1"
+        const val AWAIT_IDLE_MS = 30_000L
         const val MILLIS_PER_SECOND = 1_000L
         const val SECONDS_PER_DAY = 86_400L
         /**
