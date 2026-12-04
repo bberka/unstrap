@@ -237,7 +237,7 @@ internal fun DetailTemplate(
         if (picked == null || strip.none { it.date == picked }) strip else strip.map { it.copy(selected = it.date == picked) }
     }
     // Rows inside a detail open the next one with a crossfade, not by growing (spec 3.5).
-    CompositionLocalProvider(LocalGlowPaused provides { list.isScrollInProgress }, LocalCardsGrow provides false) {
+    CompositionLocalProvider(LocalGlowPaused provides remember(list) { { list.isScrollInProgress } }, LocalCardsGrow provides false) {
         Box(Modifier.fillMaxSize().dayHeld(day.pending)) {
         HaloPageList(contentPadding, variant = PageVariant.Detail, state = list, gutter = gutter) {
             item {

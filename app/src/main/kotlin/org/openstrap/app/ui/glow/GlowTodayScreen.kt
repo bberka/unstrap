@@ -271,7 +271,7 @@ fun GlowTodayScreen(
     LaunchedEffect(loading) { if (!loading) cardsAlpha.animateTo(1f, tween(Motion.SWIFT, easing = Motion.easing)) }
 
     // The glow holds still while the list scrolls, so scrolling stays as smooth as on other screens.
-    CompositionLocalProvider(LocalGlowPaused provides { list.isScrollInProgress }) {
+    CompositionLocalProvider(LocalGlowPaused provides remember(list) { { list.isScrollInProgress } }) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // No two cards next to each other look the same (spec 2.4). On two columns, side by side counts too.
             val wide = maxWidth >= GlowLayout.TwoColumnWidth

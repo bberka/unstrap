@@ -175,7 +175,7 @@ fun GlowActivityScreen(
     val partial = partialTag.takeIf { wear?.partial == true }
     if (partialInfo && wear != null) PartialDaySheet(wear, isToday, onDismiss = { partialInfo = false })
     androidx.compose.foundation.layout.Box(modifier) {
-    CompositionLocalProvider(LocalGlowPaused provides { list.isScrollInProgress }) {
+    CompositionLocalProvider(LocalGlowPaused provides remember(list) { { list.isScrollInProgress } }) {
         GlowScreenList(contentPadding, list) {
             add(Pane.Full, GlowBlocks.HEADER) { header() }
             tabCards(slots) { card, m ->

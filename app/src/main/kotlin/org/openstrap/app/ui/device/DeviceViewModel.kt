@@ -70,10 +70,10 @@ class DeviceViewModel(
     fun checkCanRestart() = viewModelScope.launch { strap.checkCanRestart() }
 
     val paired: StateFlow<PairedDevice?> =
-        settings.pairedDevice.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        settings.pairedDevice.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val profile: StateFlow<org.openstrap.app.data.settings.UserProfile> =
-        settings.profile.stateIn(viewModelScope, SharingStarted.Eagerly, org.openstrap.app.data.settings.UserProfile())
+        settings.profile.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), org.openstrap.app.data.settings.UserProfile())
 
     fun saveProfile(p: org.openstrap.app.data.settings.UserProfile) = viewModelScope.launch { settings.saveProfile(p) }
 
@@ -88,9 +88,10 @@ class DeviceViewModel(
     fun syncNow() = strap.syncNow()
 
     /** The strap's settings kept on the phone, as the Strap page's rows show them. */
-    val buzzOnCalls: StateFlow<Boolean> = settings.buzzOnCalls.stateIn(viewModelScope, SharingStarted.Eagerly, false)
-    val buzzOnNotifications: StateFlow<Boolean> = settings.buzzOnNotifications.stateIn(viewModelScope, SharingStarted.Eagerly, false)
-    val wearReminder: StateFlow<Boolean> = settings.wearReminder.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val buzzOnCalls: StateFlow<Boolean> = settings.buzzOnCalls.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val buzzOnNotifications: StateFlow<Boolean> =
+        settings.buzzOnNotifications.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val wearReminder: StateFlow<Boolean> = settings.wearReminder.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setWearReminder(on: Boolean) = viewModelScope.launch { settings.setWearReminder(on) }
 
@@ -159,7 +160,7 @@ class DeviceViewModel(
     fun backgroundOffered() { _offerBackground.value = false }
 
     val companionDeclined: StateFlow<Boolean> =
-        settings.companionDeclined.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        settings.companionDeclined.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** The prompt was backed out of: the offer is hidden until the app starts again, and the battery setting shows meanwhile. */
     val companionOfferHidden: StateFlow<Boolean> get() = companion.offerHidden
@@ -229,7 +230,7 @@ class DeviceViewModel(
     }
 
     val backup: StateFlow<org.openstrap.app.data.settings.BackupState> = settings.backup
-        .stateIn(viewModelScope, SharingStarted.Eagerly, org.openstrap.app.data.settings.BackupState(null, null, null, null, null))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), org.openstrap.app.data.settings.BackupState(null, null, null, null, null))
 
     /** True while Back up now runs. */
     private val _backingUp = MutableStateFlow(false)
@@ -282,7 +283,11 @@ class DeviceViewModel(
 
     /** Auto sync to Health Connect, for the You page's row. */
     val healthConnectAuto: StateFlow<org.openstrap.app.data.settings.HealthConnectAuto> =
-        settings.healthConnectAuto.stateIn(viewModelScope, SharingStarted.Eagerly, org.openstrap.app.data.settings.HealthConnectAuto())
+        settings.healthConnectAuto.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            org.openstrap.app.data.settings.HealthConnectAuto(),
+        )
 
     /** The auto sync switch. On is called once the write permissions are granted, and writes the last 30 days at once. */
     fun setAutoHealthConnect(on: Boolean) = viewModelScope.launch {

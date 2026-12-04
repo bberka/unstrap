@@ -116,7 +116,7 @@ fun GlowWorkoutDetailScreen(
     var info by rememberSaveable { mutableStateOf(false) }
     val usual = remember(workouts) { Workouts.usualLoad(workouts.map { it.workout.trainingLoad }) }
     val zones = shown?.zoneSeconds.orEmpty()
-    CompositionLocalProvider(LocalGlowPaused provides { list.isScrollInProgress }) {
+    CompositionLocalProvider(LocalGlowPaused provides remember(list) { { list.isScrollInProgress } }) {
         HaloPageList(contentPadding, variant = PageVariant.Tab, state = list) {
             item {
                 // The day and times under the name, as a phone workout's page has them.
@@ -213,7 +213,7 @@ private fun PastSummary(
         RouteMapPage(summary, routeMap, androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues())
         return
     }
-    CompositionLocalProvider(LocalGlowPaused provides { list.isScrollInProgress }) {
+    CompositionLocalProvider(LocalGlowPaused provides remember(list) { { list.isScrollInProgress } }) {
         HaloPageList(contentPadding, variant = PageVariant.Tab, state = list) {
             item {
                 HaloPageHeader(a.sportName, onBack, titleSuffix = workoutTags(a.workout.sportType), subtitle = stringResource(
