@@ -86,4 +86,7 @@
     <string name="system_tile_recording">Grabando</string>
     <string name="system_tile_paused">En pausa</string>
     <string name="system_workout_too_short">Menos de un minuto, por lo que no se guardó</string>
+    <string name="system_channel_move">Recordatorios para moverte</string>
+    <string name="system_move_title">Hora de moverte</string>
+    <string name="system_move_text">Llevas %1$s sin moverte. Levántate y camina un minuto.</string>
 </resources>

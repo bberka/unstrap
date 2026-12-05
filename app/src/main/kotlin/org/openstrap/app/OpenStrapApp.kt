@@ -137,6 +137,9 @@ class AppContainer(val app: Application) {
         tlsProvider = { org.openstrap.app.lan.LanTls.loadOrCreate(java.io.File(app.filesDir, "lan_server.p12")) },
         options = org.openstrap.app.lan.LanControllerOptions(log = { (strap as? StrapManager)?.log(it) }),
     )
+
+    /** Phone-side move reminder (off by default): polls steps while enabled and notifies/buzzes after stillness. */
+    val moveReminder = org.openstrap.app.device.MoveReminderController(app, appScope, settings, strap, workout.state)
 }
 
 class OpenStrapApp : Application(), androidx.work.Configuration.Provider {
@@ -167,6 +170,8 @@ class OpenStrapApp : Application(), androidx.work.Configuration.Provider {
         container.appScope.launch {
             // Reconciles the opt-in LAN server with settings and Wi-Fi/charging policy (off by default).
             container.lanServer.start()
+            // Watches step count for the opt-in move reminder (off by default).
+            container.moveReminder.start()
             // Looks for the first morning of the week, for the weekly recap (workouts spec 3.4).
             org.openstrap.app.device.WeeklyRecap.schedule(this@OpenStrapApp)
         }

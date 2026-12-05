@@ -187,6 +187,8 @@ fun DeviceScreen(
     onUpdates: (() -> Unit)? = null,
     /** Turns the strap's heart-rate broadcast (share heart rate) on or off. */
     onShareHeartRate: (Boolean) -> Unit = {},
+    /** Opens the phone-side move reminder settings page. */
+    onMoveReminder: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     val paired by vm.paired.collectAsStateWithLifecycle()
@@ -201,6 +203,7 @@ fun DeviceScreen(
     val calls by vm.buzzOnCalls.collectAsStateWithLifecycle()
     val notifications by vm.buzzOnNotifications.collectAsStateWithLifecycle()
     val wearReminder by vm.wearReminder.collectAsStateWithLifecycle()
+    val moveReminder by vm.moveReminder.collectAsStateWithLifecycle()
     var confirmForget by rememberSaveable { mutableStateOf(false) }
     var confirmDisconnect by rememberSaveable { mutableStateOf(false) }
     var confirmRestart by rememberSaveable { mutableStateOf(false) }
@@ -310,6 +313,14 @@ fun DeviceScreen(
                 NavRow(
                     stringResource(R.string.you_strap_row_health_alerts), healthAlertsSummary(alarms) ?: waiting, onClick = onHealthAlerts,
                     below = true, icon = AppIcons.Heartbeat, selected = selected == PageRowKeys.HEALTH_ALERTS,
+                )
+                NavRow(
+                    stringResource(R.string.you_strap_row_move_reminder),
+                    org.openstrap.app.device.MoveReminderCopy.summary(moveReminder),
+                    onClick = onMoveReminder,
+                    below = true,
+                    icon = AppIcons.Walking,
+                    selected = selected == PageRowKeys.MOVE_REMINDER,
                 )
                 if (alarms.shareHeartRateAvailable) {
                     SwitchRow(

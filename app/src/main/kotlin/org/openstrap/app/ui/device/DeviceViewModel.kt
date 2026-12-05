@@ -23,6 +23,7 @@ import org.openstrap.app.data.BackupRepository
 import org.openstrap.app.data.BackupResult
 import org.openstrap.app.data.catching
 import org.openstrap.app.data.settings.BackupFrequency
+import org.openstrap.app.data.settings.MoveReminderSettings
 import org.openstrap.app.data.settings.PairedDevice
 import org.openstrap.app.data.settings.SettingsStore
 import org.openstrap.app.device.CompanionLink
@@ -93,8 +94,11 @@ class DeviceViewModel(
     val buzzOnNotifications: StateFlow<Boolean> =
         settings.buzzOnNotifications.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val wearReminder: StateFlow<Boolean> = settings.wearReminder.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val moveReminder: StateFlow<MoveReminderSettings> =
+        settings.moveReminder.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MoveReminderSettings())
 
     fun setWearReminder(on: Boolean) = viewModelScope.launch { settings.setWearReminder(on) }
+    fun setMoveReminder(value: MoveReminderSettings) = viewModelScope.launch { settings.setMoveReminder(value) }
 
     private val _scan = MutableStateFlow(ScanUiState())
     val scan = _scan.asStateFlow()

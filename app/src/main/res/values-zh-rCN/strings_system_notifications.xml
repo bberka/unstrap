@@ -84,4 +84,7 @@
     <string name="system_tile_recording">正在记录</string>
     <string name="system_tile_paused">已暂停</string>
     <string name="system_workout_too_short">运动时长不足 1 分钟，未予保存</string>
+    <string name="system_channel_move">久坐提醒</string>
+    <string name="system_move_title">该活动一下了</string>
+    <string name="system_move_text">你已经静止 %1$s。起来走动一分钟吧。</string>
 </resources>

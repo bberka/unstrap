@@ -249,6 +249,32 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
         store.edit { it[wearReminderKey] = enabled }
     }
 
+    private val moveReminderOnKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.MOVE_REMINDER_ON)
+    private val moveReminderMinutesKey = androidx.datastore.preferences.core.intPreferencesKey(SettingsKeys.MOVE_REMINDER_MINUTES)
+    private val moveReminderBuzzKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.MOVE_REMINDER_BUZZ)
+
+    /**
+     * Phone-side move reminder: notifies (and optionally buzzes the strap) after [MoveReminderSettings.intervalMinutes]
+     * without movement while worn. Off by default.
+     */
+    val moveReminder: Flow<MoveReminderSettings> = read { prefs ->
+        MoveReminderSettings(
+            enabled = prefs[moveReminderOnKey] == true,
+            intervalMinutes = (prefs[moveReminderMinutesKey] ?: MoveReminderSettings.DEFAULT_INTERVAL_MINUTES)
+                .coerceIn(MoveReminderSettings.RANGE),
+            buzzStrap = prefs[moveReminderBuzzKey] ?: true,
+        )
+    }
+
+    suspend fun setMoveReminder(value: MoveReminderSettings) {
+        val clamped = value.intervalMinutes.coerceIn(MoveReminderSettings.RANGE)
+        store.edit {
+            it[moveReminderOnKey] = value.enabled
+            it[moveReminderMinutesKey] = clamped
+            it[moveReminderBuzzKey] = value.buzzStrap
+        }
+    }
+
     private val strapSessionsKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.STRAP_SESSIONS)
 
     /**
@@ -998,6 +1024,9 @@ object SettingsKeys {
     /** Workout auto-start's old switch: no longer read, the key stays for backups made before. */
     const val AUTO_START_WORKOUTS = "auto_start_workouts"
     const val WEAR_REMINDER = "wear_reminder"
+    const val MOVE_REMINDER_ON = "move_reminder_on"
+    const val MOVE_REMINDER_MINUTES = "move_reminder_minutes"
+    const val MOVE_REMINDER_BUZZ = "move_reminder_buzz"
     const val STRAP_SESSIONS = "strap_sessions"
     const val ROUTE_ROADS = "route_roads"
     const val WORKOUT_LIVE_UPDATES = "workout_live_updates"
@@ -1087,6 +1116,25 @@ object SettingsKeys {
 
     /** The key each sport's [SportSettings][org.openstrap.app.data.SportSettings] is stored under, before the sport's id. */
     const val SPORT_SETTINGS_PREFIX = "sport_settings_"
+}
+
+/**
+ * Phone-side move reminder settings: alerts when no movement is detected for [intervalMinutes] while the strap is
+ * connected and worn. Off by default.
+ */
+data class MoveReminderSettings(
+    val enabled: Boolean = false,
+    val intervalMinutes: Int = DEFAULT_INTERVAL_MINUTES,
+    val buzzStrap: Boolean = true,
+) {
+    companion object {
+        const val DEFAULT_INTERVAL_MINUTES = 60
+        const val MIN_INTERVAL_MINUTES = 15
+        const val MAX_INTERVAL_MINUTES = 240
+        const val CUSTOM_STEP_MINUTES = 5
+        val PRESETS = listOf(30, 45, 60, 120)
+        val RANGE = MIN_INTERVAL_MINUTES..MAX_INTERVAL_MINUTES
+    }
 }
 
 /**
