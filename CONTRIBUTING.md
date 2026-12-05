@@ -17,9 +17,9 @@ Bug fixes, small text fixes and tests can go straight to a pull request.
 
 ## Branches
 
-- Pull requests go into `develop`. `main` only takes release branches.
+- Pull requests go into `main`. It is the only long-lived branch, and releases are tags on it ([releasing.md](docs/releasing.md)).
 - One feature or fix per pull request. Two features in one PR get sent back.
-- Keep your branch up to date by merging `develop` into it.
+- Keep your branch up to date by merging `main` into it.
 - Fill in the pull request template. A PR without evidence isn't reviewed.
 
 ## Privacy

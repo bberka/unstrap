@@ -87,7 +87,7 @@ To try it without a strap, build a demo copy that installs beside the real app a
 adb shell am start -n org.openstrap.app.demo/org.openstrap.app.MainActivity --ez demo_data true
 ```
 
-Pushing a `vX.Y.Z` tag publishes a signed release through CI ([`android.yml`](.github/workflows/android.yml)).
+Pushing a `vX.Y.Z` tag publishes a signed release through CI ([`android.yml`](.github/workflows/android.yml)). [releasing.md](docs/releasing.md) has the steps.
 
 ## License
 
