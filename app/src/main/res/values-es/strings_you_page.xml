@@ -141,7 +141,6 @@
     <string name="you_section_about">Acerca de</string>
     <string name="you_row_version">Versión</string>
     <string name="you_version_value">unstrap %1$s</string>
-    <string name="you_data_footnote">Tus datos se quedan en este teléfono. unstrap no tiene cuenta ni rastreo. Solo se conecta a internet para buscar en GitHub una versión nueva, para cargar mapas y datos de carreteras de OpenFreeMap cuando abres una ruta, y para llegar a Zepp cuando inicias sesión o compruebas el firmware.</string>
     <string name="you_updates_ready">unstrap %1$s está listo</string>
     <string name="you_updates_install">Instalar</string>
     <string name="you_strap_group_on_strap">En la banda</string>

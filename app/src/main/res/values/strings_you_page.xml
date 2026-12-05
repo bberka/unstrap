@@ -217,7 +217,6 @@
     <string name="you_section_about">About</string>
     <string name="you_row_version">Version</string>
     <string name="you_version_value">unstrap <xliff:g id="version" example="3.0.7">%1$s</xliff:g></string>
-    <string name="you_data_footnote">Your data stays on this phone. unstrap has no account and no tracking. It goes online only to check GitHub for a new release, to load maps and road data from OpenFreeMap when you open a route, and to reach Zepp when you sign in or check firmware.</string>
     <!-- Updates page banner (Halo). -->
     <string name="you_updates_ready">unstrap <xliff:g id="version" example="3.0.8">%1$s</xliff:g> is ready</string>
     <string name="you_updates_install">Install</string>

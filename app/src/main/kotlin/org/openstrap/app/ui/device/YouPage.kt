@@ -177,7 +177,7 @@ fun YouPage(
             }
         }
         item {
-            PageGroup(heading = stringResource(R.string.you_section_your_data), footnote = stringResource(R.string.you_data_footnote)) {
+            PageGroup(heading = stringResource(R.string.you_section_your_data)) {
                 // Read again whenever either changes, so "today" and "yesterday" follow the last one.
                 val now = remember(healthConnectAuto, backup) { System.currentTimeMillis() / 1000 }
                 val zone = java.time.ZoneId.systemDefault()
