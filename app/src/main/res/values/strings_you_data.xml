@@ -7,10 +7,10 @@
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- The Automatic backup row while off. One line. -->
-    <string name="you_backup_status_off">Off, daily zips in a folder you choose</string>
+    <string name="you_backup_status_off">Off, zips in a folder you choose</string>
     <!-- The Automatic backup row when the last one failed. The reason is one of the you_backup_failure sentences. -->
     <!-- The Automatic backup row before the first backup. -->
-    <string name="you_backup_status_waiting">No backup yet, runs while charging</string>
+    <string name="you_backup_status_waiting">No backup yet</string>
     <!-- The Automatic backup row and the You page's Backup row. The time is "03:12", "Yesterday 03:12" or "Tue 20 Oct, 03:12". A phrase slot, 36 characters. -->
     <string name="you_backup_last">Last backup %1$s</string>
     <!-- The You page's Backup row when the last one failed (the Backup page says why). -->
@@ -24,7 +24,7 @@
     <!-- Why a backup or a saved copy failed: the phone is full. -->
     <string name="you_backup_failure_no_space">There isn\'t enough space for it.</string>
     <string name="you_backup_failure_cant_write">unstrap couldn\'t write to the folder.</string>
-    <string name="you_backup_failure_other">Try again, or wait for tomorrow\'s backup.</string>
+    <string name="you_backup_failure_other">Try again, or wait for the next backup.</string>
 
     <!-- A message after a restore: how many records came back, and the settings. The number is already formatted, "1,234". -->
     <plurals name="you_backup_restored_records_settings">
@@ -65,8 +65,8 @@
     <string name="you_backup_now">Back up now</string>
     <!-- Under Back up now while it runs. -->
     <string name="you_backup_now_running">Backing up</string>
-    <string name="you_backup_now_note">Saves a zip in %2$s each day and keeps the last %1$d.</string>
-    <string name="you_backup_off_note">Turning it on asks you to choose a folder. unstrap saves a zip there each day and keeps the last %1$d.</string>
+    <string name="you_backup_now_note">Saves a zip in %1$s. %2$s</string>
+    <string name="you_backup_off_note">Turning it on asks you to choose a folder. unstrap saves a zip there on the schedule you pick. %1$s</string>
     <string name="you_backup_restore_note">Any unstrap zip works. It fills in what this phone is missing.</string>
     <string name="you_backup_save_copy">Save a copy</string>
     <string name="you_backup_save_copy_note">A zip saved where you choose. unstrap never deletes it.</string>
@@ -152,4 +152,20 @@
     <string name="you_backup_failed_no_space">Not enough space on this phone</string>
     <string name="you_backup_failed_cant_write">Couldn\'t write to the folder</string>
     <string name="you_backup_failed_other">Try again, or wait for tomorrow</string>
+    <string name="you_backup_how_often">How often</string>
+    <string name="you_backup_freq_on_sync">After each sync</string>
+    <string name="you_backup_freq_15_minutes">Every 15 minutes</string>
+    <string name="you_backup_freq_30_minutes">Every 30 minutes</string>
+    <string name="you_backup_freq_hour">Every hour</string>
+    <string name="you_backup_freq_6_hours">Every 6 hours</string>
+    <string name="you_backup_freq_12_hours">Every 12 hours</string>
+    <string name="you_backup_freq_daily">Once a day</string>
+    <string name="you_backup_frequency_note">Once a day waits until the phone is charging. The other choices wait only until the battery isn\'t low.</string>
+    <string name="you_backup_cleanup">Clean up old backups</string>
+    <string name="you_backup_keep">Keep</string>
+    <string name="you_backup_keep_value">Last %1$d</string>
+    <string name="you_backup_keep_sheet">How many to keep</string>
+    <string name="you_backup_keep_note">Only unstrap backups are counted and deleted. Other files in the folder are never touched.</string>
+    <string name="you_backup_keep_last">Keeps the last %1$d.</string>
+    <string name="you_backup_keep_all">Keeps every backup.</string>
 </resources>

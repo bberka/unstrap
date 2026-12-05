@@ -9,6 +9,7 @@ import java.util.Locale
 import org.openstrap.app.presentation.Stamp
 import org.openstrap.app.presentation.Units
 import org.openstrap.app.data.settings.BackupFailure
+import org.openstrap.app.data.settings.BackupFrequency
 
 /** The words of backup on the You and Backup pages and in its messages. The text is in res/values/strings_you_data.xml. */
 object BackupCopy {
@@ -91,6 +92,26 @@ object BackupCopy {
         val rows = strings.plural(R.plurals.you_backup_restored_skipped, skipped, Units.count(skipped.toLong(), locale))
         return strings.format(R.string.you_backup_restored_with_skipped, what, rows)
     }
+
+    /** A backup frequency's name, as the Backup page's row and its choices say it. */
+    fun frequency(f: BackupFrequency, strings: Strings = Strings.app): String = strings.get(
+        when (f) {
+            BackupFrequency.ON_SYNC -> R.string.you_backup_freq_on_sync
+            BackupFrequency.EVERY_15_MINUTES -> R.string.you_backup_freq_15_minutes
+            BackupFrequency.EVERY_30_MINUTES -> R.string.you_backup_freq_30_minutes
+            BackupFrequency.EVERY_HOUR -> R.string.you_backup_freq_hour
+            BackupFrequency.EVERY_6_HOURS -> R.string.you_backup_freq_6_hours
+            BackupFrequency.EVERY_12_HOURS -> R.string.you_backup_freq_12_hours
+            BackupFrequency.DAILY -> R.string.you_backup_freq_daily
+        },
+    )
+
+    /** How many backups cleanup keeps, as the Keep row says it: "Last 7". */
+    fun keep(n: Int, strings: Strings = Strings.app): String = strings.format(R.string.you_backup_keep_value, n)
+
+    /** What the Backup page says about the backups kept: the last few, or that none is deleted. */
+    fun keeping(state: BackupState, strings: Strings = Strings.app): String =
+        if (state.cleanup) strings.format(R.string.you_backup_keep_last, state.keep) else strings.get(R.string.you_backup_keep_all)
 
     /** The Backup folder row's value. */
     fun folder(state: BackupState, strings: Strings = Strings.app): String =

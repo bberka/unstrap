@@ -7,9 +7,15 @@ import org.openstrap.app.ui.glow.PageVariant
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import org.openstrap.app.R
+import org.openstrap.app.data.settings.BackupFrequency
+import org.openstrap.app.data.settings.BackupKeep
 import org.openstrap.app.data.settings.BackupState
 import org.openstrap.app.ui.glow.GlowLayout
 import org.openstrap.app.ui.glow.ActionRow
@@ -17,13 +23,13 @@ import org.openstrap.app.ui.glow.BannerKind
 import org.openstrap.app.ui.glow.PageGroup
 import org.openstrap.app.ui.glow.SwitchRow
 import org.openstrap.app.ui.glow.NavRow
-import org.openstrap.app.export.BackupFiles
 import org.openstrap.app.ui.theme.AppIcons
 
 /**
  * The Backup page, from the You page, in one panel: automatic backup (the switch, with the last backup or why it failed
- * under it, then, while on, the folder and Back up now), one Restore for any zip, and a copy saved by hand where the
- * user chooses, which the keep-7 rule never clears. Turning backup on asks for the folder first ([onTurnOn]).
+ * under it, then, while on, how often, the folder, whether to clean up and how many to keep, and Back up now), one
+ * Restore for any zip, and a copy saved by hand where the user chooses, which cleanup never clears. Turning backup on
+ * asks for the folder first ([onTurnOn]).
  */
 @Composable
 fun BackupPage(
@@ -32,6 +38,9 @@ fun BackupPage(
     contentPadding: PaddingValues,
     onTurnOn: () -> Unit,
     onTurnOff: () -> Unit,
+    onFrequency: (BackupFrequency) -> Unit,
+    onCleanup: (Boolean) -> Unit,
+    onKeep: (Int) -> Unit,
     onFolder: () -> Unit,
     onBackUpNow: () -> Unit,
     onRestore: () -> Unit,
@@ -42,6 +51,8 @@ fun BackupPage(
     // Read again whenever the state changes, so "today" follows the last backup.
     val now = remember(state, backingUp) { System.currentTimeMillis() / 1000 }
     val toggle = { on: Boolean -> if (on) onTurnOn() else onTurnOff() }
+    var frequencyOpen by rememberSaveable { mutableStateOf(false) }
+    var keepOpen by rememberSaveable { mutableStateOf(false) }
     HaloPageList(contentPadding, variant = PageVariant.Settings) {
         item { HaloPageHeader(stringResource(R.string.you_backup_title), onBack) }
         // A failed backup is news, so it heads the page as a banner (HaloBackup board, B1).
@@ -54,13 +65,13 @@ fun BackupPage(
                 )
             }
         }
-        // Groups as on the HaloBackup board: the switch, the folder and Back up now; Restore; Save a copy.
+        // Groups as on the HaloBackup board: the switch, the schedule, the folder and Back up now; Restore; Save a copy.
         item {
             PageGroup(
                 footnote = if (state.on) {
-                    stringResource(R.string.you_backup_now_note, BackupFiles.KEEP, BackupCopy.folder(state))
+                    stringResource(R.string.you_backup_now_note, BackupCopy.folder(state), BackupCopy.keeping(state))
                 } else {
-                    stringResource(R.string.you_backup_off_note, BackupFiles.KEEP)
+                    stringResource(R.string.you_backup_off_note, BackupCopy.keeping(state))
                 },
             ) {
                 SwitchRow(
@@ -68,7 +79,15 @@ fun BackupPage(
                         now), state.on, toggle, divider = false,
                 )
                 if (state.on) {
+                    NavRow(
+                        stringResource(R.string.you_backup_how_often), BackupCopy.frequency(state.frequency),
+                        onClick = { frequencyOpen = true },
+                    )
                     NavRow(stringResource(R.string.you_backup_folder), BackupCopy.folder(state), onClick = onFolder)
+                    SwitchRow(stringResource(R.string.you_backup_cleanup), null, state.cleanup, onCleanup)
+                    if (state.cleanup) {
+                        NavRow(stringResource(R.string.you_backup_keep), BackupCopy.keep(state.keep), onClick = { keepOpen = true })
+                    }
                     ActionRow(
                         stringResource(if (backingUp) R.string.you_backup_now_running else R.string.you_backup_now), onBackUpNow,
                         icon = AppIcons.CloudArrowDown, busy = backingUp,
@@ -88,6 +107,22 @@ fun BackupPage(
                 ActionRow(stringResource(R.string.you_backup_save_copy), onSaveCopy, icon = AppIcons.DownloadSimple, divider = false)
             }
         }
+    }
+    if (frequencyOpen) {
+        val options = BackupFrequency.entries
+        RadioSheet(
+            stringResource(R.string.you_backup_how_often), options.map { BackupCopy.frequency(it) }, options.indexOf(state.frequency),
+            onSave = { onFrequency(options[it]); frequencyOpen = false }, onDismiss = { frequencyOpen = false },
+            note = stringResource(R.string.you_backup_frequency_note),
+        )
+    }
+    if (keepOpen) {
+        val choices = BackupKeep.CHOICES
+        RadioSheet(
+            stringResource(R.string.you_backup_keep_sheet), choices.map { BackupCopy.keep(it) }, choices.indexOf(state.keep),
+            onSave = { onKeep(choices[it]); keepOpen = false }, onDismiss = { keepOpen = false },
+            note = stringResource(R.string.you_backup_keep_note),
+        )
     }
 }
 

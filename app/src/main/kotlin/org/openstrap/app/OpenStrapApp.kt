@@ -54,6 +54,8 @@ class AppContainer(val app: Application) {
     val companion = CompanionLink(app, settings)
     val phoneAlerts = PhoneAlerts(app, settings, strap)
     val autoHealthConnect = org.openstrap.app.health.HealthConnectAutoSync(app, settings, healthConnect, strap, scope = appScope)
+    /** Automatic backup after each strap sync, while the backup's frequency is On sync. */
+    val autoBackupOnSync = org.openstrap.app.export.BackupOnSync(app, settings, strap, scope = appScope)
     /** The user's logged body weight, and the profile's weight kept in step with it; each change goes to Health Connect. */
     val bodyWeight = org.openstrap.app.data.BodyWeightRepository(
         database.healthDao(), settings, onSaved = autoHealthConnect::weightSaved, onDeleted = autoHealthConnect::weightDeleted,
