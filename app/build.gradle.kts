@@ -202,6 +202,8 @@ ksp {
 val appSrcMain = layout.projectDirectory.dir("src/main").asFile.absolutePath
 val testLocale = providers.gradleProperty("testLocale").orNull
 tasks.withType<Test>().configureEach {
+    // Test classes run in two JVMs at once where there are cores for it; CI's runners have four.
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 2)
     systemProperty("openstrap.srcRoot", appSrcMain)
     // A failure prints its message and the assertion's values, so a CI only failure can be read from the log.
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
