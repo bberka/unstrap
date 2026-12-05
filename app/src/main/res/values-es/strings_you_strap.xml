@@ -88,4 +88,21 @@
     <string name="you_strap_row_off_body_note">Vibra cuando te la quitas</string>
     <string name="you_strap_row_share_hr">Compartir frecuencia cardíaca</string>
     <string name="you_strap_row_share_hr_note">Vincula desde una máquina de gimnasio, ciclocomputador o reloj. Consume más batería.</string>
+    <string name="you_strap_row_move_reminder">Recordatorio para moverte</string>
+    <string name="move_reminder_title">Recordatorio para moverte</string>
+    <string name="move_reminder_switch">Recordatorio para moverte</string>
+    <string name="move_reminder_off">Desactivado</string>
+    <string name="move_reminder_every">Cada %1$s</string>
+    <string name="move_reminder_after">Recordar tras</string>
+    <string name="move_reminder_buzz">Vibrar en la pulsera</string>
+    <string name="move_reminder_buzz_note">También vibra en la pulsera, fuera de No molestar.</string>
+    <string name="move_reminder_footnote">Revisa el contador de pasos de la pulsera mientras está conectada y puesta. Se pausa durante los entrenamientos y las horas de silencio.</string>
+    <string name="move_reminder_interval_sheet">Recordar tras</string>
+    <string name="move_reminder_custom">Personalizado</string>
+    <string name="move_reminder_custom_value">Personalizado (%1$s)</string>
+    <string name="move_reminder_custom_sheet">Intervalo personalizado</string>
+    <string name="move_reminder_custom_note">Elige cualquier intervalo entre 15 min y 4 h.</string>
+    <string name="move_reminder_minutes">%1$d min</string>
+    <string name="move_reminder_hours">%1$d h</string>
+    <string name="move_reminder_hours_minutes">%1$d h %2$d min</string>
 </resources>

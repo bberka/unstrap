@@ -60,6 +60,8 @@
     <string name="you_strap_row_health_alerts">Health alerts</string>
     <!-- The strap buzzes when it's taken off. -->
     <string name="you_strap_row_off_body">Off-body reminder</string>
+    <!-- Phone-side reminder after a stretch without movement. -->
+    <string name="you_strap_row_move_reminder">Move reminder</string>
     <string name="you_strap_row_firmware">Firmware</string>
     <!-- The Firmware row's value before the strap said its version. -->
     <string name="you_strap_row_zepp">Zepp account</string>
@@ -138,4 +140,21 @@
     <!-- Shares heart rate over Bluetooth with gym machines, bike computers and watches. -->
     <string name="you_strap_row_share_hr">Share heart rate</string>
     <string name="you_strap_row_share_hr_note">Pair from a gym machine, bike computer or watch. Uses more battery.</string>
+    <!-- Move reminder settings page (ui/device/MoveReminderScreen.kt). -->
+    <string name="move_reminder_title">Move reminder</string>
+    <string name="move_reminder_switch">Move reminder</string>
+    <string name="move_reminder_off">Off</string>
+    <string name="move_reminder_every">Every <xliff:g id="duration" example="1 hr">%1$s</xliff:g></string>
+    <string name="move_reminder_after">Remind after</string>
+    <string name="move_reminder_buzz">Buzz the strap</string>
+    <string name="move_reminder_buzz_note">Also vibrate the strap, outside Do Not Disturb.</string>
+    <string name="move_reminder_footnote">Watches the strap\'s step counter while it\'s connected and worn. Pauses during workouts and quiet hours.</string>
+    <string name="move_reminder_interval_sheet">Remind after</string>
+    <string name="move_reminder_custom">Custom</string>
+    <string name="move_reminder_custom_value">Custom (<xliff:g id="duration" example="1 hr 15 min">%1$s</xliff:g>)</string>
+    <string name="move_reminder_custom_sheet">Custom interval</string>
+    <string name="move_reminder_custom_note">Choose any interval from 15 min to 4 hr.</string>
+    <string name="move_reminder_minutes"><xliff:g id="minutes" example="30">%1$d</xliff:g> min</string>
+    <string name="move_reminder_hours"><xliff:g id="hours" example="1">%1$d</xliff:g> hr</string>
+    <string name="move_reminder_hours_minutes"><xliff:g id="hours" example="1">%1$d</xliff:g> hr <xliff:g id="minutes" example="15">%2$d</xliff:g> min</string>
 </resources>

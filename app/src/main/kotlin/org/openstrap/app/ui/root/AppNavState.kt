@@ -60,6 +60,7 @@ enum class Page(
     Alarms(PageRowKeys.ALARMS),
     PhoneAlerts(PageRowKeys.PHONE_ALERTS),
     HealthAlerts(PageRowKeys.HEALTH_ALERTS),
+    MoveReminder(PageRowKeys.MOVE_REMINDER),
     Firmware(PageRowKeys.FIRMWARE),
     ZeppAccount(PageRowKeys.ZEPP_ACCOUNT),
 }

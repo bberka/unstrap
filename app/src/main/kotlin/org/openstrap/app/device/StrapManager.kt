@@ -598,6 +598,11 @@ class StrapManager(
         }.onFailure { log("steps notify ${if (on) "on" else "off"} failed: $it") }
     }
 
+    override suspend fun querySteps() {
+        val s = connections.activeSession ?: return
+        querySteps(s)
+    }
+
     private suspend fun querySteps(s: ChannelSession) {
         if (!s.services.has(Endpoints.REALTIME_ACTIVITY) || firmwareUpdating.value) return
         catching { s.send(Endpoints.REALTIME_ACTIVITY, RealtimeSteps.QUERY) }.onFailure { log("steps query failed: $it") }

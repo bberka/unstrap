@@ -172,7 +172,7 @@ private fun OverPages(
         when (shown) {
             null -> Unit
             Page.You -> YouPageHost(hooks, profile, padding, rowOpens, selected, onGoals, back)
-            Page.Strap, Page.Alarms, Page.HealthAlerts, Page.PhoneAlerts, Page.Firmware, Page.ZeppAccount -> {
+            Page.Strap, Page.Alarms, Page.HealthAlerts, Page.PhoneAlerts, Page.MoveReminder, Page.Firmware, Page.ZeppAccount -> {
                 StrapPage(shown, hooks, alarmsVm, requestBluetooth, padding, lastSeen, preview, rowOpens, selected, back, open, close)
             }
             else -> DataPage(shown, hooks, profile, padding, open, close)
@@ -224,6 +224,12 @@ private fun StrapPage(
         Page.PhoneAlerts -> PhoneAlertsScreen(
             viewModel(key = "phoneAlerts", factory = ViewModelFactories.phoneAlerts(container)), padding, onBack = close,
         )
+        Page.MoveReminder -> {
+            val moveReminder by hooks.deviceVm.moveReminder.collectAsStateWithLifecycle()
+            org.openstrap.app.ui.device.MoveReminderScreen(
+                moveReminder, padding, onChange = hooks.deviceVm::setMoveReminder, onBack = close,
+            )
+        }
         Page.Firmware -> FirmwareScreen(hooks.firmwareVm, padding, onBack = close, onZeppAccount = { open(Page.ZeppAccount) })
         Page.ZeppAccount -> ZeppAccountScreen(hooks.firmwareVm, padding, onBack = close)
         else -> Unit
@@ -428,6 +434,7 @@ private fun StrapPageHost(
         onFirmware = { open(Page.Firmware) },
         onZeppAccount = { open(Page.ZeppAccount) },
         onBack = onBack,
+        onMoveReminder = { open(Page.MoveReminder) },
         preview = preview,
         selected = selected?.row,
         onShareHeartRate = { on ->

@@ -219,6 +219,9 @@ interface StrapController {
      */
     suspend fun buzz(pattern: List<Int>)
 
+    /** Queries today's step counter on 0x0016 once, updating [todaySteps]; no-op when disconnected. */
+    suspend fun querySteps() = Unit
+
     /**
      * Sends a workout state to the strap's sport module (0x0019): START, and any state with [reconnect], also learns
      * the module and sends the config first. Throws [StrapCommandException] when not connected, refused, or the strap
