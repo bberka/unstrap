@@ -1,6 +1,6 @@
 <!--
 Thanks for helping. Before you send this:
-- The base branch is develop. main only takes release branches.
+- The base branch is main.
 - Big changes start with an issue. CONTRIBUTING.md says which ones.
 - Fill in every section. Write "None" where something doesn't apply.
 -->

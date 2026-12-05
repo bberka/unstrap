@@ -138,4 +138,4 @@ These are the features from section 4 that need more than UI. Each gets its own 
 3. **Hold to stop:** add a white ring that fills while held. It isn't drawn yet.
 4. **Load on summaries:** show the usual band's edges ("usual 80 to 120"), or the single usual value develop has now. The recommendation is the band's edges, since the boards and the Load detail both read better with a range.
 5. **Badge groups:** add develop's Weekly goal group to the All badges board. That is the recommendation, rather than folding it into Milestones in code.
-6. **The Glow × Glass branches** (`design/glow-glass`, `design/glow-glass-v2` and their wave branches): keep them for reference or delete them after the port.
+6. **The Glow × Glass branches** (`design/glow-glass`, `design/glow-glass-v2` and their wave branches): deleted on 5 Dec 2026 with the old `docs/design/v2/` docs.

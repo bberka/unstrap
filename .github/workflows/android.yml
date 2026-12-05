@@ -1,5 +1,5 @@
 # Pull requests and pushes to main: the tests, lint and the German-locale tests as three jobs at once, and a debug APK.
-# Branches are checked by their pull requests, so a push to develop with a PR open doesn't run everything twice.
+# Other branches are checked by their pull requests, so a branch with a PR open doesn't run everything twice.
 # A tag like v1.2.3: the same checks, then the signed release APK, published as a GitHub release.
 name: Android
 

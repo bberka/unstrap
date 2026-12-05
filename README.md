@@ -75,7 +75,7 @@ The strap's protocol was worked out from the Zepp app by static analysis only, w
 ./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
-You need JDK 21 and the Android SDK. `protocol/` is pure Kotlin (auth, encryption, sync and parsers) with a simulated strap for tests. `app/` is the Android app in Jetpack Compose. The design system is in [`docs/design/v2/`](docs/design/v2).
+You need JDK 21 and the Android SDK. `protocol/` is pure Kotlin (auth, encryption, sync and parsers) with a simulated strap for tests. `app/` is the Android app in Jetpack Compose. The design rules are in [`docs/design/halo/`](docs/design/halo).
 
 To try it without a strap, build a demo copy that installs beside the real app and fill it with three weeks of sample data:
 
@@ -87,7 +87,7 @@ To try it without a strap, build a demo copy that installs beside the real app a
 adb shell am start -n org.openstrap.app.demo/org.openstrap.app.MainActivity --ez demo_data true
 ```
 
-Pushing a `vX.Y.Z` tag publishes a signed release through CI ([`android.yml`](.github/workflows/android.yml)).
+Pushing a `vX.Y.Z` tag publishes a signed release through CI ([`android.yml`](.github/workflows/android.yml)). [releasing.md](docs/releasing.md) has the steps.
 
 ## License
 
