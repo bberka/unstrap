@@ -94,7 +94,8 @@ data class UserProfile(
 /**
  * Automatic backup ([org.openstrap.app.export.AutoBackup]): the [folder] chosen (a tree URI) and its [folderName], or
  * null while off. [lastDone] is when a backup last finished (epoch seconds); [failed] the last run's failure and
- * [failedAt] when, null once a backup succeeds.
+ * [failedAt] when, null once a backup succeeds. [frequency] is how often it runs, [cleanup] whether older backups are
+ * deleted after each new one, and [keep] how many of the newest stay then. Existing users get daily, cleanup on, 7.
  */
 data class BackupState(
     val folder: String?,
@@ -102,6 +103,9 @@ data class BackupState(
     val lastDone: Long?,
     val failed: BackupFailure?,
     val failedAt: Long?,
+    val frequency: BackupFrequency = BackupFrequency.DAILY,
+    val cleanup: Boolean = true,
+    val keep: Int = BackupKeep.DEFAULT,
 ) {
     val on get() = folder != null
 }
@@ -749,13 +753,33 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
     private val backupDone = longPreferencesKey(SettingsKeys.BACKUP_LAST_DONE)
     private val backupFailed = stringPreferencesKey(SettingsKeys.BACKUP_FAILED)
     private val backupFailedAt = longPreferencesKey(SettingsKeys.BACKUP_FAILED_AT)
+    private val backupFrequency = stringPreferencesKey(SettingsKeys.BACKUP_FREQUENCY)
+    private val backupCleanup = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.BACKUP_CLEANUP)
+    private val backupKeep = androidx.datastore.preferences.core.intPreferencesKey(SettingsKeys.BACKUP_KEEP)
 
     val backup: Flow<BackupState> = read { prefs ->
         BackupState(
             prefs[backupFolder], prefs[backupFolderName], prefs[backupDone],
             prefs[backupFailed]?.let { v -> BackupFailure.entries.firstOrNull { it.name == v } },
             prefs[backupFailedAt],
+            frequency = BackupFrequency.of(prefs[backupFrequency]),
+            cleanup = prefs[backupCleanup] ?: true,
+            keep = BackupKeep.of(prefs[backupKeep]),
         )
+    }
+
+    /** How often automatic backup runs. Kept when automatic backup is turned off, so turning it on again keeps it. */
+    suspend fun setBackupFrequency(frequency: BackupFrequency) {
+        store.edit { it[backupFrequency] = frequency.name }
+    }
+
+    suspend fun setBackupCleanup(on: Boolean) {
+        store.edit { it[backupCleanup] = on }
+    }
+
+    /** How many of the newest backups cleanup keeps; [BackupKeep.CHOICES] only. */
+    suspend fun setBackupKeep(keep: Int) {
+        store.edit { it[backupKeep] = keep }
     }
 
     /** Turns automatic backup on, or moves it to another folder; the last run's result goes with the old folder. */
@@ -1023,6 +1047,9 @@ object SettingsKeys {
     const val BACKUP_LAST_DONE = "backup_last_done"
     const val BACKUP_FAILED = "backup_failed"
     const val BACKUP_FAILED_AT = "backup_failed_at"
+    const val BACKUP_FREQUENCY = "backup_frequency"
+    const val BACKUP_CLEANUP = "backup_cleanup"
+    const val BACKUP_KEEP = "backup_keep"
     const val UPDATE_AUTO = "update_auto"
     const val UPDATE_CHECKED_AT = "update_checked_at"
     const val UPDATE_NOTIFIED_TAG = "update_notified_tag"

@@ -8,8 +8,8 @@ import org.openstrap.app.data.settings.SettingsKeys
  * app. Left out on purpose: the strap's address and auth key, the Zepp sign-in, the companion association, the strap's
  * battery and sync cursors (a restored cursor would skip history), call and notification buzzing and Health Connect
  * auto sync (each needs a permission granted on this phone), the experimental strap sessions, the backup folder itself
- * (its permission belongs to one phone), and what the app keeps for itself, such as the weeks a recap or goal moment
- * last showed and the update checks. Keys are [SettingsKeys], as [org.openstrap.app.data.settings.SettingsStore]
+ * (its permission belongs to one phone), how often automatic backup runs and what it keeps (set per phone, as the folder
+ * is), and what the app keeps for itself, such as the weeks a recap or goal moment last showed and the update checks. Keys are [SettingsKeys], as [org.openstrap.app.data.settings.SettingsStore]
  * stores them.
  */
 object SettingsBackup {

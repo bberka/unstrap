@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="you_backup_status_off">Desactivado, un ZIP al día en la carpeta que elijas</string>
-    <string name="you_backup_status_waiting">Aún sin copias, se hace mientras se carga</string>
+    <string name="you_backup_status_off">Desactivado, ZIP en la carpeta que elijas</string>
+    <string name="you_backup_status_waiting">Aún sin copias</string>
     <string name="you_backup_last">Última copia %1$s</string>
     <string name="you_backup_summary_failed">La última copia de seguridad falló</string>
     <string name="you_backup_summary_waiting">Activado, aún sin copias</string>
@@ -9,7 +9,7 @@
     <string name="you_backup_failure_permission">unstrap ya no puede acceder a la carpeta. Vuelve a seleccionarla.</string>
     <string name="you_backup_failure_no_space">No hay suficiente espacio para esto.</string>
     <string name="you_backup_failure_cant_write">unstrap no pudo escribir en la carpeta.</string>
-    <string name="you_backup_failure_other">Inténtalo de nuevo o espera a la copia de seguridad de mañana.</string>
+    <string name="you_backup_failure_other">Inténtalo de nuevo o espera a la siguiente copia.</string>
     <plurals name="you_backup_restored_records_settings">
         <item quantity="one">Se restauró %1$s registro y tus ajustes.</item>
         <item quantity="many">Se restauraron %1$s registros y tus ajustes.</item>
@@ -40,8 +40,8 @@
     <string name="you_backup_folder">Carpeta de copia de seguridad</string>
     <string name="you_backup_now">Hacer copia ahora</string>
     <string name="you_backup_now_running">Haciendo la copia</string>
-    <string name="you_backup_now_note">Guarda un ZIP en %2$s cada día y conserva los últimos %1$d.</string>
-    <string name="you_backup_off_note">Al activarla, te pide elegir una carpeta. unstrap guarda allí un ZIP cada día y conserva los últimos %1$d.</string>
+    <string name="you_backup_now_note">Guarda un ZIP en %1$s. %2$s</string>
+    <string name="you_backup_off_note">Al activarla, te pide elegir una carpeta. unstrap guarda allí un ZIP según la frecuencia que elijas. %1$s</string>
     <string name="you_backup_restore_note">Sirve cualquier ZIP de unstrap. Rellena lo que le falta a este teléfono.</string>
     <string name="you_backup_save_copy">Guardar una copia</string>
     <string name="you_backup_save_copy_note">Un ZIP guardado donde elijas. unstrap nunca lo elimina.</string>
@@ -104,4 +104,20 @@
     <string name="you_backup_failed_no_space">No hay espacio suficiente en este teléfono</string>
     <string name="you_backup_failed_cant_write">No se pudo escribir en la carpeta</string>
     <string name="you_backup_failed_other">Inténtalo de nuevo o espera a mañana</string>
+    <string name="you_backup_how_often">Con qué frecuencia</string>
+    <string name="you_backup_freq_on_sync">Tras cada sincronización</string>
+    <string name="you_backup_freq_15_minutes">Cada 15 minutos</string>
+    <string name="you_backup_freq_30_minutes">Cada 30 minutos</string>
+    <string name="you_backup_freq_hour">Cada hora</string>
+    <string name="you_backup_freq_6_hours">Cada 6 horas</string>
+    <string name="you_backup_freq_12_hours">Cada 12 horas</string>
+    <string name="you_backup_freq_daily">Una vez al día</string>
+    <string name="you_backup_frequency_note">Una vez al día espera a que el teléfono esté cargando. Las demás opciones solo esperan a que la batería no esté baja.</string>
+    <string name="you_backup_cleanup">Limpiar copias antiguas</string>
+    <string name="you_backup_keep">Conservar</string>
+    <string name="you_backup_keep_value">Últimas %1$d</string>
+    <string name="you_backup_keep_sheet">Cuántas conservar</string>
+    <string name="you_backup_keep_note">Solo se cuentan y se borran las copias de unstrap. Los demás archivos de la carpeta no se tocan.</string>
+    <string name="you_backup_keep_last">Conserva las últimas %1$d.</string>
+    <string name="you_backup_keep_all">Conserva todas las copias.</string>
 </resources>

@@ -22,6 +22,7 @@ import org.openstrap.app.ble.FoundDevice
 import org.openstrap.app.data.BackupRepository
 import org.openstrap.app.data.BackupResult
 import org.openstrap.app.data.catching
+import org.openstrap.app.data.settings.BackupFrequency
 import org.openstrap.app.data.settings.PairedDevice
 import org.openstrap.app.data.settings.SettingsStore
 import org.openstrap.app.device.CompanionLink
@@ -250,6 +251,15 @@ class DeviceViewModel(
 
     /** Stops automatic backup and lets go of its folder. The backups already there stay. */
     fun turnOffBackup() = viewModelScope.launch { autoBackup.turnOff() }
+
+    /** How often automatic backup runs. */
+    fun setBackupFrequency(frequency: BackupFrequency) = viewModelScope.launch { autoBackup.setFrequency(frequency) }
+
+    /** Whether older backups are deleted after each new one. */
+    fun setBackupCleanup(on: Boolean) = viewModelScope.launch { autoBackup.setCleanup(on) }
+
+    /** How many of the newest backups cleanup keeps. */
+    fun setBackupKeep(keep: Int) = viewModelScope.launch { autoBackup.setKeep(keep) }
 
     /** One backup now, the daily one's way. During a workout it waits for the end instead. [quiet] says only a failure. */
     fun backUpNow(quiet: Boolean = false) = viewModelScope.launch {
