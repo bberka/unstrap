@@ -107,6 +107,9 @@ class LanServer(
                 scope.launch {
                     try {
                         handleClient(client)
+                    } catch (e: IOException) {
+                        // The client left, or stop() closed its socket, mid-request. Uncaught, this would end the app.
+                        options.log("lan client dropped: ${e.message}")
                     } finally {
                         openSockets.remove(client)
                         _activeClients.value = openSockets.size
