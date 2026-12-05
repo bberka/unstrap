@@ -347,7 +347,7 @@ internal class GlowPalette(style: GlowStyle) {
         // are darkened until their actual brightness keeps white text readable, whatever the hue.
         // Only a small hue step from the rim, so the card reads as one colour in different light.
         // A level card's body is a deep shade of its colour, so the light reads as rising from the bottom edge rather
-        // than as a flat slab of colour (design-system.html, Levels).
+        // than as a flat slab of colour.
         val body = if (level) hsl(h, s0, LEVEL_BODY_LIGHTNESS) else capped(h + style.bodyHueShift, s * 0.85f, style.bodyLightness, MID_MAX_LUMINANCE)
         val band = capped(h + style.toneShift, s * 0.8f, style.bodyLightness - 0.04f, TONE_MAX_LUMINANCE)
         // A grey card keeps a grey core: its hue is 0 (red), so any saturation would tint it.

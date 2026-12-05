@@ -330,7 +330,7 @@ internal fun contributorOffStatus(score: Int): OffStatus = when {
 
 /**
  * Charge as a Tall battery (spec 2.3): the light rises to its level from below, with the number now and Charge at
- * waking at the foot, nothing else in the light (design-system.html, Levels).
+ * waking at the foot, nothing else in the light.
  */
 @Composable
 private fun ChargeTall(
