@@ -444,6 +444,7 @@ private fun HealthConnectPageHost(hooks: PageHooks, padding: PaddingValues, onBa
     val deviceVm = hooks.deviceVm
     val hcAuto by deviceVm.healthConnectAuto.collectAsStateWithLifecycle()
     val hcAvailability = rememberHealthConnectAvailability()
+    val hcCopying by deviceVm.healthConnectCopying.collectAsStateWithLifecycle()
     // As on the You page: the switch says so when permissions were taken back meanwhile.
     LifecycleResumeEffect(Unit) {
         deviceVm.checkAutoHealthConnect()
@@ -464,6 +465,7 @@ private fun HealthConnectPageHost(hooks: PageHooks, padding: PaddingValues, onBa
         caloriesMissing = hooks.healthConnect.caloriesMissing,
         onOfferCalories = hooks.healthConnect.offerCalories,
         offersSkinTemperature = hooks.healthConnect.offersSkinTemperature,
+        copying = hcCopying,
     )
 }
 
