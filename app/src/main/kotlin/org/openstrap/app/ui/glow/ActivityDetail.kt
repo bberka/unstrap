@@ -1058,8 +1058,5 @@ internal fun WeekDetail(ctx: ActivityDetailContext) {
     if (info) InfoSheet(InfoCopy.WEEK, MetricColors.steps, null, null, onDismiss = { info = false })
 }
 
-/** Minutes a block of Active minutes' picture stands for, on its card and its page. */
-internal const val ACTIVE_BLOCK_MINUTES = 5
-
 /** Time to recover's ring on its page. */
 private val RECOVER_RING = 132.dp

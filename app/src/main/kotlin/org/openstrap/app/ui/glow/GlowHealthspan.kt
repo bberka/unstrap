@@ -115,9 +115,6 @@ internal fun termDetail(t: Healthspan.Term, age: Int, strings: Strings = Strings
 /** Seconds in a minute, for the sleep habit's minutes. */
 private const val MINUTE_S = 60L
 
-/** "Sunday 22 Nov" for local midnight [day] (epoch seconds), with no-break spaces so it never wraps inside the date. */
-internal fun sundayText(day: Long): String = DayWords.weekdayDayMonth(dateOf(day)).replace(' ', '\u00A0')
-
 /** What to add to the profile: "Add your birth year and sex to your profile to see your Habit Age." */
 internal fun profileReminder(missing: List<Healthspan.ProfileGap>, strings: Strings = Strings.app): String = strings.get(
     when {

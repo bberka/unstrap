@@ -67,7 +67,6 @@ object GlowLayout {
     const val CORNER_PERCENT = 36
     const val SMOOTHING = 65
     private const val PERCENT = 100f
-    val MAX_CORNER = 64.dp
 
     /** A card's corner in px for a card of [size], for code that draws the outline itself. */
     fun cornerPx(size: Size, density: Density): Float =
@@ -89,8 +88,6 @@ object GlowLayout {
     val CardPadding = PaddingValues(CardInset)
     /** Above and below each list row; the panel adds the rest of [CardInset] at its top and bottom. */
     val RowPadding = Space.S12
-    /** Inside a list: [CardInset] at the sides, and with the first and last row's [RowPadding] at the top and bottom. */
-    val ListPadding = PaddingValues(horizontal = CardInset, vertical = CardInset - RowPadding)
 
     /** A chart's grid and other hairlines inside a card: white at 8% (spec 2.2, 2.7). */
     const val HairlineAlpha = 0.08f
@@ -365,8 +362,6 @@ internal fun InfoButton(label: String, onClick: () -> Unit, modifier: Modifier =
     )
 }
 
-internal val InfoButtonSize = IconSize.TileS
-
 /** False inside a title row that places the chevron itself, after its note. */
 // Like LocalCardOpens: every card title in the card reads it, and no title's caller could thread it through.
 @Suppress("CompositionLocalAllowlist", "ComposeCompositionLocalUsage")
@@ -397,11 +392,6 @@ internal fun CardCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, m
 internal val LocalCardTint = compositionLocalOf<Color?> { null }
 private const val CARD_TINT_ALPHA = 0.25f
 internal val ChevronCircleSize = IconSize.TileS
-
-/** A title row's note, in Secondary on one line. */
-@Composable
-internal fun NoteText(text: String) =
-    Text(text, color = Ink.Secondary, style = GlowType.secondary, maxLines = 1)
 
 /**
  * A neutral tag next to a card's title (spec 4.3, E4): "Partial day", "First score". About the data, not the sync,

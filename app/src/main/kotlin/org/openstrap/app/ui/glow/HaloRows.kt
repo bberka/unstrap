@@ -153,61 +153,6 @@ fun ItemRow(
 )
 
 /**
- * A setting picked from a short list: the [title] and the chosen value on the right, then a down caret. A tap opens a
- * menu at the row's end with every option and a tick on the chosen one; picking one calls [onPick] and closes it.
- * [note] is a line under the row (shown only when something needs saying).
- */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
-@Composable
-fun <T> PageMenuRow(
-    title: String,
-    options: List<T>,
-    selected: T?,
-    label: (T) -> String,
-    onPick: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    divider: Boolean = true,
-    enabled: Boolean = true,
-    note: String? = null,
-    quiet: (T) -> Boolean = { false },
-) {
-    var open by remember { mutableStateOf(false) }
-    val changeLabel = stringResource(R.string.glow_page_change)
-    Column(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth()) {
-            HaloRow(
-                title, value = selected?.let(label),
-                valueInk = if (selected?.let(quiet) == true) Ink.Tertiary else Ink.Strong,
-                trail = { RowTrail.Down() },
-                onClick = { open = true }, role = Role.DropdownList, clickLabel = changeLabel,
-                divider = divider, enabled = enabled,
-            )
-            Box(Modifier.align(Alignment.BottomEnd).rowSides()) {
-                DropdownMenu(
-                    expanded = open, onDismissRequest = { open = false },
-                    offset = DpOffset(0.dp, 4.dp), shape = Corner.Inner, containerColor = Greys.Control,
-                    tonalElevation = 0.dp, shadowElevation = 12.dp, border = BorderStroke(1.dp, Ink.Edge),
-                ) {
-                    options.forEach { o ->
-                        val on = o == selected
-                        DropdownMenuItem(
-                            text = { Text(label(o), style = GlowType.body, color = if (on) Color.White else Ink.Strong) },
-                            onClick = { open = false; if (!on) onPick(o) },
-                            trailingIcon = if (on) ({ RowTrail.Check() }) else null,
-                            modifier = Modifier.widthIn(min = 180.dp).semantics { this.selected = on },
-                        )
-                    }
-                }
-            }
-        }
-        if (note != null) Text(
-            note, color = GlowType.noteInk, style = GlowType.secondary,
-            modifier = Modifier.rowSides().padding(bottom = RowSpec.Pad),
-        )
-    }
-}
-
-/**
  * A metric as a row of a list or a detail's related list: the metric's [icon] on a tile in its ink [color] (or in
  * [iconTint]), or a ring showing a goal's share ([ring]); the [name] with its [status] under it, or the off [tag] in the
  * status's place; the [value] on the right and the chevron when [onClick] opens something. A null [value] is a waiting

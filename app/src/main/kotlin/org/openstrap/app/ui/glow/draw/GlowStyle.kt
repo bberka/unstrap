@@ -29,7 +29,6 @@ object LightAngle {
     const val Right = 0f
     const val UpperRight = 45f
     const val Above = 90f
-    const val UpperLeft = 135f
     const val Left = 180f
     const val LowerLeft = 225f
     const val Below = 270f
@@ -147,8 +146,6 @@ data class GlowStyle(
     /** Set by [GlowCard] from [LocalGlowMood]; leave it to the screen. */
     val mood: GlowMood = GlowMood.Day,
 ) {
-    /** The same look in another colour. */
-    fun tinted(color: Color) = copy(color = color)
 
     companion object {
         /** Pink rim, violet band, plum core that follows the card ("Last test"). */

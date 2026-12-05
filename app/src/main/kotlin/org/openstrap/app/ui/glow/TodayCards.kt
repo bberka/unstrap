@@ -520,48 +520,6 @@ internal fun LastNightCard(
 }
 
 /**
- * Heart rate (line with scrub, chart kit): the latest reading and the day's line, with your resting range as a dim
- * band behind it when there's one ([restingRange], your normal resting heart rate). Hold the line to scrub: the big
- * number and the time under it follow the finger, and snap back on release. Lit from the right while the reading is
- * live, otherwise as a value at its usual. The live switch lives in the Heart rate detail, not here. Shared by Today
- * and the Activity tab.
- */
-@Composable
-internal fun HeartCard(
-    state: DayUiState, live: Int?, onClick: () -> Unit, modifier: Modifier = Modifier,
-    restingRange: org.openstrap.app.data.History.Normal? = null,
-    /** "Up to 09:40" when the line has gone stale ([org.openstrap.app.ui.dashboard.upToMarker]). */
-    upTo: String? = null,
-) {
-    val step = 10 * 60L
-    val values = remember(state.heartRate, state.dayStart) { bucket(state.heartRate, state.dayStart..state.dayEnd, step) }
-    var picked by remember(values) { mutableStateOf<Int?>(null) }
-    val scrubbed = picked?.let { i -> values.getOrNull(i)?.let { it.roundToInt() to state.dayStart + i * step } }
-    val now = scrubbed?.first ?: live ?: state.latestHeartRate
-    HaloCard(modifier, size = HaloCardSize.Wide, onClick = onClick) {
-        HaloTitle(stringResource(R.string.glow_today_heart_rate), note = restingNote(state), marker = upTo)
-        val at = scrubbed?.second ?: state.heartRate.lastOrNull()?.x
-        EdgeValue(
-            now?.toString(), stringResource(R.string.glow_unit_bpm),
-            // A held point is the average of a 10-minute stretch, not one reading.
-            if (scrubbed != null) stringResource(R.string.core_today_heart_average_from, step / SECONDS_PER_MINUTE, clock(scrubbed.second))
-            else TodayCopy.heartAt(live != null, at?.let(::clock)),
-        )
-        if (state.heartRate.size >= 2) {
-            Spacer(Modifier.height(Space.S12))
-            GlowLineChart(
-                values, height = 72.dp, showAverage = false, color = MetricColors.heart, labels = listOf("00", "06", "12", "18", "24"),
-                band = restingRange?.let { it.low..it.high }, onScrub = { picked = it },
-            )
-            Text(
-                TodayCopy.heartLineNote(restingRange != null), color = Ink.Secondary,
-                style = GlowType.secondary, modifier = Modifier.padding(top = Space.S8),
-            )
-        }
-    }
-}
-
-/**
  * Heart rate on Today (spec 4.2): the day's line through your resting range ([restingRange], your normal resting
  * heart rate) as a dim band, the latest reading or the [live] one in dots. A reading moves all day, so the card has no
  * tag and no rim; resting heart rate carries its own. No scrub here: that lives on Activity's Wide and in the detail.
@@ -594,7 +552,6 @@ internal fun restingNote(state: DayUiState): String? = state.restingHeartRate?.l
 
 /** Heart rate's line on Today: a point every ten minutes. */
 private const val HEART_STEP = 10 * 60L
-private const val SECONDS_PER_MINUTE = 60L
 
 /**
  * Stress on Today (spec 4.2): the day as one strip, calm to high ([DayStrip], [DayUiState.stressStrip]), the latest
@@ -1048,48 +1005,6 @@ internal fun WeekCard(
                 )
             }
         }
-    }
-}
-
-/**
- * A Small (spec 2.3): a number and a word only, in the edge light, filling the [modifier] its row gives it. The title
- * at the top, the number and its word at the foot. [extra] goes between them, for the nap's stage strip. With no
- * number the word alone stands in its place in Body, rather than a dash over it ("Recovered"), unless it's [waiting]:
- * a word is never drawn at a number's size.
- */
-// The ink and the rim stay so the screens placing it compile: a Halo card has no coloured rim (Halo System board).
-@Suppress("UnusedParameter")
-@Composable
-internal fun SmallCard(
-    color: Color, title: String, value: String?, unit: String?, status: String?, modifier: Modifier = Modifier,
-    rim: Rim? = null, statusColor: Color = Ink.Secondary,
-    onClick: (() -> Unit)? = null, extra: (@Composable () -> Unit)? = null,
-    /** Waiting for its first value: the dim dash with [status] under it, rather than the word in its place. */
-    waiting: Boolean = false,
-    /** The number as plain text ([GlowType.smallValue]), for a Small that breaks down the card beside it. */
-    plain: Boolean = false,
-) {
-    HaloCard(modifier, onClick = onClick, verticalArrangement = Arrangement.Top) {
-        HaloTitle(title)
-        Spacer(Modifier.weight(1f))
-        if (value == null && status != null && !waiting) {
-            extra?.invoke()
-            Text(status, color = Color.White, style = GlowType.body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            return@HaloCard
-        }
-        Row(verticalAlignment = Alignment.Bottom) {
-            when {
-                value == null -> WaitingDash(Modifier.padding(vertical = Space.S8), onTile = true)
-                plain -> Text(value, Modifier.cardNumber(value), color = Color.White, style = GlowType.smallValue, maxLines = 1)
-                else -> HaloBigNumber(value, cardNumberSize(DotSize.Edge), Modifier.cardNumber(value))
-            }
-            if (unit != null && value != null) Text(
-            unit, color = Ink.Secondary, style = GlowType.secondary, modifier = Modifier.padding(start = Space.S8),
-        )
-        }
-        extra?.invoke()
-        if (status != null) Text(status, color = statusColor, style = GlowType.secondary, modifier = Modifier.padding(top = Space.S8),
-            maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

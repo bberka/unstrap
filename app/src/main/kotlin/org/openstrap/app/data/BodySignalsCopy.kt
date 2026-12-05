@@ -12,9 +12,6 @@ object BodySignalsCopy {
     val TITLE: String get() = Strings.app.get(R.string.core_body_title)
     val SHORT: String get() = Strings.app.get(R.string.core_body_short)
 
-    /** The tail every alert text ends with: likely everyday causes, a gentle suggestion, and the wellness disclaimer. */
-    val CAUSES: String get() = Strings.app.get(R.string.core_body_causes)
-    val ADVICE: String get() = Strings.app.get(R.string.core_body_advice)
     val DISCLAIMER: String get() = Strings.app.get(R.string.core_body_disclaimer)
 
     /**

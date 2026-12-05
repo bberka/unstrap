@@ -66,7 +66,6 @@ object HeartZonesCopy {
     /** The sheet for setting your max yourself. */
     val SET_TITLE: String get() = Strings.app.get(R.string.workout_zones_set_title)
     val SET_NOTE: String get() = Strings.app.get(R.string.workout_zones_set_note)
-    val SET_FIELD: String get() = Strings.app.get(R.string.workout_zones_set_field)
     val SAVE: String get() = Strings.app.get(R.string.workout_zones_save)
 
     /** A typed max: 120 to 230 bpm, as the profile has always taken it. */

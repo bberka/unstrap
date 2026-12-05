@@ -261,9 +261,6 @@ sealed interface WorkoutFetch {
     data class Workout(val summary: WorkoutSummary, val detail: WorkoutDetail?, val nextCursor: Long, val retryDetail: Boolean = false) : WorkoutFetch
 }
 
-internal fun isZlib(b: ByteArray): Boolean =
-    b.size >= 2 && (b[0].toInt() and 0x0F) == 8 && ((b[0].toInt() and 0xFF) * 256 + (b[1].toInt() and 0xFF)) % 31 == 0
-
 internal fun inflate(b: ByteArray): ByteArray {
     val inflater = java.util.zip.Inflater()
     try {

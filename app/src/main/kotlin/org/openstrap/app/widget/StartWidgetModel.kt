@@ -279,9 +279,6 @@ object StartLayout {
     const val ROW_GAP_DP = 12f
     const val SMALL_GAP_DP = 8f
 
-    /** Between the tile and play on the Small with a status. */
-    const val STATUS_PLAY_GAP_DP = 12f
-
     /** Between a tile and its caption ([FIGURE_LINE_GAP_DP] is a figure's Caption to its Body). */
     const val CAPTION_GAP_DP = 4f
 
@@ -406,47 +403,6 @@ object StartLayout {
 
     /** The status Small's title: the picker's name, or "Start" when that won't fit beside the button. */
     val SHORT_TITLE: String get() = Strings.app.get(R.string.system_widget_start_short_title)
-
-    /** The status Small's tile and play below [SMALL_SIZES]' last, for the smallest cells at the largest fonts. */
-    val STATUS_SHRINK = listOf(Sizes(40f, 40f, 0f), Sizes(36f, 36f, 0f))
-
-    /** The least gap in the status Small when it's short of room. */
-    const val STATUS_MIN_GAP_DP = WidgetGrid.GAP_DP
-
-    /**
-     * The Small in [width] by [height] dp with the status [line]: the top row, the tile and play, the name over "Your
-     * usual". The tile and play grow from 44 dp on a tall cell until no gap passes [Spread.TARGET_GAP_DP]. Short of
-     * room "Your usual" goes, then the title (the button stays), then the tile and play shrink. The full name, else
-     * the short one; one line each.
-     */
-    fun statusSmall(sport: StartSport, line: StatusLine, width: Float, height: Float, fontScale: Float): StatusSmall {
-        val beside = StatusButton.SIZE_DP + StatusButton.TITLE_GAP_DP
-        val title = listOf(StartWidgetModel.TITLE, SHORT_TITLE).firstOrNull { WidgetText.fitWidth(it, TopRow.TITLE_SIZES.last(), fontScale) + beside <= width } ?: SHORT_TITLE
-        val name = if (fits(sport.name, WidgetText.BODY_SP, width, fontScale)) sport.name else sport.shortName
-        val usual = StartWidgetModel.USUAL.takeIf { fits(it, WidgetText.SECONDARY_SP, width, fontScale) }
-        fun at(sz: Sizes, withLine: Boolean, withTitle: Boolean): StatusSmall {
-            val shown = title.takeIf { withTitle }
-            val top = TopRow.of(shown.orEmpty(), null, line, width, fontScale, withWords = false)
-            val words = Words(name, usual?.takeIf { withLine }, false)
-            val wordsH = body(fontScale) + (if (words.line != null) secondary(fontScale) else 0f)
-            return StatusSmall(shown, top, sz, words, Spread.of(top.height, maxOf(sz.tile, sz.play), wordsH))
-        }
-        val wide = { sz: Sizes -> sz.tile + STATUS_PLAY_GAP_DP + sz.play <= width }
-        val ladder = SMALL_SIZES.reversed().filter(wide)
-        val drops = listOf(true to true, false to true, false to false)
-        for ((withLine, withTitle) in drops) {
-            val grown = ladder.map { at(it, withLine, withTitle) }
-            if (grown.isNotEmpty() && grown.first().spread.fits(height, MIN_GAP_DP)) return Spread.grow(grown, height, MIN_GAP_DP) { it.spread }
-        }
-        val shrink = listOfNotNull(ladder.firstOrNull()) + STATUS_SHRINK
-        for ((withLine, withTitle) in drops) for (sz in shrink) {
-            at(sz, withLine, withTitle).takeIf { it.spread.fits(height, STATUS_MIN_GAP_DP) }?.let { return it }
-        }
-        return at(STATUS_SHRINK.last(), withLine = false, withTitle = false)
-    }
-
-    /** The status button's top in the status Small's content [height] dp high, dp: as every Small's top row. */
-    fun statusSmallButtonTop(s: StatusSmall, height: Float): Float = s.spread.edge(height) + (s.top.height - StatusButton.SIZE_DP) / 2
 
     /** The usual row (or the recording's): its [words] and its height. */
     data class UsualRow(val words: Words, val height: Float)
@@ -693,9 +649,6 @@ object StartLayout {
     const val TIMER_LARGE_SP = TypeScale.CLOCK_SP
     const val TIMER_MIN_SP = 20f
     const val TIMER_STEP_SP = 2f
-
-    /** Below this the Small recording leaves the sport's tile out rather than squeeze it beside Open. */
-    const val MIN_TILE_DP = 32f
 
     /** The red recording dot before "Recording", and the room after it. */
     const val DOT_DP = 8f

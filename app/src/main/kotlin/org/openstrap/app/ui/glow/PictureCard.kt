@@ -37,6 +37,3 @@ data class CardOverride(val plain: Boolean = false)
 // through every card, for the few a screen moves to another look.
 @Suppress("CompositionLocalAllowlist", "ComposeCompositionLocalUsage")
 val LocalCardOverride = staticCompositionLocalOf { CardOverride() }
-
-/** The edge round a card or list panel ([GlowLayout.CardEdgeAlpha]). */
-internal val CardHairline = Ink.Edge

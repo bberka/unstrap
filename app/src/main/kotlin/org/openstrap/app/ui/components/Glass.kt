@@ -47,8 +47,6 @@ import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.launch
 import org.openstrap.app.ui.theme.Ink
 
-/** The nav bar's glass: near-black, see-through, with a lit top edge. Popups use it over a blurred screen. */
-val GlassTint = Greys.Tint
 val GlassEdge = BorderStroke(
     1.dp, Brush.verticalGradient(0f to Ink.Line, 0.5f to Ink.Faint, 1f to Ink.Scrim),
 )
@@ -146,20 +144,6 @@ fun GlassOverlay(host: GlassHost, haze: dev.chrisbanes.haze.HazeState) {
         }
     }
 }
-
-/**
- * The glass panel a popup sits on: see-through dark over the blurred page, with a lit top edge. Android 11 can't blur
- * the page (Haze needs 12), so there it is near solid, or the page's text reads through the popup's.
- */
-@Composable
-fun GlassPanel(modifier: Modifier = Modifier, shape: androidx.compose.ui.graphics.Shape = org.openstrap.app.ui.glow.GlowLayout.CardShape, content: @Composable () -> Unit) {
-    Surface(
-        shape = shape, color = GlassTint.copy(alpha = GlassPanelAlpha), border = GlassEdge, contentColor = Color.White,
-        modifier = modifier, content = content,
-    )
-}
-
-private val GlassPanelAlpha = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 0.72f else 0.96f
 
 /**
  * The low-level surface of every sheet ([org.openstrap.app.ui.glow.HaloSheet] is the one to call): a bottom sheet in the

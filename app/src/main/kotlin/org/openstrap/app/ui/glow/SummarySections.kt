@@ -813,10 +813,6 @@ internal fun ZoneStripBlock(zones: ZoneSeconds) {
     }
 }
 
-/** Time in zones on its own solid card, for a past workout whose kind has no section showing it. */
-@Composable
-internal fun ZoneStripPanel(zones: ZoneSeconds) = HaloCard { ZoneStripBlock(zones) }
-
 /**
  * The heart rate over a calm session (board HaloSummaryMind): its range or how far it came down in the title row, a
  * smooth line with its two ends marked, then the clocks of its start and end. Without the line ([chart] off, or too few

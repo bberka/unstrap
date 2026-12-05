@@ -579,14 +579,7 @@ internal fun HoldToEnd(onEnd: () -> Unit) {
     }
 }
 
-internal val EndRed = MetricColors.heart
 private const val HOLD_MS = 2000
-
-/** A live clock in white, its own scope: the second it reads composes it again, not the screen around it. */
-@Composable
-internal fun ClockText(time: () -> Long, style: androidx.compose.ui.text.TextStyle, maxLines: Int = Int.MAX_VALUE) {
-    Text(workoutClock(time()), color = Color.White, style = style, maxLines = maxLines)
-}
 
 /** Now in epoch seconds, ticking on each whole second: the clock every live screen counts from. */
 @Composable

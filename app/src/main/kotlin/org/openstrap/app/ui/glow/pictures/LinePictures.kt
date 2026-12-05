@@ -301,13 +301,6 @@ private val DialCool = org.openstrap.app.ui.theme.MetricColors.temperatureCool.c
 private val DialWarm = org.openstrap.app.ui.theme.MetricColors.temperatureWarm.copy(alpha = 0.55f)
 private val DialMarker = Ink.Strong
 
-/** The share of the dial's radius left clear of the needle, which starts 55% of the way out. */
-private const val DIAL_CLEAR_SHARE = 0.55f
-
-/** Whether a [width] by [height] text, centred on the foot of a dial of [radius], stays inside the needle's reach. */
-internal fun dialReadingFits(width: Float, height: Float, radius: Float): Boolean =
-    kotlin.math.hypot(width / 2, height) <= radius * DIAL_CLEAR_SHARE
-
 /** Where a Wide's dial sits across the card: in a square-ish box at the right, after the number. */
 const val WIDE_DIAL_CENTER_X = 0.78f
 

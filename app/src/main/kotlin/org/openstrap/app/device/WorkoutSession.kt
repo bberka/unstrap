@@ -1376,7 +1376,6 @@ class WorkoutSession(
 
     /** The last coaching cue, for the live screen to show what the buzz meant. */
     private val _lastCue = MutableStateFlow<org.openstrap.app.data.Cue?>(null)
-    val lastCue: StateFlow<org.openstrap.app.data.Cue?> = _lastCue
 
     /**
      * Starts the foreground service for a workout recording [sportType]. From the background (a restore after a
