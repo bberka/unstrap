@@ -219,6 +219,9 @@ class AutoBackup(
                 .build()
             val request = PeriodicWorkRequestBuilder<BackupWorker>(minutes, TimeUnit.MINUTES)
                 .setConstraints(constraints)
+                // The first timed run waits a whole period: a periodic job otherwise runs at once, beside the
+                // "Back up now" that choosing a folder does, and the second file takes a kept backup's place.
+                .setInitialDelay(minutes, TimeUnit.MINUTES)
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.MINUTES)
                 .build()
             work.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.REPLACE, request)

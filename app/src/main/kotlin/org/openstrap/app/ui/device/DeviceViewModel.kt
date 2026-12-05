@@ -282,13 +282,19 @@ class DeviceViewModel(
         }.getOrElse { failed("health connect import", it, ErrorCopy.healthConnect(strings.get(R.string.you_hc_restore_failed), it)) }
     }
 
+    private val _healthConnectCopying = MutableStateFlow(false)
+    /** A copy of the last 30 days is being written, from Copy now or from turning auto copy on. It takes a while. */
+    val healthConnectCopying = _healthConnectCopying.asStateFlow()
+
     fun exportHealthConnect() = viewModelScope.launch {
+        if (!_healthConnectCopying.compareAndSet(expect = false, update = true)) return@launch
         _message.value = catching {
             val now = System.currentTimeMillis() / 1000
             val n = healthConnect.export(now - 30L * 24 * 3600, now)
             settings.setHealthConnectSynced(now)
             strings.plural(R.plurals.you_hc_wrote, n, n)
         }.getOrElse { failed("health connect export", it, ErrorCopy.healthConnect(strings.get(R.string.you_hc_write_failed), it)) }
+        _healthConnectCopying.value = false
     }
 
     /** Auto sync to Health Connect, for the You page's row. */
@@ -302,12 +308,14 @@ class DeviceViewModel(
     /** The auto sync switch. On is called once the write permissions are granted, and writes the last 30 days at once. */
     fun setAutoHealthConnect(on: Boolean) = viewModelScope.launch {
         if (!on) { settings.setHealthConnectAuto(false); return@launch }
+        if (!_healthConnectCopying.compareAndSet(expect = false, update = true)) return@launch
         _message.value = catching {
             val n = autoHealthConnect.turnOn()
             strings.plural(R.plurals.you_hc_auto_wrote, n, n)
         }.getOrElse {
             failed("health connect auto sync", it, ErrorCopy.healthConnect(strings.get(R.string.you_hc_auto_failed), it))
         }
+        _healthConnectCopying.value = false
     }
 
     /** The You page opened: auto sync turns off, saying why, if Health Connect or its permissions went away. */

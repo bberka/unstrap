@@ -92,6 +92,8 @@
 
     <!-- The Health Connect page: its title, the auto copy switch and the rows under Any time. -->
     <string name="you_hc_title">Health Connect</string>
+    <!-- Under Auto copy to Health Connect while a copy is being written. -->
+    <string name="you_hc_copying">Copying the last 30 days</string>
     <string name="you_hc_auto">Auto copy to Health Connect</string>
     <string name="you_hc_copy_now">Copy now</string>
     <string name="you_hc_open">Open Health Connect</string>

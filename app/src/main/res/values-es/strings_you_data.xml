@@ -56,6 +56,7 @@
     <string name="you_hc_summary_stopped_install">Detenido, instala Health Connect</string>
     <string name="you_hc_summary_stopped_unavailable">Detenido, no disponible en este teléfono</string>
     <string name="you_hc_title">Health Connect</string>
+    <string name="you_hc_copying">Copiando los últimos 30 días</string>
     <string name="you_hc_auto">Copia automática a Health Connect</string>
     <string name="you_hc_copy_now">Copiar ahora</string>
     <string name="you_hc_open">Abrir Health Connect</string>

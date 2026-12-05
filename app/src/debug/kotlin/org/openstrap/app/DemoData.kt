@@ -50,7 +50,7 @@ object DemoData {
                 val cycle = listOf(SleepStage.LIGHT to 25, SleepStage.DEEP to 35, SleepStage.LIGHT to 20, SleepStage.REM to 18, SleepStage.AWAKE to 3)
                 while (t < sleepEnd) for ((stage, minutes) in cycle) {
                     if (t >= sleepEnd) break
-                    val end = minOf(sleepEnd, t + (minutes + rnd.nextInt(-5, 6)) * 60L)
+                    val end = minOf(sleepEnd, t + (minutes + rnd.nextInt(-5, 6)).coerceAtLeast(1) * 60L)
                     add(SleepStage(t, end, sleepStart, stage))
                     t = end
                 }

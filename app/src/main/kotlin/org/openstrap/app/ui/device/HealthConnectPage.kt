@@ -60,6 +60,7 @@ fun HealthConnectPage(
     caloriesMissing: Boolean = false,
     onOfferCalories: () -> Unit = {},
     offersSkinTemperature: Boolean = false,
+    copying: Boolean = false,
 ) {
     BackHandler(onBack = onBack)
     HaloPageList(contentPadding, variant = PageVariant.Settings) {
@@ -67,10 +68,11 @@ fun HealthConnectPage(
         if (availability == HcAvailability.INSTALLABLE) item { InstallPanel(onInstall) }
         item {
             val now = System.currentTimeMillis() / 1000
-            val line = healthConnectLine(auto, now, java.time.ZoneId.systemDefault(), availability = availability)
+            val line = if (copying) stringResource(R.string.you_hc_copying)
+            else healthConnectLine(auto, now, java.time.ZoneId.systemDefault(), availability = availability)
             val note = if (offersSkinTemperature) R.string.you_hc_optional_skin_note else R.string.you_hc_calories_note
             PageGroup(footnote = if (caloriesMissing) stringResource(note) else null) {
-                SwitchRow(stringResource(R.string.you_hc_auto), line, auto.on, onAuto, divider = false)
+                SwitchRow(stringResource(R.string.you_hc_auto), line, auto.on, onAuto, divider = false, enabled = !copying)
             }
         }
         if (caloriesMissing) item {
@@ -82,7 +84,9 @@ fun HealthConnectPage(
         // Copy now and Restore do something now, so they are action rows (HaloHealthConnect board, rules B3).
         item {
             PageGroup(footnote = stringResource(R.string.you_hc_actions_note)) {
-                ActionRow(stringResource(R.string.you_hc_copy_now), onCopyNow, icon = AppIcons.Heartbeat, divider = false)
+                ActionRow(
+                    stringResource(R.string.you_hc_copy_now), onCopyNow, icon = AppIcons.Heartbeat, busy = copying, divider = false,
+                )
                 ActionRow(stringResource(R.string.you_action_restore), onRestore, icon = AppIcons.ArrowCounterClockwise)
             }
         }

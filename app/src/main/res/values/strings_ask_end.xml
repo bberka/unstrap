@@ -26,7 +26,7 @@
     <string name="ask_end_you_line_some">Ask to end for some sports</string>
     <string name="ask_end_you_line_off">Ask to end is off</string>
     <string name="workout_live_section">Live Updates</string>
-    <string name="workout_live_switch">Show on the status bar and Now Bar</string>
-    <string name="workout_live_switch_note">The workout\'s running time shows as a Live Update, not the black card</string>
+    <string name="workout_live_switch">Status bar and Now Bar</string>
+    <string name="workout_live_switch_note">Instead of the black card</string>
     <string name="workout_live_footnote">On One UI it may also need “Live notifications for all apps” turned on in Developer options.</string>
 </resources>

@@ -174,6 +174,8 @@ data class QuietHours(val on: Boolean = false, val from: Int = 22 * 60, val to: 
 }
 
 /** The app's settings. Tests keep them in a store of their own ([of]). */
+// One store with one key list: its size grows with the number of settings, not with what it does.
+@Suppress("LargeClass")
 class SettingsStore private constructor(private val store: DataStore<Preferences>) {
     constructor(context: Context) : this(context.dataStore)
 

@@ -385,23 +385,7 @@ class HealthConnectExporter(
             // A deleted one isn't written, so the delete below takes it out of Health Connect.
             val strapSession = r.strap
             val s = r.shown ?: continue
-            // Rows synced before stage ends were made exclusive can be zero length; Health Connect rejects those,
-            // and stages must stay inside the session.
-            val stages = sleep.stagesOnce(r).mapNotNull {
-                val start = it.start.coerceAtLeast(s.start)
-                val end = maxOf(it.end, it.start + 60).coerceAtMost(s.end)
-                if (end <= start) return@mapNotNull null
-                SleepSessionRecord.Stage(
-                    Instant.ofEpochSecond(start), Instant.ofEpochSecond(end),
-                    when (it.stage) {
-                        SleepStage.AWAKE -> SleepSessionRecord.STAGE_TYPE_AWAKE
-                        SleepStage.LIGHT -> SleepSessionRecord.STAGE_TYPE_LIGHT
-                        SleepStage.DEEP -> SleepSessionRecord.STAGE_TYPE_DEEP
-                        SleepStage.REM -> SleepSessionRecord.STAGE_TYPE_REM
-                        else -> SleepSessionRecord.STAGE_TYPE_UNKNOWN
-                    },
-                )
-            }
+            val stages = sleepStages(sleep.stagesOnce(r), s.start, s.end)
             records += SleepSessionRecord(
                 startTime = Instant.ofEpochSecond(s.start), startZoneOffset = offset(s.start),
                 endTime = Instant.ofEpochSecond(s.end), endZoneOffset = offset(s.end),
@@ -411,6 +395,31 @@ class HealthConnectExporter(
         }
 
         return records
+    }
+
+    /**
+     * [rows] as Health Connect takes them: inside [from, to], none of them empty and none overlapping the one before.
+     * One that breaks this fails the sleep record, and with it the whole export. Rows synced before stage ends were
+     * made exclusive can be zero length; such a row gets a minute, and the next one starts after it.
+     */
+    internal fun sleepStages(rows: List<SleepStage>, from: Long, to: Long): List<SleepSessionRecord.Stage> {
+        var taken = from
+        return rows.sortedBy { it.start }.mapNotNull {
+            val start = it.start.coerceAtLeast(taken)
+            val end = maxOf(it.end, it.start + 60).coerceAtMost(to)
+            if (end <= start) return@mapNotNull null
+            taken = end
+            SleepSessionRecord.Stage(
+                Instant.ofEpochSecond(start), Instant.ofEpochSecond(end),
+                when (it.stage) {
+                    SleepStage.AWAKE -> SleepSessionRecord.STAGE_TYPE_AWAKE
+                    SleepStage.LIGHT -> SleepSessionRecord.STAGE_TYPE_LIGHT
+                    SleepStage.DEEP -> SleepSessionRecord.STAGE_TYPE_DEEP
+                    SleepStage.REM -> SleepSessionRecord.STAGE_TYPE_REM
+                    else -> SleepSessionRecord.STAGE_TYPE_UNKNOWN
+                },
+            )
+        }
     }
 
     /**
