@@ -41,6 +41,7 @@ import org.openstrap.app.presentation.NotificationCopy
 import org.openstrap.app.presentation.StrapBands
 import org.openstrap.app.presentation.TimeOfDay
 import org.openstrap.app.presentation.WorkoutColors
+import org.openstrap.app.presentation.WorkoutLiveUpdates
 import org.openstrap.app.presentation.WorkoutWords
 
 /**
@@ -151,7 +152,13 @@ class StrapService : LifecycleService() {
             // Connection, battery, charging and workout changes post at once; a bpm-only change waits for the refresh.
             var status: String? = null
             var lastPost = 0L
-            val more = combine(strap.sync, figures, hidden, confirmEnd, ending) { sync, f, h, end, asked -> More(sync, f, h, end, asked) }
+            // The Workouts page's Live Updates switch, so turning it on or off re-posts a workout's notification at once.
+            val asks = combine(confirmEnd, ending, container.settings.workoutLiveUpdates) { end, asked, optedIn ->
+                Triple(end, asked, optedIn)
+            }
+            val more = combine(strap.sync, figures, hidden, asks) { sync, f, h, (end, asked, optedIn) ->
+                More(sync, f, h, end, asked, optedIn)
+            }
             // Until the session has checked for a workout left recording (a restart after the process died), stay up.
             combine(strap.connection, strap.liveHeartRate, workout.state, workout.restored, more) { c, hr, w, restored, m ->
                 Status(c, hr, w, restored, m)
@@ -166,10 +173,12 @@ class StrapService : LifecycleService() {
                 val n: Notification
                 if (w is WorkoutState.Recording) {
                     if (m.hidden != null) hidden.value = null
-                    val key = "${c::class.simpleName}${(c as? ConnectionState.Connected)?.batteryPercent}|${hr != null}|$w|$confirming"
+                    val key = "${c::class.simpleName}${(c as? ConnectionState.Connected)?.batteryPercent}|${hr != null}|$w|$confirming" +
+                        "|${m.samsungOptIn}"
                     if (key == status && now - lastPost < WORKOUT_REFRESH_MS) return@collect
                     status = key
-                    n = workoutNotification(w, hr.takeIf { c is ConnectionState.Connected }, c is ConnectionState.Connected, confirming, workout)
+                    val connected = c is ConnectionState.Connected
+                    n = workoutNotification(w, hr.takeIf { connected }, connected, confirming, workout, m.samsungOptIn)
                 } else {
                     val idle = idleContent(c, m.sync, m.figures)
                     // Swiped away: back only for a problem it wasn't already showing.
@@ -435,21 +444,26 @@ class StrapService : LifecycleService() {
 
     /**
      * Whether this phone shows the workout as a Live Update. A colorized notification with custom views can't be one, so
-     * the black card shows only where the chip wouldn't show anyway: before Android 16's Live Updates, when they're
-     * turned off for the app, and on Samsung, whose One UI keeps the chip for apps it lists.
+     * the black card shows only where the chip wouldn't show anyway: before Android 16's Live Updates, when the system
+     * doesn't allow them for the app, and on Samsung unless the user turned them on ([samsungOptIn], the Workouts page).
      */
-    private fun liveUpdatesShown(): Boolean =
-        Build.VERSION.SDK_INT >= 36 && !Build.MANUFACTURER.equals("samsung", ignoreCase = true) &&
-            runCatching { getSystemService(NotificationManager::class.java).canPostPromotedNotifications() }.getOrDefault(false)
+    private fun liveUpdatesShown(samsungOptIn: Boolean): Boolean =
+        WorkoutLiveUpdates.shown(Build.VERSION.SDK_INT, Build.MANUFACTURER, canPostPromoted(), samsungOptIn)
+
+    /** The system's answer, asked only from Android 16 on, where the call exists. */
+    private fun canPostPromoted(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+        runCatching { getSystemService(NotificationManager::class.java).canPostPromotedNotifications() }.getOrDefault(false)
 
     /**
-     * The workout notification. Where it shows as a Live Update (Android 16, not Samsung), it's promoted: a chip by the
+     * The workout notification. Where it shows as a Live Update ([liveUpdatesShown]), it's promoted: a chip by the
      * status-bar clock with the running time, and on the lock screen. The clock runs on its own (a chronometer), so it
      * needs no posts to tick. The five zones are the progress bar's segments with a dot where the heart rate sits; a
      * time or kcal target fills the bar toward the goal instead. Everywhere else it's the black card of [WorkoutNotification],
      * custom views a Live Update can't have. Both say the same: [NotificationCopy.card].
      */
-    private fun workoutNotification(r: WorkoutState.Recording, bpm: Int?, connected: Boolean, confirming: Boolean, session: WorkoutSession): Notification {
+    private fun workoutNotification(
+        r: WorkoutState.Recording, bpm: Int?, connected: Boolean, confirming: Boolean, session: WorkoutSession, samsungOptIn: Boolean,
+    ): Notification {
         r.endPrompt?.let { return stoppedNotification(r, it) }
         val zones = session.heartZones.value
         if (r.strength && !r.paused) return strengthNotification(r, bpm, connected, confirming, zones)
@@ -463,7 +477,7 @@ class StrapService : LifecycleService() {
             w.distanceFromSteps, target, session.zoneSeconds.value.toList(), confirming, session.kcal.value?.active,
         )
         val actions = WorkoutNotification.actions(r.paused, confirming, intent = ::service)
-        if (!liveUpdatesShown()) return WorkoutNotification.build(this, card, actions, openApp()).unsaved(r).build()
+        if (!liveUpdatesShown(samsungOptIn)) return WorkoutNotification.build(this, card, actions, openApp()).unsaved(r).build()
         val color = when {
             r.paused || !connected -> WorkoutColors.PAUSED_GREY
             zone != null -> WorkoutColors.zone(zone)
@@ -618,7 +632,14 @@ class StrapService : LifecycleService() {
         PendingIntent.getService(this, action.hashCode(), Intent(this, StrapService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE)
 
     private data class Status(val connection: ConnectionState, val heartRate: Int?, val workout: WorkoutState, val restored: Boolean, val more: More)
-    private data class More(val sync: SyncState, val figures: Figures?, val hidden: Hidden?, val confirmEnd: Long, val ending: Boolean)
+    private data class More(
+        val sync: SyncState,
+        val figures: Figures?,
+        val hidden: Hidden?,
+        val confirmEnd: Long,
+        val ending: Boolean,
+        val samsungOptIn: Boolean,
+    )
     private data class Hidden(val problem: String?)
     private data class Figures(
         val recovery: Int?, val charge: Int?, val sport: Int, val syncedAt: Long?,

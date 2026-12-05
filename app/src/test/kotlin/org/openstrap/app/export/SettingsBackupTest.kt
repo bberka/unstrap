@@ -23,6 +23,7 @@ class SettingsBackupTest {
         "today_pinned" to "",
         "first_score_day" to 20_380L,
         "workout_sides" to "1:1,2:0",
+        "workout_live_updates" to true,
         "buzz_pattern" to "ONE_LONG",
     )
 

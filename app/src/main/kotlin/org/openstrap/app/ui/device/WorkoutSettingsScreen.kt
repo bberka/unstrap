@@ -88,7 +88,8 @@ object AskToEndCopy {
 /**
  * The Workouts settings page (HaloWorkoutSettings board), opened from the You page: "Ask to end when I stop" with its
  * switch and a time for each group of sports, each opening a picker sheet, and under "During a workout" the way to the
- * Heart rate zones page, with your [maxHeartRate] as its value.
+ * Heart rate zones page, with your [maxHeartRate] as its value. On Samsung with Android 16 ([liveUpdatesOffered]) a
+ * "Live Updates" switch sits between them: a workout on the status bar chip and the Now Bar, not the black card.
  */
 @Composable
 fun WorkoutSettingsScreen(
@@ -97,6 +98,9 @@ fun WorkoutSettingsScreen(
     contentPadding: PaddingValues,
     onAskToEnd: (AskToEnd) -> Unit,
     onHeartZones: () -> Unit,
+    liveUpdatesOffered: Boolean,
+    liveUpdates: Boolean,
+    onLiveUpdates: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -114,6 +118,15 @@ fun WorkoutSettingsScreen(
                 if (askToEnd.on) AskToEndGroup.entries.forEach { group ->
                     GroupRow(group, askToEnd.minutes(group)) { picking = group.name }
                 }
+            }
+        }
+        if (liveUpdatesOffered) item {
+            PageGroup(heading = stringResource(R.string.workout_live_section), footnote = stringResource(R.string.workout_live_footnote)) {
+                SwitchRow(
+                    stringResource(R.string.workout_live_switch), stringResource(R.string.workout_live_switch_note), liveUpdates,
+                    onLiveUpdates,
+                    divider = false,
+                )
             }
         }
         item {

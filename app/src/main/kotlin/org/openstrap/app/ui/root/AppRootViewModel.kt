@@ -281,6 +281,11 @@ class AppRootViewModel(
 
     fun setAskToEnd(a: org.openstrap.app.data.settings.AskToEnd) = write("ask to end") { settings.setAskToEnd(a) }
 
+    /** Samsung only (the Workouts page offers it there): a workout as a Live Update, not the black card. A recording one follows it. */
+    val workoutLiveUpdates: StateFlow<Boolean> = settings.workoutLiveUpdates.state(false)
+
+    fun setWorkoutLiveUpdates(on: Boolean) = write("workout live updates") { settings.setWorkoutLiveUpdates(on) }
+
     fun historyBadgesShown() = write("history badges") { settings.historyBadgesShown() }
 
     /** The calorie goal your last four weeks suggest (calories spec 3.4), null when it can't be worked out. */
