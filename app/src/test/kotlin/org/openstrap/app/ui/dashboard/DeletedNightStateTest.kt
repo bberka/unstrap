@@ -1,8 +1,10 @@
 package org.openstrap.app.ui.dashboard
 
+import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -39,7 +41,11 @@ class DeletedNightStateTest {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), OpenStrapDatabase::class.java).allowMainThreadQueries().build()
     }
 
+    /** Every view model a test made: each is stopped before the database closes under what it's still reading. */
+    private val made = mutableListOf<DayViewModel>()
+
     @After fun close() {
+        made.forEach { it.viewModelScope.coroutineContext[Job]?.cancel() }
         db.close()
         Dispatchers.resetMain()
     }
@@ -52,7 +58,7 @@ class DeletedNightStateTest {
         val before = SleepSession(at(today.minusDays(2), 23, 0), at(today.minusDays(1), 7, 0), score = 80)
         db.healthDao().insertSleepSessions(listOf(before, night))
         val repo = HealthRepository(db.healthDao())
-        val vm = DayViewModel(RoomDayRepository(repo, LiveSteps()))
+        val vm = DayViewModel(RoomDayRepository(repo, LiveSteps())).also(made::add)
         val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.screen.collect {} }
         suspend fun settled(check: (DayUiState) -> Boolean) = vm.screen.first { it.loaded && check(it.day) }.day
 
@@ -74,8 +80,8 @@ class DeletedNightStateTest {
         val today = LocalDate.now(ZoneId.systemDefault())
         val repo = RoomDayRepository(HealthRepository(db.healthDao()), LiveSteps())
         val handle = androidx.lifecycle.SavedStateHandle()
-        DayViewModel(repo, saved = handle).select(today.minusDays(3))
-        val restored = DayViewModel(repo, saved = androidx.lifecycle.SavedStateHandle(mapOf("pickedDay" to handle.get<Long>("pickedDay"))))
+        DayViewModel(repo, saved = handle).also(made::add).select(today.minusDays(3))
+        val restored = DayViewModel(repo, saved = androidx.lifecycle.SavedStateHandle(mapOf("pickedDay" to handle.get<Long>("pickedDay")))).also(made::add)
         assertEquals(today.minusDays(3), restored.screen.value.date)
     }
 }

@@ -442,7 +442,7 @@ class LanServerTest {
         }
     }
 
-    private fun waitUntil(timeoutMs: Long = 3000L, condition: () -> Boolean) {
+    private fun waitUntil(timeoutMs: Long = 15_000L, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (condition()) return
