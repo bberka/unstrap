@@ -173,6 +173,8 @@ class WorkoutSessionTest {
         s.end()
         s.state.await { it !is WorkoutState.Recording }
         runBlocking { withTimeout(WAIT_MS) { while (strap.sportStates.none { it.first == SportSession.State.STOP }) delay(POLL_MS) } }
+        // The fake notes the STOP before it throws: give the session time to keep it as unsent before the link is back.
+        Thread.sleep(SETTLE_MS)
         strap.sportFails = false
         strap.sportStates.clear()
         // Back in range: the STOP goes once, with nothing recording.

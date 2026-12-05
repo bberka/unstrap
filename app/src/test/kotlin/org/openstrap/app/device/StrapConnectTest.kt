@@ -238,15 +238,23 @@ class StrapConnectTest {
     }
 
     @Test
-    fun forgettingTheStrapShowsNotPaired() = runTest {
+    fun forgettingTheStrapShowsNotPaired() {
         pair("AA:BB:CC:00:00:08")
-        val strap = StrapManager(context, settings, db.healthDao(), backgroundScope)
-        strap.connect()
-        strap.connection.first { it == ConnectionState.Connecting }
-        settings.forgetDevice()
-        strap.connection.first { it == ConnectionState.NotPaired }
-        assertEquals(null, strap.info.value)
-        assertTrue(open("AA:BB:CC:00:00:08").isEmpty())
+        // Real time: on a virtual clock the connect's 30 s timeout can run out while the settings are still being written.
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            runBlocking {
+                val strap = StrapManager(context, settings, db.healthDao(), scope)
+                strap.connect()
+                withTimeout(10_000) { strap.connection.first { it == ConnectionState.Connecting } }
+                settings.forgetDevice()
+                withTimeout(10_000) { strap.connection.first { it == ConnectionState.NotPaired } }
+                assertEquals(null, strap.info.value)
+                assertTrue(open("AA:BB:CC:00:00:08").isEmpty())
+            }
+        } finally {
+            scope.cancel()
+        }
     }
 
     @Test
