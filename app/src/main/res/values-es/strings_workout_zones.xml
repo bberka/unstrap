@@ -27,6 +27,5 @@
     <string name="workout_zones_reset">Volver a las zonas habituales</string>
     <string name="workout_zones_set_title">Tu frecuencia cardíaca máxima</string>
     <string name="workout_zones_set_note">A partir de una prueba o una carrera que hiciste al máximo. Tus zonas se basan en ella.</string>
-    <string name="workout_zones_set_field">Frecuencia cardíaca máxima</string>
     <string name="workout_zones_save">Guardar</string>
 </resources>

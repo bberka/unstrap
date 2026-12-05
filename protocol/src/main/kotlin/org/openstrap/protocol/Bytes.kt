@@ -23,7 +23,6 @@ class ByteWriter {
     fun u8(v: Int) = apply { out.write(v and 0xFF) }
     fun u16(v: Int) = apply { u8(v); u8(v ushr 8) }
     fun u32(v: Long) = apply { u16((v and 0xFFFF).toInt()); u16(((v ushr 16) and 0xFFFF).toInt()) }
-    fun u64(v: Long) = apply { u32(v and 0xFFFFFFFFL); u32(v ushr 32) }
     fun bytes(b: ByteArray) = apply { out.write(b) }
     fun toByteArray(): ByteArray = out.toByteArray()
 }

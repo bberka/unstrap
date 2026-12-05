@@ -347,6 +347,29 @@ class LanServerTest {
         assertFalse(matrix[7, 0])
     }
 
+    @Test
+    fun `a socket closed before the reply is written is logged, not thrown`() {
+        val log = CopyOnWriteArrayList<String>()
+        lateinit var server: LanServer
+        server = LanServer(
+            strap = strap,
+            dao = db.healthDao(),
+            exporter = exporter,
+            tls = tls,
+            // Asked between reading the request and writing the reply, so the write meets a closed socket.
+            tokenProvider = { server.disconnectAllClients().let { "token" } },
+            allowLiveHeartRateProvider = { false },
+            options = LanServerOptions(log = { log.add(it) }),
+        )
+        server.start(port = 0, bindAddress = InetAddress.getByName("127.0.0.1"))
+        try {
+            runCatching { request(server.boundPort, "/v1/status", token = "token") }
+            waitUntil { log.any { it.startsWith("lan client dropped") } }
+        } finally {
+            server.stop()
+        }
+    }
+
     private fun startLoopbackServer(
         token: String,
         allowLiveHr: () -> Boolean = { false },

@@ -54,7 +54,6 @@ internal object ProgressSpec {
 
     /** A ring in a row's lead (2.5 stroke), and a ring on its own. */
     val RowRingStroke = 2.5.dp
-    val RingStroke = 8.dp
 
     /** An unknown wait: a third of the track slides across in this long. */
     const val SLIDE_MS = 1200

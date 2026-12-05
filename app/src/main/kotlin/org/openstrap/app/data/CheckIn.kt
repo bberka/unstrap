@@ -11,7 +11,6 @@ object CheckIn {
         R.string.core_checkin_poor, R.string.core_checkin_low, R.string.core_checkin_ok,
         R.string.core_checkin_good, R.string.core_checkin_great,
     )
-    val LABELS: List<String> get() = LABEL_IDS.map(Strings.app::get)
     fun label(feeling: Int, strings: Strings = Strings.app): String =
         strings.get(LABEL_IDS[(feeling - MIN).coerceIn(0, LABEL_IDS.lastIndex)])
 }

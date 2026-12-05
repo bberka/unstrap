@@ -48,10 +48,6 @@ internal object SleepCopy {
         else -> null
     }
 
-    /** The night's heart rate readings while asleep (5-minute averages), for its line. */
-    fun sleepHeart(state: DayUiState): List<ChartPoint> =
-        state.sleep?.let { s -> state.sleepHeartRate.filter { it.x in s.start..s.end } }.orEmpty()
-
     /** The night's stored heart rate readings while asleep, one a minute, for its lowest and mean. */
     private fun sleepMinutes(state: DayUiState): List<Pair<Long, Int>> =
         state.sleep?.let { s -> HeartReadings.within(state.sleepHeartMinutes, s.start, s.end) }.orEmpty()

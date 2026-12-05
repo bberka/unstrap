@@ -17,7 +17,6 @@ package org.openstrap.app.ui.theme
 object TypeScale {
     /** Display 300, tabular: the widget timer, the time wheel's chosen row. */
     const val CLOCK_SP = 48f
-    const val CLOCK_LINE_SP = 48f
     const val CLOCK_WEIGHT = 300
 
     /** Display 300: a hero's sentence, Moment's sentence and sport. */

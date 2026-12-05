@@ -125,9 +125,6 @@ interface HealthDao : RangedReads {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRawRecords(rows: List<RawRecord>)
 
-    @Query("SELECT * FROM sleep_spo2 WHERE timestamp BETWEEN :from AND :to ORDER BY timestamp")
-    suspend fun sleepSpo2Once(from: Long, to: Long): List<SleepSpo2Sample>
-
     @Query("SELECT * FROM osa_result WHERE belongTime BETWEEN :from AND :to ORDER BY belongTime")
     suspend fun osaResultsOnce(from: Long, to: Long): List<OsaResultRow>
 
@@ -269,9 +266,6 @@ interface HealthDao : RangedReads {
 
     @Query("SELECT * FROM app_workout_route WHERE workoutStart = :start ORDER BY timestamp")
     suspend fun routeOnce(start: Long): List<AppWorkoutRoutePoint>
-
-    @Query("SELECT * FROM app_workout_route ORDER BY workoutStart, timestamp")
-    suspend fun routeAll(): List<AppWorkoutRoutePoint>
 
     @Query("DELETE FROM app_workout_route WHERE workoutStart = :start")
     suspend fun deleteRoute(start: Long)
@@ -637,10 +631,6 @@ interface HealthDao : RangedReads {
     @Query("SELECT * FROM heart_rate WHERE timestamp BETWEEN :from AND :to ORDER BY timestamp")
     suspend fun heartRateOnce(from: Long, to: Long): List<HeartRateSample>
 
-    /** Rows written from 0xFF padding records by builds before the parser skipped them. */
-    @Query("SELECT MIN(timestamp) FROM activity_minute WHERE steps = 255 AND intensity = 255 AND kind = 255")
-    suspend fun firstPaddingActivity(): Long?
-
     @Query("DELETE FROM activity_minute WHERE steps = 255 AND intensity = 255 AND kind = 255")
     suspend fun deletePaddingActivity(): Int
 
@@ -807,9 +797,6 @@ interface HealthDao : RangedReads {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDayTags(rows: List<DayTagRow>)
 
-    @Query("DELETE FROM day_tag WHERE day = :day AND tag = :tag")
-    suspend fun deleteDayTag(day: LocalDate, tag: String)
-
     @Query("SELECT * FROM day_tag WHERE day BETWEEN :from AND :to ORDER BY day, tag")
     suspend fun dayTagsOnce(from: LocalDate, to: LocalDate): List<DayTagRow>
 
@@ -891,13 +878,6 @@ interface HealthDao : RangedReads {
             " FROM night_metrics WHERE day BETWEEN :fromDay AND :toDay)",
     )
     suspend fun dataFingerprint(from: Long, to: Long, fromDay: LocalDate, toDay: LocalDate): String
-
-    /**
-     * The newest key a strap history type left in its table, a `SELECT MAX(...)` the sync builds from the table each
-     * type fills, where a type with no cursor starts ([org.openstrap.app.device.HistorySync]).
-     */
-    @androidx.room.RawQuery
-    suspend fun newestKeyOnce(query: androidx.sqlite.db.SupportSQLiteQuery): Long?
 
     // Body weight, logged by the user. Its id is stable, so a row written again keeps its Health Connect record.
 

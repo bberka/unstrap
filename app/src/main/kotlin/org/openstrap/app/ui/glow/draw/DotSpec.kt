@@ -41,9 +41,6 @@ object DotFont {
     /** Rows in every glyph. */
     const val ROWS = 7
 
-    /** Columns in a digit. */
-    const val DIGIT_COLUMNS = 5
-
     /** The glyph for [c], a space when the font has none. */
     fun glyph(c: Char): List<String> = GLYPHS[c] ?: GLYPHS.getValue(' ')
 

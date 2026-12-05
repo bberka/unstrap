@@ -327,9 +327,6 @@ class WidgetFrame(
 
     /** The content's real width, dp, for bitmaps that span it. */
     val drawContentWidth: Float get() = drawWidth - 2 * WidgetSizes.PADDING_DP
-
-    /** The content's real height, dp: what the gaps share out ([Spread.edge]). */
-    val drawContentHeight: Float get() = drawHeight - 2 * WidgetSizes.PADDING_DP
 }
 
 /**

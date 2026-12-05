@@ -38,9 +38,6 @@ object InfoCopy {
     /** Recovery's bands, low to high, in the words beside the score ([TodayCopy.recoveryWord]). */
     val RECOVERY_SCALE: List<String> get() = RecoveryBands.WORDS
 
-    /** Charge's bands, low to high. */
-    val CHARGE_SCALE: List<String> get() = chargeWords()
-
     /** The Sleep score's bands, low to high, in the words beside it ([TabCopy.sleepScoreWord]). */
     val SLEEP_SCALE: List<String> get() = SleepBands.WORDS
 
@@ -284,9 +281,6 @@ object InfoCopy {
         moves = strings.get(R.string.day_info_disturbances_moves),
         off = strings.format(R.string.day_info_disturbances_off, org.openstrap.app.data.BodySignalsCopy.DISCLAIMER),
     )
-
-    /** Habit Age's bands, against your age: [habitAgeBar] says which one you're in. */
-    val HABIT_AGE_SCALE: List<String> get() = habitAgeScale()
 
     private fun habitAgeScale(strings: Strings = Strings.app) = listOf(
         strings.get(R.string.day_info_scale_habit_younger),

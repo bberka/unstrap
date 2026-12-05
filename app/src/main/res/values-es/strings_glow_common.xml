@@ -19,7 +19,6 @@
     <string name="glow_no_value_yet">Aún sin lectura</string>
     <string name="glow_back">Atrás</string>
     <string name="glow_page_switch">Cambiar</string>
-    <string name="glow_page_change">Modificar</string>
     <string name="glow_tag_about">Acerca de %1$s</string>
     <string name="glow_info_what">Qué es</string>
     <string name="glow_info_normal">Qué es normal para ti</string>

@@ -321,15 +321,6 @@ private fun RangeChart(series: List<Pair<Long, Int>>, first: Long, last: Long, f
 
 /* ---------------------------------------------- Summary ---------------------------------------------- */
 
-/** Done right after the end, and Delete workout behind a question. */
-@Composable
-internal fun ColumnScope.SummaryActions(justEnded: Boolean, onDone: () -> Unit, onDelete: () -> Unit) {
-    if (justEnded) {
-        HaloButton(stringResource(R.string.glow_done), onDone, Modifier.fillMaxWidth(), variant = HaloButtonVariant.Primary)
-    }
-    DeleteWorkout(stringResource(R.string.glow_workout_delete_phone), onDelete, Modifier.align(Alignment.CenterHorizontally), wide = true)
-}
-
 /**
  * Delete workout (boards HaloSummaryRun, HaloPastWorkout): a destructive button with a trash icon, asking first; [what]
  * says what deleting it does. [wide] fills the width at 56 (a screen that ends on it); otherwise it is a small pill

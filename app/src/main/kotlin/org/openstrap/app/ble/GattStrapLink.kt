@@ -16,7 +16,6 @@ object StrapUuids {
     val CHANNEL_CONTROL = huami(0x0016)
     val CHANNEL_DATA = huami(0x0017)
     val BATTERY = huami(0x0006)
-    val USER_SETTINGS = huami(0x0008)
     val CURRENT_TIME = sig(0x2A2B)
 
     val DEVICE_INFO_SERVICE = sig(0x180A)

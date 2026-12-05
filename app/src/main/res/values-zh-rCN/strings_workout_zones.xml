@@ -27,6 +27,5 @@
     <string name="workout_zones_reset">恢复默认区间</string>
     <string name="workout_zones_set_title">你的最大心率</string>
     <string name="workout_zones_set_note">来自全力以赴的测试或比赛。各区间将以此为准。</string>
-    <string name="workout_zones_set_field">最大心率</string>
     <string name="workout_zones_save">保存</string>
 </resources>

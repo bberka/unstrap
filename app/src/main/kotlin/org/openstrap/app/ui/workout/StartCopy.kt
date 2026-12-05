@@ -319,8 +319,6 @@ object StartCopy {
 
     const val MAX_REPS = 30
 
-    /** Ask to end when I stop, a workout setting (no longer on Ready). */
-    val ASK_TO_END: String get() = Strings.app.get(R.string.workout_start_ask_to_end)
     val ASK_TO_END_NOTE: String get() = Strings.app.get(R.string.workout_start_ask_to_end_note)
 
     /** Ready's button when an outdoor sport's location is off. */

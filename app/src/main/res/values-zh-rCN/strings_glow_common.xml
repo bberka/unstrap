@@ -19,7 +19,6 @@
     <string name="glow_no_value_yet">暂无读数</string>
     <string name="glow_back">返回</string>
     <string name="glow_page_switch">切换</string>
-    <string name="glow_page_change">更改</string>
     <string name="glow_tag_about">关于 %1$s</string>
     <string name="glow_info_what">它是什么</string>
     <string name="glow_info_normal">你的常态是多少</string>

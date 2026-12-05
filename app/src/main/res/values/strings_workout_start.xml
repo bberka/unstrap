@@ -178,9 +178,7 @@
     <!-- What run intervals of a time do. The rep is "4 min", the total "16 min" or "1 h 15". -->
     <string name="workout_start_intervals_note_time">A buzz each <xliff:g id="v1" example="x">%1$s</xliff:g> rep, <xliff:g id="v2" example="x">%2$s</xliff:g> in all</string>
 
-    <!-- A switch on Ready: the strap asks to end the workout when you stop moving. One line. -->
-    <string name="workout_start_ask_to_end">Ask to end when I stop</string>
-    <!-- Under Ask to end when I stop. -->
+    <!-- Under the switch that has the strap ask to end the workout when you stop moving. -->
     <string name="workout_start_ask_to_end_note">A buzz after 8 min without moving</string>
     <!-- A button when the phone's location is off. -->
     <string name="workout_start_turn_on_location">Turn on location</string>
