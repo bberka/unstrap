@@ -52,6 +52,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private const val SECONDS_PER_HOUR = 3600L
+
 /**
  * Pushes locally stored data into Android Health Connect, and reads it back. Each exported record carries a stable
  * clientRecordId, so re-exporting the same range updates rather than duplicates. [import] reads only what this app
@@ -282,7 +284,7 @@ class HealthConnectExporter(
     /** Exports everything in [from, to] (epoch seconds). Returns the number of records written. */
     suspend fun export(from: Long, to: Long, now: Long = System.currentTimeMillis() / 1000): Int = withContext(work) {
         val records = mutableListOf<Record>()
-        records += heartRate(from, to)
+        records += heartRate(from, to, now)
         records += steps(from, to)
         records += workouts(dao.appWorkoutsOnce(from, to))
         val strapSessions = strapWorkouts(from, to)
@@ -422,7 +424,7 @@ class HealthConnectExporter(
         val end = w.end ?: return 0
         val (from, to) = AutoHealthConnect.workoutRange(w.from, end, now)
         val (kcal, kcalRanges) = calories(w.from, end, now)
-        val records = heartRate(from, to) + steps(from, to) + workouts(listOf(w)) + kcal
+        val records = heartRate(from, to, now) + steps(from, to) + workouts(listOf(w)) + kcal
         // A strap workout this one now overlaps was written before it was known; its record goes.
         val strap = strapWorkouts(w.from, end)
         store.writeSerially(writeLock, records, kcalRanges) { dropStaleStrapWorkouts(w.from, end, strap) }
@@ -500,24 +502,42 @@ class HealthConnectExporter(
     /**
      * Heart rate: one record per hour with all samples in it. Its id is the hour, so it replaces the hour's record
      * written before, and [from] and [to] reach out to whole hours: a range starting mid hour would write that hour's
-     * later part over the whole of it.
+     * later part over the whole of it. The workouts' readings in those hours are merged in, at their stored resolution
+     * ([heartRateRecords]). The record carries [now] as its version: a record written at one a minute, and so at
+     * version 1 before, is replaced by one with the workout's seconds in it.
      */
-    internal suspend fun heartRate(from: Long, to: Long): List<Record> {
-        val first = Math.floorDiv(from, 3600L) * 3600
-        val last = (Math.floorDiv(to, 3600L) + 1) * 3600 - 1
-        val hr = dao.heartRateOnce(first, last) + dao.activityOnce(first, last)
+    internal suspend fun heartRate(from: Long, to: Long, now: Long = System.currentTimeMillis() / 1000): List<Record> {
+        val (first, last) = heartRateSpan(from, to)
+        // Workouts first: where a workout and the strap's stream share a second, the workout's reading is kept.
+        val phone = dao.appWorkoutHeartRateBetween(first, last).map { HeartRateSample(it.timestamp, it.bpm) }
+        val workout = phone + dao.workoutHeartRateBetween(first, last).map { HeartRateSample(it.timestamp, it.bpm) }
+        val stream = dao.heartRateOnce(first, last) + dao.activityOnce(first, last)
             .mapNotNull { m -> m.heartRate?.takeIf { it in HeartRate.VALID }?.let { HeartRateSample(m.timestamp, it) } }
-        return hr.distinctBy { it.timestamp }.sortedBy { it.timestamp }.groupBy { it.timestamp / 3600 }.map { (hour, samples) ->
-            val start = hour * 3600
-            val end = samples.last().timestamp + 1 // not the end of the hour, which can be in the future
+        return heartRateRecords(workout.filter { it.bpm in HeartRate.VALID } + stream, now)
+    }
+
+    /**
+     * [heartRate]'s records for [samples], in the order given where two share a timestamp (the first is kept, so no
+     * timestamp is written twice). One record per hour, carrying [version]; each holds at most one sample a second, so
+     * at most 3600, a few tens of kilobytes at most.
+     */
+    internal fun heartRateRecords(samples: List<HeartRateSample>, version: Long): List<HeartRateRecord> =
+        samples.distinctBy { it.timestamp }.sortedBy { it.timestamp }
+            .groupBy { it.timestamp / SECONDS_PER_HOUR }.map { (hour, hourSamples) ->
+            val start = hour * SECONDS_PER_HOUR
+            val end = hourSamples.last().timestamp + 1 // not the end of the hour, which can be in the future
             HeartRateRecord(
                 startTime = Instant.ofEpochSecond(start), startZoneOffset = offset(start),
                 endTime = Instant.ofEpochSecond(end), endZoneOffset = offset(end),
-                samples = samples.map { HeartRateRecord.Sample(Instant.ofEpochSecond(it.timestamp), it.bpm.toLong()) },
-                metadata = meta("hr:$start"),
+                samples = hourSamples.map { HeartRateRecord.Sample(Instant.ofEpochSecond(it.timestamp), it.bpm.toLong()) },
+                metadata = meta("hr:$start", version),
             )
         }
-    }
+
+    /** The whole hours [from, to] reaches, as heart rate is read and written: from the first hour's start to the last's end. */
+    private fun heartRateSpan(from: Long, to: Long): Pair<Long, Long> =
+        Math.floorDiv(from, SECONDS_PER_HOUR) * SECONDS_PER_HOUR to
+            (Math.floorDiv(to, SECONDS_PER_HOUR) + 1) * SECONDS_PER_HOUR - 1
 
     private suspend fun steps(from: Long, to: Long): List<Record> = dao.activityOnce(from, to).filter { Summaries.steps(it) > 0 }.map { m ->
         StepsRecord(
