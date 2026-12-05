@@ -21,4 +21,8 @@
     <string name="ask_end_you_line">%1$d 分钟后询问是否结束</string>
     <string name="ask_end_you_line_some">部分运动会询问是否结束</string>
     <string name="ask_end_you_line_off">询问是否结束已关闭</string>
+    <string name="workout_live_section">实时更新</string>
+    <string name="workout_live_switch">显示在状态栏和 Now Bar 中</string>
+    <string name="workout_live_switch_note">运动时长以实时更新显示，而不是黑色卡片</string>
+    <string name="workout_live_footnote">在 One UI 上，可能还需要在“开发者选项”中开启“为所有应用启用实时通知”。</string>
 </resources>

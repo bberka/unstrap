@@ -21,4 +21,8 @@
     <string name="ask_end_you_line">Preguntar si terminar tras %1$d min</string>
     <string name="ask_end_you_line_some">Preguntar si terminar en algunos deportes</string>
     <string name="ask_end_you_line_off">Preguntar si terminar está desactivado</string>
+    <string name="workout_live_section">Actualizaciones en vivo</string>
+    <string name="workout_live_switch">Mostrar en la barra de estado y en la Now Bar</string>
+    <string name="workout_live_switch_note">El tiempo del entrenamiento aparece como actualización en vivo, no como tarjeta negra</string>
+    <string name="workout_live_footnote">En One UI puede hacer falta activar «Notificaciones en vivo para todas las apps» en Opciones de desarrollador.</string>
 </resources>

@@ -295,6 +295,19 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
         store.edit { it[routeRoadsKey] = on }
     }
 
+    private val workoutLiveUpdatesKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.WORKOUT_LIVE_UPDATES)
+
+    /**
+     * On Samsung, whether a workout shows as a Live Update (the status bar chip and the Now Bar) instead of the black
+     * card. Off by default, since One UI shows the chip only for apps it lists, unless Developer options allows all
+     * apps. Phones other than Samsung don't read it.
+     */
+    val workoutLiveUpdates: Flow<Boolean> = read { it[workoutLiveUpdatesKey] ?: false }
+
+    suspend fun setWorkoutLiveUpdates(on: Boolean) {
+        store.edit { it[workoutLiveUpdatesKey] = on }
+    }
+
     private val workoutLiveViewKey = androidx.datastore.preferences.core.intPreferencesKey(SettingsKeys.WORKOUT_LIVE_VIEW)
 
     /** The live view a GPS workout was left on, Heart (0) or Map (1); the next one opens on it. Heart by default. */
@@ -961,6 +974,7 @@ object SettingsKeys {
     const val WEAR_REMINDER = "wear_reminder"
     const val STRAP_SESSIONS = "strap_sessions"
     const val ROUTE_ROADS = "route_roads"
+    const val WORKOUT_LIVE_UPDATES = "workout_live_updates"
     const val WORKOUT_LIVE_VIEW = "workout_live_view"
     const val WORKOUT_SIDES = "workout_sides"
     const val ASK_END_ON = "ask_end_on"

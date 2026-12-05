@@ -6,6 +6,7 @@
 package org.openstrap.app.ui.root
 
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,6 +50,7 @@ import org.openstrap.app.data.settings.UserProfile
 import org.openstrap.app.data.sleepNeed
 import org.openstrap.app.device.ConnectionState
 import org.openstrap.app.device.WorkoutState
+import org.openstrap.app.presentation.WorkoutLiveUpdates
 import org.openstrap.app.ui.alarms.AlarmsScreen
 import org.openstrap.app.ui.alarms.AlarmsViewModel
 import org.openstrap.app.ui.alarms.HealthAlertsScreen
@@ -260,8 +262,11 @@ private fun DataPage(
         Page.WorkoutSettings -> {
             val askToEnd by hooks.rootVm.askToEnd.collectAsStateWithLifecycle()
             val maxHr by hooks.workoutsVm.maxHeartRate.collectAsStateWithLifecycle()
+            val liveUpdates by hooks.rootVm.workoutLiveUpdates.collectAsStateWithLifecycle()
             WorkoutSettingsScreen(
                 askToEnd, maxHr, padding, onAskToEnd = hooks.rootVm::setAskToEnd, onHeartZones = { open(Page.HeartZones) },
+                liveUpdatesOffered = WorkoutLiveUpdates.offered(Build.VERSION.SDK_INT, Build.MANUFACTURER),
+                liveUpdates = liveUpdates, onLiveUpdates = hooks.rootVm::setWorkoutLiveUpdates,
                 onBack = close,
             )
         }
