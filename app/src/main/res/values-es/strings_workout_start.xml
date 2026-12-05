@@ -89,7 +89,6 @@
     <string name="workout_start_zone_note">Toca una zona, o dos para un rango</string>
     <string name="workout_start_intervals_note_distance">Una vibración en cada repetición de %1$s, %2$s en total</string>
     <string name="workout_start_intervals_note_time">Una vibración en cada repetición de %1$s, %2$s en total</string>
-    <string name="workout_start_ask_to_end">Preguntar para finalizar al detener</string>
     <string name="workout_start_ask_to_end_note">Una vibración tras 8 min sin moverte</string>
     <string name="workout_start_turn_on_location">Activar la ubicación</string>
     <string name="workout_ready_connected">Banda conectada</string>

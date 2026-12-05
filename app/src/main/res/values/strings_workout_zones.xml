@@ -58,8 +58,6 @@
     <string name="workout_zones_set_title">Your max heart rate</string>
     <!-- The note in the sheet for typing your max. -->
     <string name="workout_zones_set_note">From a test or a race you ran flat out. Your zones follow it.</string>
-    <!-- The field's label in the sheet for typing your max. -->
-    <string name="workout_zones_set_field">Max heart rate</string>
     <!-- The sheet's save button. -->
     <string name="workout_zones_save">Save</string>
 </resources>

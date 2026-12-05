@@ -277,7 +277,7 @@ class DesignTokenTest {
          * (audit section 4). The list shrinks with each step and never grows.
          */
         val typeNotMigrated = mapOf(
-            "glow/GlowCharts.kt" to 4,
+            "glow/GlowCharts.kt" to 3,
         )
     }
 }

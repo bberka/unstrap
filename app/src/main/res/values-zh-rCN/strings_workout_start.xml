@@ -81,7 +81,6 @@
     <string name="workout_start_zone_note">轻点一个区间，或两个设定范围</string>
     <string name="workout_start_intervals_note_distance">每组 %1$s 振动一次，共 %2$s</string>
     <string name="workout_start_intervals_note_time">每组 %1$s 振动一次，共 %2$s</string>
-    <string name="workout_start_ask_to_end">停止运动时询问是否结束</string>
     <string name="workout_start_ask_to_end_note">静止 8 分钟后振动</string>
     <string name="workout_start_turn_on_location">开启定位</string>
     <string name="workout_ready_connected">手环已连接</string>
