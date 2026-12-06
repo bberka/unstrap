@@ -350,9 +350,10 @@ class MoveReminderController(
         private const val SLEEP_SESSION_WINDOW_S = 15 * 60L
         private const val SLEEP_MINUTE_WINDOW_S = 30 * 60L
 
-        /** Checks synced sleep sessions and recent activity minutes for ongoing or just-ended sleep. */
+        /** Checks synced sleep sessions (via SleepSource) and recent activity minutes for ongoing or just-ended sleep. */
         suspend fun detectSleep(dao: org.openstrap.app.data.db.HealthDao, nowSeconds: Long): Boolean {
-            val recentSessions = dao.sleepSessionsOnce(nowSeconds - SLEEP_SESSION_WINDOW_S, nowSeconds + MINUTES_PER_HOUR)
+            val recentSessions = org.openstrap.app.data.SleepSource(dao)
+                .sessionsOnce(nowSeconds - SLEEP_SESSION_WINDOW_S, nowSeconds + MINUTES_PER_HOUR)
             if (recentSessions.any { it.start <= nowSeconds && it.end >= nowSeconds - SLEEP_SESSION_WINDOW_S }) {
                 return true
             }
