@@ -49,6 +49,7 @@ import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
 import java.net.InetAddress
+import java.net.Socket
 import java.net.URL
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
@@ -283,12 +284,14 @@ class LanServerTest {
         try {
             // Disabled by default
             assertEquals(LanServerState.Off, controller.state.value)
+            assertFalse(env.monitoringActive)
 
             // Enable -> binds on configured port (pick an available high port)
             val testPort = 18_443
             settings.setLanServerPort(testPort)
             settings.setLanServerEnabled(true)
             waitUntil { controller.state.value is LanServerState.Running }
+            assertTrue(env.monitoringActive)
             val running = controller.state.value as LanServerState.Running
             assertEquals(testPort, running.port)
             assertFalse(running.mdnsActive)
@@ -325,6 +328,7 @@ class LanServerTest {
             // Disable -> stops cleanly
             settings.setLanServerEnabled(false)
             waitUntil { controller.state.value == LanServerState.Off }
+            assertFalse(env.monitoringActive)
         } finally {
             controller.stop()
         }
@@ -365,6 +369,109 @@ class LanServerTest {
         try {
             runCatching { request(server.boundPort, "/v1/status", token = "token") }
             waitUntil { log.any { it.startsWith("lan client dropped") } }
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun `plain HTTP probe does not crash the server and subsequent HTTPS requests succeed`() {
+        val token = "probe-token"
+        val log = CopyOnWriteArrayList<String>()
+        val server = LanServer(
+            strap = strap,
+            dao = db.healthDao(),
+            exporter = exporter,
+            tls = tls,
+            tokenProvider = { token },
+            allowLiveHeartRateProvider = { false },
+            options = LanServerOptions(nowEpochSeconds = { nowEpoch }, log = { log.add(it) }),
+        )
+        server.start(port = 0, bindAddress = InetAddress.getByName("127.0.0.1"))
+        try {
+            // Send plain HTTP over a raw TCP socket to the TLS listener.
+            Socket("127.0.0.1", server.boundPort).use { raw ->
+                raw.soTimeout = 2000
+                raw.getOutputStream().write("GET /v1/status HTTP/1.1\r\nHost: localhost\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                raw.getOutputStream().flush()
+                runCatching { raw.getInputStream().read() }
+            }
+            waitUntil { log.any { it.startsWith("lan client dropped") } }
+
+            // Server must still be alive and serving valid HTTPS requests.
+            val ok = request(server.boundPort, "/v1/status", token = token)
+            assertEquals(200, ok.code)
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun `disabling live heart rate mid-stream closes the stream and releases the strap immediately`() {
+        val token = "hr-toggle-token"
+        var allowLiveHr = true
+        val server = LanServer(
+            strap = strap,
+            dao = db.healthDao(),
+            exporter = exporter,
+            tls = tls,
+            tokenProvider = { token },
+            allowLiveHeartRateProvider = { allowLiveHr },
+            options = LanServerOptions(
+                nowEpochSeconds = { nowEpoch },
+                keepaliveIntervalMs = 50L,
+            ),
+        )
+        server.start(port = 0, bindAddress = InetAddress.getByName("127.0.0.1"))
+        try {
+            val conn = openHttps(server.boundPort, "/v1/events/heart-rate", token)
+            assertEquals(200, conn.responseCode)
+            try {
+                waitUntil { strap.lanHrTransitions == listOf(true) }
+
+                // Toggle live HR off while the client still holds the socket open.
+                allowLiveHr = false
+                waitUntil { strap.lanHrTransitions == listOf(true, false) }
+                assertEquals(listOf(true, false), strap.lanHrTransitions)
+            } finally {
+                conn.disconnect()
+            }
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun `sync changes pagination advances nextSince to page max timestamp without duplicating boundary rows`() = runBlocking {
+        val token = "page-token"
+        db.healthDao().insertHeartRate(
+            listOf(
+                HeartRateSample(timestamp = 1_750_000_100L, bpm = 60),
+                HeartRateSample(timestamp = 1_750_000_200L, bpm = 64),
+                HeartRateSample(timestamp = 1_750_000_300L, bpm = 68),
+            ),
+        )
+        nowEpoch = 1_750_000_500L
+        val server = startLoopbackServer(token = token)
+        try {
+            val page1 = JSONObject(request(server.boundPort, "/v1/sync/changes?since=0&limit=2", token = token).body)
+            assertTrue(page1.getBoolean("hasMore"))
+            assertEquals(2, page1.getInt("rowCount"))
+            assertEquals(1_750_000_200L, page1.getLong("nextSince"))
+            val rows1 = page1.getJSONObject("tables").getJSONObject("heart_rate").getJSONArray("rows")
+            assertEquals(2, rows1.length())
+            assertEquals(60, rows1.getJSONArray(0).getInt(2))
+            assertEquals(64, rows1.getJSONArray(1).getInt(2))
+
+            // Next page starts strictly after nextSince (exclusive), so timestamp 1_750_000_200 is not duplicated.
+            val nextSince = page1.getLong("nextSince")
+            val page2 = JSONObject(request(server.boundPort, "/v1/sync/changes?since=$nextSince&limit=2", token = token).body)
+            assertFalse(page2.getBoolean("hasMore"))
+            assertEquals(1, page2.getInt("rowCount"))
+            assertEquals(nowEpoch, page2.getLong("nextSince"))
+            val rows2 = page2.getJSONObject("tables").getJSONObject("heart_rate").getJSONArray("rows")
+            assertEquals(1, rows2.length())
+            assertEquals(68, rows2.getJSONArray(0).getInt(2))
         } finally {
             server.stop()
         }
@@ -454,11 +561,17 @@ class LanServerTest {
     private class FakeLanEnvironment(initial: LanNetworkState) : LanEnvironment {
         private val _state = MutableStateFlow(initial)
         override val state: StateFlow<LanNetworkState> = _state.asStateFlow()
+        var monitoringActive = false
+            private set
         var mdnsRegistrations = 0
         var mdnsUnregistrations = 0
 
         fun setState(next: LanNetworkState) {
             _state.value = next
+        }
+
+        override fun setMonitoring(enabled: Boolean) {
+            monitoringActive = enabled
         }
 
         override fun registerMdns(port: Int, fingerprintPrefix: String): Boolean {

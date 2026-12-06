@@ -1,8 +1,11 @@
 package org.openstrap.app.ui.device
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -106,9 +109,15 @@ fun LanServerPage(
     val copiedMsg = stringResource(R.string.you_lan_copied)
     val rotatedMsg = stringResource(R.string.you_lan_token_rotated)
 
-    fun copyToClipboard(text: String) {
+    fun copyToClipboard(text: String, sensitive: Boolean = false) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        cm.setPrimaryClip(ClipData.newPlainText(clipLabel, text))
+        val clip = ClipData.newPlainText(clipLabel, text)
+        if (sensitive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+        cm.setPrimaryClip(clip)
         Toast.makeText(context, copiedMsg, Toast.LENGTH_SHORT).show()
     }
 
@@ -204,7 +213,7 @@ private fun LanStatusBanner(state: LanServerState) {
 private fun LanPairingGroup(
     config: LanServerConfig,
     state: LanServerState,
-    onCopy: (String) -> Unit,
+    onCopy: (String, Boolean) -> Unit,
 ) {
     val running = state as? LanServerState.Running
     val host = running?.hostAddress
@@ -222,12 +231,12 @@ private fun LanPairingGroup(
         footnote = stringResource(R.string.you_lan_qr_note),
     ) {
         if (pairingUri != null) {
-            LanQrCard(pairingUri, onCopy = onCopy)
+            LanQrCard(pairingUri, onCopy = { onCopy(it, true) })
         }
         NavRow(
             title = stringResource(R.string.you_lan_address),
             value = addressText,
-            onClick = if (host != null) ({ onCopy(addressText) }) else null,
+            onClick = if (host != null) ({ onCopy(addressText, false) }) else null,
             below = true,
             divider = pairingUri != null,
             icon = AppIcons.Copy,
@@ -236,7 +245,7 @@ private fun LanPairingGroup(
             NavRow(
                 title = stringResource(R.string.you_lan_token),
                 value = maskToken(config.token),
-                onClick = { onCopy(config.token) },
+                onClick = { onCopy(config.token, true) },
                 below = true,
                 icon = AppIcons.Copy,
             )
@@ -245,7 +254,7 @@ private fun LanPairingGroup(
             NavRow(
                 title = stringResource(R.string.you_lan_fingerprint),
                 value = fingerprint.take(FINGERPRINT_PREVIEW_CHARS),
-                onClick = { onCopy(running.fingerprintSha256) },
+                onClick = { onCopy(running.fingerprintSha256, false) },
                 below = true,
                 icon = AppIcons.Copy,
             )

@@ -98,6 +98,7 @@ class LanServerController(
         reconcileJob?.cancel()
         reconcileJob = null
         stopServer()
+        environment.setMonitoring(false)
         _state.value = LanServerState.Off
     }
 
@@ -112,6 +113,7 @@ class LanServerController(
     }
 
     private suspend fun reconcile(config: LanServerConfig, net: LanNetworkState) {
+        environment.setMonitoring(config.enabled)
         val tokenChanged = lastToken.isNotEmpty() && lastToken != config.token
         lastToken = config.token
         currentConfig = config
