@@ -150,7 +150,8 @@ fun GlowWorkoutLiveScreen(
                             contentPadding, controls, onSkip, onAddRest, split, compact, kcal, stats, zoneSeconds,
                         )
                     family == Workouts.Family.MindBody -> LiveMindScreen(r, liveHeartRate, recent, connection,
-                        contentPadding, controls, split, compact, stats, zoneSeconds, kcal)
+                        contentPadding, controls, split, compact, stats, zoneSeconds, kcal,
+                        history = remember(history, recent) { WorkoutCopy.readings(history, recent) })
                     family == Workouts.Family.Games ->
                         LiveGameScreen(
                             r, liveHeartRate, remember(history, recent) { WorkoutCopy.readings(history, recent) }, stats, zoneSeconds,
@@ -159,7 +160,8 @@ fun GlowWorkoutLiveScreen(
                     // Indoor cardio, a distance sport without GPS, strength without sets, and HIIT's Free, which has no timer:
                     // heart rate only, laps mark the rounds.
                     else -> LiveIndoorScreen(r, liveHeartRate, recent, stats, zoneSeconds, connection, contentPadding,
-                        controls, onLap, kcal, split, compact)
+                        controls, onLap, kcal, split, compact,
+                        history = remember(history, recent) { WorkoutCopy.readings(history, recent) })
                 }
             }
         }

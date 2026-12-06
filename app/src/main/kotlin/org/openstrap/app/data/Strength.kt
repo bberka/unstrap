@@ -125,14 +125,16 @@ object Strength {
      * sets, total reps, total kg volume, heaviest set, and Epley estimated 1RM.
      */
     fun exerciseBreakdowns(sets: List<org.openstrap.app.data.db.AppWorkoutSet>): List<ExerciseBreakdown> {
-        val grouped = LinkedHashMap<String, MutableList<org.openstrap.app.data.db.AppWorkoutSet>>()
+        val grouped = LinkedHashMap<String, Pair<String, MutableList<org.openstrap.app.data.db.AppWorkoutSet>>>()
         sets.filter { it.end != null }.forEach { s ->
             val name = s.exercise?.trim()?.takeIf { it.isNotEmpty() }
-            if (name != null) grouped.getOrPut(name) { mutableListOf() } += s
+            if (name != null) {
+                grouped.getOrPut(name.lowercase()) { name to mutableListOf() }.second += s
+            }
         }
-        return grouped.map { (name, list) ->
+        return grouped.values.map { (name, list) ->
             val reps = list.sumOf { it.reps ?: 0 }
-            val volume = kgLifted(list)
+            val volume = kgLifted(list)?.takeIf { it > 0f }
             val weighted = list.filter { it.weightKg != null && it.weightKg > 0f && (it.reps ?: 0) > 0 }
             val best = weighted.maxWithOrNull(compareBy<org.openstrap.app.data.db.AppWorkoutSet> { it.weightKg!! }.thenBy { it.reps!! })
             val est1Rm = weighted.mapNotNull { s ->

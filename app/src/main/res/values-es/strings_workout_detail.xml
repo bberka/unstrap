@@ -93,10 +93,12 @@
     <string name="workout_detail_exercises_title">Ejercicios</string>
     <plurals name="workout_detail_exercise_sets_reps">
         <item quantity="one">%1$d serie, %2$s rep.</item>
+        <item quantity="many">%1$d series, %2$s rep.</item>
         <item quantity="other">%1$d series, %2$s rep.</item>
     </plurals>
     <plurals name="workout_detail_exercise_sets_reps_1rm">
         <item quantity="one">%1$d serie, %2$s rep., 1RM est. %3$s kg</item>
+        <item quantity="many">%1$d series, %2$s rep., 1RM est. %3$s kg</item>
         <item quantity="other">%1$d series, %2$s rep., 1RM est. %3$s kg</item>
     </plurals>
     <string name="workout_detail_exercise_volume_kg">%1$s kg</string>

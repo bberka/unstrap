@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -279,6 +280,7 @@ internal fun WeightEntrySheet(
     val weightKg = typed?.let { if (imperial) Units.lbToKg(it) else it }
         ?.takeIf { it in BodyWeightRepository.MIN_WEIGHT_KG..BodyWeightRepository.MAX_WEIGHT_KG }
     val epochSeconds = date.atTime(hour, minute).atZone(zone).toEpochSecond()
+    val inFuture = date == today && epochSeconds > openedNow().toEpochSecond()
     HaloSheet(
         onDismiss,
         stringResource(if (row == null) R.string.you_weight_sheet_add else R.string.you_weight_sheet_edit),
@@ -286,7 +288,7 @@ internal fun WeightEntrySheet(
             ButtonPair(
                 stringResource(R.string.you_action_cancel), onDismiss,
                 stringResource(R.string.you_action_save), { weightKg?.let { onSave(it, epochSeconds) } },
-                rightEnabled = weightKg != null,
+                rightEnabled = weightKg != null && !inFuture,
             )
         },
     ) {
@@ -311,9 +313,18 @@ internal fun WeightEntrySheet(
             )
         }
     }
-    if (pickDate) WeightDateSheet(date, today, { date = it; pickDate = false }, { pickDate = false })
+    if (pickDate) WeightDateSheet(date, today, { picked ->
+        date = picked
+        val now = openedNow()
+        if (picked == today && LocalTime.of(hour, minute).isAfter(now.toLocalTime())) {
+            hour = now.hour
+            minute = now.minute
+        }
+        pickDate = false
+    }, { pickDate = false })
     if (pickTime) {
-        WeightTimeSheet(hour, minute, { h, m -> hour = h; minute = m; pickTime = false }, { pickTime = false })
+        val maxTime = if (date == today) openedNow().toLocalTime() else null
+        WeightTimeSheet(hour, minute, maxTime, { h, m -> hour = h; minute = m; pickTime = false }, { pickTime = false })
     }
     if (confirmDelete && onDelete != null) {
         HaloConfirmSheet(
@@ -424,14 +435,22 @@ private fun DayCell(day: LocalDate, picked: Boolean, enabled: Boolean, onPick: (
  * from 59 to 0, and Save hands back [onSave]'s pair.
  */
 @Composable
-private fun WeightTimeSheet(hour: Int, minute: Int, onSave: (Int, Int) -> Unit, onDismiss: () -> Unit) {
+private fun WeightTimeSheet(
+    hour: Int,
+    minute: Int,
+    maxTime: LocalTime?,
+    onSave: (Int, Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var h by rememberSaveable { mutableIntStateOf(hour) }
     var m by rememberSaveable { mutableIntStateOf(minute) }
+    val inFuture = maxTime != null && LocalTime.of(h, m).isAfter(maxTime)
     HaloSheet(
         onDismiss, stringResource(R.string.you_weight_pick_time),
         footer = {
             ButtonPair(
                 stringResource(R.string.you_action_cancel), onDismiss, stringResource(R.string.you_action_save), { onSave(h, m) },
+                rightEnabled = !inFuture,
             )
         },
     ) {
@@ -482,7 +501,7 @@ private fun WeightHealthConnectSyncRow(sync: WeightHcSync, onSync: () -> Unit) {
         icon = AppIcons.Heart,
     )
     if (sync is WeightHcSync.Done && sync.imported > 0) {
-        HaloNote(stringResource(R.string.you_weight_hc_imported, sync.imported))
+        HaloNote(pluralStringResource(R.plurals.you_weight_hc_imported, sync.imported, sync.imported))
     }
 }
 

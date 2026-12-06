@@ -18,7 +18,9 @@
     <string name="you_weight_stamp_source">%1$s，%2$s</string>
     <string name="you_weight_hc_import">从 Health Connect 同步</string>
     <string name="you_weight_hc_syncing">正在同步</string>
-    <string name="you_weight_hc_imported">已从 Health Connect 导入 %1$d 条</string>
+    <plurals name="you_weight_hc_imported">
+        <item quantity="other">已从 Health Connect 导入 %1$d 条</item>
+    </plurals>
     <string name="you_weight_history">历史</string>
     <string name="you_weight_sheet_add">记录体重</string>
     <string name="you_weight_sheet_edit">编辑体重</string>

@@ -76,6 +76,7 @@ private const val SPOT_LIT = 0.55f
  * is on the other half of a folded phone, so this half leaves it out, and [compact] (a short half) drops the ring
  * around the time.
  */
+@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun LiveMindScreen(
     r: WorkoutState.Recording,
@@ -91,7 +92,9 @@ internal fun LiveMindScreen(
         List(org.openstrap.app.data.Workouts.ZONES) { 0 },
     ),
     kcal: org.openstrap.app.data.WorkoutRecorder.Kcal? = null,
+    history: List<Pair<Long, Int>> = recent,
 ) {
+    val pager = rememberLiveStatsPagerState()
     val connected = connection is ConnectionState.Connected
     val bpm = liveHeartRate.takeIf { connected && !r.paused }
     val active = activeSecondsState(r)
@@ -164,8 +167,9 @@ internal fun LiveMindScreen(
             LiveStatsPager(
                 r, color, connected, contentPadding, controls, time = null, quiet = true, tapHint = !compact,
                 onPageChange = { page = it },
+                pager = pager,
                 main = main,
-                statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, history = recent) },
+                statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, history = history) },
             )
         }
         // Dimmed, the first touch only lights the screen: the veil takes it.
