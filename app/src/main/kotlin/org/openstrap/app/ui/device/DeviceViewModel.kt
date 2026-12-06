@@ -26,6 +26,7 @@ import org.openstrap.app.data.BackupRepository
 import org.openstrap.app.data.BackupResult
 import org.openstrap.app.data.catching
 import org.openstrap.app.data.settings.BackupFrequency
+import org.openstrap.app.data.settings.BuzzPattern
 import org.openstrap.app.data.settings.MoveReminderSettings
 import org.openstrap.app.data.settings.PairedDevice
 import org.openstrap.app.data.settings.QuietHours
@@ -107,6 +108,7 @@ class DeviceViewModel(
 
     fun setWearReminder(on: Boolean) = viewModelScope.launch { settings.setWearReminder(on) }
     fun setMoveReminder(value: MoveReminderSettings) = viewModelScope.launch { settings.setMoveReminder(value) }
+    fun previewBuzz(pattern: BuzzPattern) = viewModelScope.launch { catching { strap.buzz(pattern.millis) } }
     fun updateQuietHours(change: (QuietHours) -> QuietHours) = viewModelScope.launch {
         quietWrites.withLock { settings.setQuietHours(change(settings.quietHours.first())) }
     }

@@ -49,6 +49,7 @@ object SettingsBackup {
             MOVE_REMINDER_ON to Type.BOOLEAN,
             MOVE_REMINDER_MINUTES to Type.INT,
             MOVE_REMINDER_BUZZ to Type.BOOLEAN,
+            MOVE_REMINDER_BUZZ_PATTERN to Type.STRING,
             WORKOUT_LIVE_UPDATES to Type.BOOLEAN,
             WORKOUT_LIVE_VIEW to Type.INT,
             WORKOUT_SIDES to Type.STRING,
