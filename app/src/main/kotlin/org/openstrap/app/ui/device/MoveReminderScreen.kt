@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import org.openstrap.app.R
+import org.openstrap.app.data.settings.BuzzPattern
 import org.openstrap.app.data.settings.MoveReminderSettings
 import org.openstrap.app.data.settings.QuietHours
 import org.openstrap.app.device.MoveReminderCopy
@@ -32,10 +33,12 @@ fun MoveReminderScreen(
     onChange: (MoveReminderSettings) -> Unit,
     onQuietHours: () -> Unit,
     onBack: () -> Unit,
+    onPreviewBuzz: (BuzzPattern) -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     var intervalOpen by rememberSaveable { mutableStateOf(false) }
     var customOpen by rememberSaveable { mutableStateOf(false) }
+    var patternOpen by rememberSaveable { mutableStateOf(false) }
 
     HaloPageList(contentPadding, variant = PageVariant.Settings) {
         item { HaloPageHeader(stringResource(R.string.move_reminder_title), onBack) }
@@ -60,6 +63,13 @@ fun MoveReminderScreen(
                         state.buzzStrap,
                         { on -> onChange(state.copy(buzzStrap = on)) },
                     )
+                    if (state.buzzStrap) {
+                        NavRow(
+                            stringResource(R.string.you_phone_pattern),
+                            state.buzzPattern.label,
+                            onClick = { patternOpen = true },
+                        )
+                    }
                     NavRow(
                         stringResource(R.string.you_phone_quiet),
                         quietHoursRowSummary(quietHours),
@@ -109,6 +119,21 @@ fun MoveReminderScreen(
                 onChange(state.copy(intervalMinutes = minutes))
             },
             onDismiss = { customOpen = false },
+        )
+    }
+
+    if (patternOpen) {
+        SegmentSheet(
+            stringResource(R.string.you_phone_pattern),
+            BuzzPattern.entries.map { it.label },
+            state.buzzPattern.ordinal,
+            onSave = { index ->
+                val chosen = BuzzPattern.entries[index]
+                patternOpen = false
+                onChange(state.copy(buzzPattern = chosen))
+                onPreviewBuzz(chosen)
+            },
+            onDismiss = { patternOpen = false },
         )
     }
 }

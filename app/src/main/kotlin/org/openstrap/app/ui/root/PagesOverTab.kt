@@ -239,6 +239,7 @@ private fun StrapPage(
                 onChange = hooks.deviceVm::setMoveReminder,
                 onQuietHours = { open(Page.QuietHours) },
                 onBack = close,
+                onPreviewBuzz = hooks.deviceVm::previewBuzz,
             )
         }
         Page.QuietHours -> {

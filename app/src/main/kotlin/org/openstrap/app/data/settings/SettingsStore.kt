@@ -252,6 +252,7 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
     private val moveReminderOnKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.MOVE_REMINDER_ON)
     private val moveReminderMinutesKey = androidx.datastore.preferences.core.intPreferencesKey(SettingsKeys.MOVE_REMINDER_MINUTES)
     private val moveReminderBuzzKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.MOVE_REMINDER_BUZZ)
+    private val moveReminderBuzzPatternKey = stringPreferencesKey(SettingsKeys.MOVE_REMINDER_BUZZ_PATTERN)
 
     /**
      * Phone-side move reminder: notifies (and optionally buzzes the strap) after [MoveReminderSettings.intervalMinutes]
@@ -263,6 +264,7 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
             intervalMinutes = (prefs[moveReminderMinutesKey] ?: MoveReminderSettings.DEFAULT_INTERVAL_MINUTES)
                 .coerceIn(MoveReminderSettings.RANGE),
             buzzStrap = prefs[moveReminderBuzzKey] ?: true,
+            buzzPattern = BuzzPattern.entries.firstOrNull { it.name == prefs[moveReminderBuzzPatternKey] } ?: BuzzPattern.TWO_SHORT,
         )
     }
 
@@ -272,6 +274,7 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
             it[moveReminderOnKey] = value.enabled
             it[moveReminderMinutesKey] = clamped
             it[moveReminderBuzzKey] = value.buzzStrap
+            it[moveReminderBuzzPatternKey] = value.buzzPattern.name
         }
     }
 
@@ -1027,6 +1030,7 @@ object SettingsKeys {
     const val MOVE_REMINDER_ON = "move_reminder_on"
     const val MOVE_REMINDER_MINUTES = "move_reminder_minutes"
     const val MOVE_REMINDER_BUZZ = "move_reminder_buzz"
+    const val MOVE_REMINDER_BUZZ_PATTERN = "move_reminder_buzz_pattern"
     const val STRAP_SESSIONS = "strap_sessions"
     const val ROUTE_ROADS = "route_roads"
     const val WORKOUT_LIVE_UPDATES = "workout_live_updates"
@@ -1126,6 +1130,7 @@ data class MoveReminderSettings(
     val enabled: Boolean = false,
     val intervalMinutes: Int = DEFAULT_INTERVAL_MINUTES,
     val buzzStrap: Boolean = true,
+    val buzzPattern: BuzzPattern = BuzzPattern.TWO_SHORT,
 ) {
     companion object {
         const val DEFAULT_INTERVAL_MINUTES = 60

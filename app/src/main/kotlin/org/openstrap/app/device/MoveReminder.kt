@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import org.openstrap.app.MainActivity
 import org.openstrap.app.R
 import org.openstrap.app.data.catching
-import org.openstrap.app.data.settings.BuzzPattern
 import org.openstrap.app.data.settings.MoveReminderSettings
 import org.openstrap.app.data.settings.QuietHours
 import org.openstrap.app.data.settings.SettingsStore
@@ -335,7 +334,7 @@ class MoveReminderController(
             MoveReminder.Action.Notify -> {
                 notifier.show(observed.settings.intervalMinutes)
                 if (observed.settings.buzzStrap && !notifier.isDoNotDisturb()) {
-                    scope.launch { catching { strap.buzz(BuzzPattern.TWO_SHORT.millis) } }
+                    scope.launch { catching { strap.buzz(observed.settings.buzzPattern.millis) } }
                 }
             }
             MoveReminder.Action.Clear -> notifier.clear()
