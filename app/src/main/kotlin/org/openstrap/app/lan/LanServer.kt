@@ -1,6 +1,7 @@
 package org.openstrap.app.lan
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -31,10 +32,10 @@ import java.io.OutputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.net.SocketException
 import java.security.MessageDigest
 import java.util.Collections
 import java.util.Locale
+import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLServerSocket
 
@@ -94,26 +95,35 @@ class LanServer(
         val endpoint = if (bindAddress != null) InetSocketAddress(bindAddress, port) else InetSocketAddress(port)
         socket.bind(endpoint, BACKLOG)
 
-        val scope = CoroutineScope(SupervisorJob() + options.ioDispatcher)
+        val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+            options.log("lan server uncaught: ${throwable.message}")
+        }
+        val scope = CoroutineScope(SupervisorJob() + options.ioDispatcher + exceptionHandler)
+        val connectionPermits = Semaphore(MAX_CONCURRENT_CLIENTS)
         serverSocket = socket
         serverScope = scope
         options.log("lan server listening on port ${socket.localPort}")
 
         scope.launch {
             while (isActive && !socket.isClosed) {
-                val client = LanHttp.acceptNext(socket, options.log) ?: break
-                openSockets.add(client)
-                _activeClients.value = openSockets.size
-                scope.launch {
-                    try {
-                        handleClient(client)
-                    } catch (e: IOException) {
-                        // The client left, or stop() closed its socket, mid-request. Uncaught, this would end the app.
-                        options.log("lan client dropped: ${e.message}")
-                    } finally {
-                        openSockets.remove(client)
-                        _activeClients.value = openSockets.size
-                        runCatching { client.close() }
+                val client = LanHttp.acceptNext(socket, options.log) ?: continue
+                if (!connectionPermits.tryAcquire()) {
+                    options.log("lan client rejected: too many concurrent connections")
+                    runCatching { client.close() }
+                } else {
+                    openSockets.add(client)
+                    _activeClients.value = openSockets.size
+                    scope.launch {
+                        try {
+                            catching { handleClient(client) }.onFailure { e ->
+                                options.log("lan client dropped: ${e.message}")
+                            }
+                        } finally {
+                            openSockets.remove(client)
+                            _activeClients.value = openSockets.size
+                            runCatching { client.close() }
+                            connectionPermits.release()
+                        }
                     }
                 }
             }
@@ -341,6 +351,7 @@ class LanServer(
 
     companion object {
         private const val BACKLOG = 16
+        private const val MAX_CONCURRENT_CLIENTS = 16
         private const val READ_TIMEOUT_MS = 10_000
         private const val HTTP_OK = 200
         private const val HTTP_BAD_REQUEST = 400
@@ -386,10 +397,8 @@ private object LanHttp {
 
     fun acceptNext(socket: SSLServerSocket, log: (String) -> Unit): Socket? = try {
         socket.accept()
-    } catch (_: SocketException) {
-        null
     } catch (e: IOException) {
-        if (!socket.isClosed) log("lan accept error: $e")
+        if (!socket.isClosed) log("lan accept error: ${e.message}")
         null
     }
 
@@ -405,10 +414,14 @@ private object LanHttp {
             while (isActive) {
                 delay(keepaliveIntervalMs)
                 if (stopIf()) {
+                    runCatching { socket.close() }
                     streamJob.cancel()
                     break
                 }
-                runCatching { writer.sendKeepalive() }.onFailure { streamJob.cancel() }
+                runCatching { writer.sendKeepalive() }.onFailure {
+                    runCatching { socket.close() }
+                    streamJob.cancel()
+                }
             }
         }
         streamScope.launch {

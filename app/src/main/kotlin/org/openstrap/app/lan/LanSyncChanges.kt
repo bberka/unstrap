@@ -25,37 +25,46 @@ object LanSyncChanges {
     ): JSONObject {
         val clampedSince = sinceEpochSeconds.coerceAtLeast(0L)
         val clampedTo = maxOf(clampedSince, nowEpochSeconds)
+        val queryFrom = if (clampedSince < Long.MAX_VALUE) clampedSince + 1 else Long.MAX_VALUE
         val maxRows = limit.coerceIn(1, MAX_LIMIT)
 
         var totalRows = 0
         var hasMore = false
+        var maxTimestamp: Long? = null
         val tablesJson = JSONObject()
 
-        for (table in CSV_TABLES) {
-            if (hasMore) break
-            val collected = collectTable(table, dao, clampedSince, clampedTo, maxRows - totalRows)
-            if (collected.rows.length() > 0) {
-                val entry = JSONObject()
-                    .put("columns", JSONArray(table.header.split(",")))
-                    .put("rows", collected.rows)
-                tablesJson.put(table.file.removeSuffix(".csv"), entry)
-                totalRows += collected.rows.length()
-            }
-            if (collected.truncated) {
-                hasMore = true
+        if (queryFrom <= clampedTo) {
+            for (table in CSV_TABLES) {
+                if (hasMore) break
+                val collected = collectTable(table, dao, queryFrom, clampedTo, maxRows - totalRows)
+                if (collected.rows.length() > 0) {
+                    val entry = JSONObject()
+                        .put("columns", JSONArray(table.header.split(",")))
+                        .put("rows", collected.rows)
+                    tablesJson.put(table.file.removeSuffix(".csv"), entry)
+                    totalRows += collected.rows.length()
+                    collected.maxTimestamp?.let { ts ->
+                        maxTimestamp = maxOf(maxTimestamp ?: ts, ts)
+                    }
+                }
+                if (collected.truncated) {
+                    hasMore = true
+                }
             }
         }
+
+        val nextSince = if (hasMore) (maxTimestamp ?: clampedSince) else clampedTo
 
         return JSONObject()
             .put("apiVersion", 1)
             .put("since", clampedSince)
-            .put("nextSince", clampedTo)
+            .put("nextSince", nextSince)
             .put("hasMore", hasMore)
             .put("rowCount", totalRows)
             .put("tables", tablesJson)
     }
 
-    private class TableResult(val rows: JSONArray, val truncated: Boolean)
+    private class TableResult(val rows: JSONArray, val truncated: Boolean, val maxTimestamp: Long?)
 
     private suspend fun <T> collectTable(
         table: CsvTable<T>,
@@ -66,6 +75,8 @@ object LanSyncChanges {
     ): TableResult {
         val rows = JSONArray()
         var truncated = false
+        var maxTimestamp: Long? = null
+        val epochColIndex = table.header.split(",").indexOf(table.key.epoch)
         table.forEachPage(dao, from, to) { page ->
             if (truncated) return@forEachPage
             for (item in page) {
@@ -79,8 +90,12 @@ object LanSyncChanges {
                     rowJson.put(v ?: JSONObject.NULL)
                 }
                 rows.put(rowJson)
+                val ts = (values.getOrNull(epochColIndex) as? Number)?.toLong()
+                if (ts != null) {
+                    maxTimestamp = maxOf(maxTimestamp ?: ts, ts)
+                }
             }
         }
-        return TableResult(rows, truncated)
+        return TableResult(rows, truncated, maxTimestamp)
     }
 }

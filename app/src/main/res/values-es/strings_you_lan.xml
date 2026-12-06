@@ -12,6 +12,7 @@
     <string name="you_lan_banner_running_note"><xliff:g id="address" example="192.168.1.42:8443">%1$s</xliff:g>, <xliff:g id="clients" example="0 clients">%2$s</xliff:g></string>
     <plurals name="you_lan_clients">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> cliente</item>
+        <item quantity="many"><xliff:g id="count" example="1000000">%1$d</xliff:g> clientes</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> clientes</item>
     </plurals>
     <string name="you_lan_banner_paused">Servidor en pausa</string>

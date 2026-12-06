@@ -29,6 +29,7 @@ data class LanNetworkState(
  */
 interface LanEnvironment {
     val state: StateFlow<LanNetworkState>
+    fun setMonitoring(enabled: Boolean) {}
     fun registerMdns(port: Int, fingerprintPrefix: String): Boolean
     fun unregisterMdns()
 }
@@ -45,6 +46,7 @@ class AndroidLanEnvironment(
     override val state: StateFlow<LanNetworkState> = _state.asStateFlow()
 
     @Volatile private var registeredListener: NsdManager.RegistrationListener? = null
+    @Volatile private var monitoring: Boolean = false
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = refresh()
@@ -56,13 +58,22 @@ class AndroidLanEnvironment(
         override fun onReceive(ctx: Context?, intent: Intent?) = refresh()
     }
 
-    init {
-        runCatching { connectivity?.registerDefaultNetworkCallback(networkCallback) }
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_POWER_CONNECTED)
-            addAction(Intent.ACTION_POWER_DISCONNECTED)
+    @Synchronized
+    override fun setMonitoring(enabled: Boolean) {
+        if (enabled == monitoring) return
+        monitoring = enabled
+        if (enabled) {
+            refresh()
+            runCatching { connectivity?.registerDefaultNetworkCallback(networkCallback) }
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_POWER_CONNECTED)
+                addAction(Intent.ACTION_POWER_DISCONNECTED)
+            }
+            runCatching { context.registerReceiver(powerReceiver, filter) }
+        } else {
+            runCatching { connectivity?.unregisterNetworkCallback(networkCallback) }
+            runCatching { context.unregisterReceiver(powerReceiver) }
         }
-        runCatching { context.registerReceiver(powerReceiver, filter) }
     }
 
     fun refresh() {
