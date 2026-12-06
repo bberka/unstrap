@@ -139,7 +139,10 @@ class AppContainer(val app: Application) {
     )
 
     /** Phone-side move reminder (off by default): polls steps while enabled and notifies/buzzes after stillness. */
-    val moveReminder = org.openstrap.app.device.MoveReminderController(app, appScope, settings, strap, workout.state)
+    val moveReminder = org.openstrap.app.device.MoveReminderController(
+        app, appScope, settings, strap, workout.state,
+        isAsleep = { nowSec -> org.openstrap.app.device.MoveReminderController.detectSleep(database.healthDao(), nowSec) },
+    )
 }
 
 class OpenStrapApp : Application(), androidx.work.Configuration.Provider {

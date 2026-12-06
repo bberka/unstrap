@@ -148,7 +148,7 @@
     <string name="move_reminder_after">Remind after</string>
     <string name="move_reminder_buzz">Buzz the strap</string>
     <string name="move_reminder_buzz_note">Also vibrate the strap, outside Do Not Disturb.</string>
-    <string name="move_reminder_footnote">Watches the strap\'s step counter while it\'s connected and worn. Pauses during workouts and quiet hours.</string>
+    <string name="move_reminder_footnote">Watches the strap\'s step counter while it\'s connected and worn. Pauses during workouts, sleep, and quiet hours.</string>
     <string name="move_reminder_interval_sheet">Remind after</string>
     <string name="move_reminder_custom">Custom</string>
     <string name="move_reminder_custom_value">Custom (<xliff:g id="duration" example="1 hr 15 min">%1$s</xliff:g>)</string>

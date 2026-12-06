@@ -4,11 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.openstrap.app.data.db.ActivityMinute
 import org.openstrap.app.data.settings.MoveReminderSettings
 import org.openstrap.app.data.settings.QuietHours
 import org.openstrap.app.device.MoveReminder.Action
 import org.openstrap.app.device.MoveReminder.Inputs
 import org.openstrap.app.device.MoveReminder.Snapshot
+import org.openstrap.protocol.history.ActivityMode
 
 class MoveReminderTest {
     private val minuteMs = 60_000L
@@ -23,6 +25,7 @@ class MoveReminderTest {
         worn: Boolean? = true,
         workoutActive: Boolean = false,
         todaySteps: Int? = 1_000,
+        asleep: Boolean = false,
     ) = Inputs(
         nowMs = nowMin * minuteMs,
         minuteOfDay = minuteOfDay,
@@ -32,6 +35,7 @@ class MoveReminderTest {
         worn = worn,
         workoutActive = workoutActive,
         todaySteps = todaySteps,
+        asleep = asleep,
     )
 
     @Test fun `disabled by default never notifies and clears any shown notification`() {
@@ -123,5 +127,28 @@ class MoveReminderTest {
         assertEquals(Action.None, d1.action)
         val d2 = MoveReminder.evaluate(d1.next, inputs(nowMin = 90, intervalMinutes = 30, todaySteps = null))
         assertEquals(Action.None, d2.action)
+    }
+
+    @Test fun `suppressed and cleared when sleep is detected`() {
+        val sitting = MoveReminder.evaluate(Snapshot(), inputs(nowMin = 0, intervalMinutes = 30, todaySteps = 1_000)).next
+        val notified = MoveReminder.evaluate(sitting, inputs(nowMin = 30, intervalMinutes = 30, todaySteps = 1_000))
+        assertEquals(Action.Notify, notified.action)
+
+        val asleep = MoveReminder.evaluate(notified.next, inputs(nowMin = 35, intervalMinutes = 30, todaySteps = 1_000, asleep = true))
+        assertEquals(Action.Clear, asleep.action)
+        assertFalse(asleep.next.shown)
+
+        // Stillness timer resets during sleep so waking up does not immediately notify.
+        val woke = MoveReminder.evaluate(asleep.next, inputs(nowMin = 40, intervalMinutes = 30, todaySteps = 1_000, asleep = false))
+        assertEquals(Action.None, woke.action)
+
+        assertTrue(MoveReminder.isSleepMode(ActivityMode.REM))
+        assertTrue(MoveReminder.isSleepMode(ActivityMode.NREM))
+        assertTrue(MoveReminder.isSleepMode(ActivityMode.ON_BED))
+        assertTrue(MoveReminder.isSleepMode(ActivityMode.USER_SLEEP))
+        assertFalse(MoveReminder.isSleepMode(ActivityMode.SILENT))
+        assertFalse(MoveReminder.isSleepMode(ActivityMode.WALKING))
+        assertFalse(MoveReminder.isSleepMode(ActivityMode.BLANK))
+        assertFalse(MoveReminder.isSleepMode(ActivityMinute.KIND_FROM_EXTENDED))
     }
 }

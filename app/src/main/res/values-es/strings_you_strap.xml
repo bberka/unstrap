@@ -96,7 +96,7 @@
     <string name="move_reminder_after">Recordar tras</string>
     <string name="move_reminder_buzz">Vibrar en la pulsera</string>
     <string name="move_reminder_buzz_note">También vibra en la pulsera, fuera de No molestar.</string>
-    <string name="move_reminder_footnote">Revisa el contador de pasos de la pulsera mientras está conectada y puesta. Se pausa durante los entrenamientos y las horas de silencio.</string>
+    <string name="move_reminder_footnote">Revisa el contador de pasos de la pulsera mientras está conectada y puesta. Se pausa durante los entrenamientos, el sueño y las horas de silencio.</string>
     <string name="move_reminder_interval_sheet">Recordar tras</string>
     <string name="move_reminder_custom">Personalizado</string>
     <string name="move_reminder_custom_value">Personalizado (%1$s)</string>

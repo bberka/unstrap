@@ -17,7 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -64,26 +66,31 @@ internal fun TimeWheels(initial: Int, onChange: (Int) -> Unit, modifier: Modifie
     var hour by rememberSaveable { mutableIntStateOf(initial / MINUTES_AN_HOUR) }
     var minute by rememberSaveable { mutableIntStateOf(initial % MINUTES_AN_HOUR) }
     val minuteStep = remember { if (initial % MINUTES_AN_HOUR % MINUTE_STEP == 0) MINUTE_STEP else 1 }
-    SideEffect { onChange(hour * MINUTES_AN_HOUR + minute) }
+    val latestOnChange by rememberUpdatedState(onChange)
+    fun update(newHour: Int, newMinute: Int) {
+        hour = newHour
+        minute = newMinute
+        latestOnChange(newHour * MINUTES_AN_HOUR + newMinute)
+    }
     Box(modifier.fillMaxWidth().padding(vertical = Space.S4), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth().height(64.dp).clip(GlowLayout.TileShape).background(Greys.Control))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             if (use24Hour) {
-                Wheel((0 until HOURS_A_DAY).toList(), hour, { hour = it }, ::two, Modifier.width(HourWheelWidth))
+                Wheel((0 until HOURS_A_DAY).toList(), hour, { update(it, minute) }, ::two, Modifier.width(HourWheelWidth))
             } else {
                 // 12 first, then 1 to 11: the hour within its half of the day.
                 val twelve = listOf(HALF_DAY) + (1 until HALF_DAY)
                 Wheel(
                     twelve, if (hour % HALF_DAY == 0) HALF_DAY else hour % HALF_DAY,
-                    { hour = it % HALF_DAY + hour / HALF_DAY * HALF_DAY }, ::two, Modifier.width(HourWheelWidth),
+                    { update(it % HALF_DAY + hour / HALF_DAY * HALF_DAY, minute) }, ::two, Modifier.width(HourWheelWidth),
                 )
             }
             Text(":", Modifier.padding(horizontal = Space.S8), color = Color.White, style = GlowType.figureLarge)
-            Wheel((0 until MINUTES_AN_HOUR step minuteStep).toList(), minute, { minute = it }, ::two, Modifier.width(HourWheelWidth))
+            Wheel((0 until MINUTES_AN_HOUR step minuteStep).toList(), minute, { update(hour, it) }, ::two, Modifier.width(HourWheelWidth))
             if (!use24Hour) {
                 val names = remember { DateFormatSymbols.getInstance().amPmStrings }
                 Wheel(
-                    listOf(0, 1), hour / HALF_DAY, { hour = hour % HALF_DAY + it * HALF_DAY }, { names[it] },
+                    listOf(0, 1), hour / HALF_DAY, { update(hour % HALF_DAY + it * HALF_DAY, minute) }, { names[it] },
                     Modifier.width(MeridiemWheelWidth),
                 )
             }
@@ -98,14 +105,18 @@ internal fun Wheel(values: List<Int>, chosen: Int, onPick: (Int) -> Unit, label:
     val start = remember { values.indexOf(chosen).coerceAtLeast(0) }
     val state = rememberLazyListState(initialFirstVisibleItemIndex = start)
     // Two blank rows lead and trail, so the first and last value can reach the middle.
-    val centre by remember {
+    val centre by remember(state, values) {
         derivedStateOf {
             val px = state.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: 1
             (state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset * 2 >= px) 1 else 0).coerceIn(0, values.lastIndex)
         }
     }
     val pick by rememberUpdatedState(onPick)
-    SideEffect { values.getOrNull(centre)?.let(pick) }
+    LaunchedEffect(state, values) {
+        snapshotFlow { centre }
+            .distinctUntilChanged()
+            .collect { idx -> values.getOrNull(idx)?.let(pick) }
+    }
     LazyColumn(
         modifier.height(RowHeight * (2 * VISIBLE_PAD + 1)),
         state = state, flingBehavior = rememberSnapFlingBehavior(state),
