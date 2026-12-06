@@ -142,7 +142,7 @@ fun glowPaint(style: GlowStyle, w: Float, h: Float, density: Float): GlowPaint {
     val margin = maxOf(w, h) * 0.08f
     val core = light.level?.let { level ->
         // A level card: the body holds up to near the value, then the core colour fades in across the value (a
-        // smoothstep), like light rising in a glass and melting into the dark (design-system.html, Levels). Only the
+        // smoothstep), like light rising in a glass and melting into the dark. Only the
         // core's alpha changes, so nothing is ever darker than the unlit part and there's never a hard edge.
         // Measured from the unlit side: the top, the bottom when lit from above, the right when lit from the left.
         val (dark, clear) = levelFade(level, if (light.across) w else h, density)
