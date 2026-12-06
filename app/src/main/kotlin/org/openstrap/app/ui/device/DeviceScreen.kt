@@ -189,6 +189,8 @@ fun DeviceScreen(
     onShareHeartRate: (Boolean) -> Unit = {},
     /** Opens the phone-side move reminder settings page. */
     onMoveReminder: () -> Unit = {},
+    /** Opens the Quiet hours settings page. */
+    onQuietHours: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     val paired by vm.paired.collectAsStateWithLifecycle()
@@ -204,6 +206,7 @@ fun DeviceScreen(
     val notifications by vm.buzzOnNotifications.collectAsStateWithLifecycle()
     val wearReminder by vm.wearReminder.collectAsStateWithLifecycle()
     val moveReminder by vm.moveReminder.collectAsStateWithLifecycle()
+    val quietHours by vm.quietHours.collectAsStateWithLifecycle()
     var confirmForget by rememberSaveable { mutableStateOf(false) }
     var confirmDisconnect by rememberSaveable { mutableStateOf(false) }
     var confirmRestart by rememberSaveable { mutableStateOf(false) }
@@ -321,6 +324,14 @@ fun DeviceScreen(
                     below = true,
                     icon = AppIcons.Walking,
                     selected = selected == PageRowKeys.MOVE_REMINDER,
+                )
+                NavRow(
+                    stringResource(R.string.you_phone_quiet),
+                    org.openstrap.app.ui.alarms.quietHoursRowSummary(quietHours),
+                    onClick = onQuietHours,
+                    below = true,
+                    icon = AppIcons.Moon,
+                    selected = selected == PageRowKeys.QUIET_HOURS,
                 )
                 if (alarms.shareHeartRateAvailable) {
                     SwitchRow(

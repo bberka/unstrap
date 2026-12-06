@@ -10,7 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import org.openstrap.app.R
 import org.openstrap.app.data.settings.MoveReminderSettings
+import org.openstrap.app.data.settings.QuietHours
 import org.openstrap.app.device.MoveReminderCopy
+import org.openstrap.app.ui.alarms.quietHoursRowSummary
 import org.openstrap.app.ui.glow.HaloPageHeader
 import org.openstrap.app.ui.glow.HaloPageList
 import org.openstrap.app.ui.glow.NavRow
@@ -25,8 +27,10 @@ import org.openstrap.app.ui.glow.SwitchRow
 @Composable
 fun MoveReminderScreen(
     state: MoveReminderSettings,
+    quietHours: QuietHours,
     contentPadding: PaddingValues,
     onChange: (MoveReminderSettings) -> Unit,
+    onQuietHours: () -> Unit,
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -55,6 +59,11 @@ fun MoveReminderScreen(
                         stringResource(R.string.move_reminder_buzz_note),
                         state.buzzStrap,
                         { on -> onChange(state.copy(buzzStrap = on)) },
+                    )
+                    NavRow(
+                        stringResource(R.string.you_phone_quiet),
+                        quietHoursRowSummary(quietHours),
+                        onClick = onQuietHours,
                     )
                 }
             }

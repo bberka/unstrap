@@ -4,8 +4,6 @@ import org.openstrap.app.ui.glow.HaloNote
 import org.openstrap.app.ui.glow.HaloPageHeader
 import org.openstrap.app.ui.glow.HaloPageList
 import org.openstrap.app.ui.glow.PageVariant
-import androidx.compose.foundation.layout.padding
-import org.openstrap.app.ui.glow.ButtonPair
 import org.openstrap.app.ui.theme.Space
 import android.Manifest
 import android.content.ComponentName
@@ -20,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,7 +42,6 @@ import org.openstrap.app.ui.glow.GlowLayout
 import org.openstrap.app.ui.device.SegmentSheet
 import org.openstrap.app.ui.glow.PageGroup
 import org.openstrap.app.ui.glow.NavRow
-import org.openstrap.app.ui.glow.HaloSheet
 import org.openstrap.app.ui.glow.SwitchRow
 import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.presentation.Ranges
@@ -77,7 +73,12 @@ internal fun quietHoursSummary(q: QuietHours, callsOn: Boolean, strings: Strings
  * offline too. (The off-body reminder is a row of its own on the Strap page.)
  */
 @Composable
-fun PhoneAlertsScreen(vm: PhoneAlertsViewModel, contentPadding: PaddingValues, onBack: () -> Unit) {
+fun PhoneAlertsScreen(
+    vm: PhoneAlertsViewModel,
+    contentPadding: PaddingValues,
+    onQuietHours: () -> Unit = {},
+    onBack: () -> Unit,
+) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val calls by vm.calls.collectAsStateWithLifecycle()
@@ -91,8 +92,6 @@ fun PhoneAlertsScreen(vm: PhoneAlertsViewModel, contentPadding: PaddingValues, o
     val callPreviewError by vm.callPreviewError.collectAsStateWithLifecycle()
     DisposableEffect(vm) { onDispose { vm.clearPreviewErrors() } }
     val quiet by vm.quiet.collectAsStateWithLifecycle()
-    // Which end of the quiet hours is being picked: true for From, false for To.
-    var pickingFrom by remember { mutableStateOf<Boolean?>(null) }
 
 
     // Phone access turned down for good: Android shows no dialog any more, so the switch offers settings instead (audit E5).
@@ -181,26 +180,14 @@ fun PhoneAlertsScreen(vm: PhoneAlertsViewModel, contentPadding: PaddingValues, o
             }
         }
         previewError?.let { msg -> item { HaloNote(msg, color = MetricColors.warn) } }
-        if (notificationsOn) item {
-            PageGroup(heading = stringResource(R.string.you_phone_quiet)) {
-                SwitchRow(
+        item {
+            PageGroup {
+                NavRow(
                     stringResource(R.string.you_phone_quiet),
-                    // The summary is only needed here when it warns (the same start and end).
-                    if (quiet.on && quiet.from == quiet.to) quietHoursSummary(quiet, callsOn) else null, quiet.on,
-                    { on -> vm.updateQuietHours { it.copy(on = on) } },
+                    quietHoursRowSummary(quiet),
+                    onClick = onQuietHours,
                     divider = false,
                 )
-                if (quiet.on) {
-                    NavRow(stringResource(R.string.you_phone_quiet_from), quietClock(quiet.from), onClick = { pickingFrom = true })
-                    NavRow(stringResource(R.string.you_phone_quiet_to), quietClock(quiet.to), onClick = { pickingFrom = false })
-                    if (callsOn) {
-                        SwitchRow(
-                            stringResource(R.string.you_phone_quiet_calls), stringResource(R.string.you_phone_quiet_calls_note),
-                            quiet.calls,
-                            { on -> vm.updateQuietHours { it.copy(calls = on) } },
-                        )
-                    }
-                }
             }
         }
     }
@@ -219,35 +206,5 @@ fun PhoneAlertsScreen(vm: PhoneAlertsViewModel, contentPadding: PaddingValues, o
             stringResource(R.string.you_phone_pattern), BuzzPattern.entries.map { it.label }, pattern.ordinal,
             onSave = { vm.pickPattern(BuzzPattern.entries[it]); picking = null }, onDismiss = { picking = null },
         )
-    }
-
-    pickingFrom?.let { from ->
-        QuietTimeSheet(
-            stringResource(if (from) R.string.you_phone_quiet_from_title else R.string.you_phone_quiet_until_title),
-            if (from) quiet.from else quiet.to,
-            note = quietHoursSummary(quiet, callsOn),
-            onSave = { m ->
-                pickingFrom = null
-                vm.updateQuietHours { if (from) it.copy(from = m) else it.copy(to = m) }
-            },
-            onDismiss = { pickingFrom = null },
-        )
-    }
-}
-
-/** One end of the quiet hours on two wheels (HaloQuietHoursSheet board), then Cancel and Save. */
-@Composable
-private fun QuietTimeSheet(title: String, minutes: Int, note: String, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
-    var picked by remember { mutableIntStateOf(minutes) }
-    HaloSheet(
-        onDismiss, title,
-        footer = {
-            ButtonPair(
-                stringResource(R.string.you_action_cancel), onDismiss, stringResource(R.string.you_action_save), { onSave(picked) },
-            )
-        },
-    ) {
-        TimeWheels(minutes, { picked = it })
-        HaloNote(note)
     }
 }

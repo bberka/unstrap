@@ -95,4 +95,5 @@
     <plurals name="you_alarms_panel_count">
         <item quantity="other">闹钟 %1$d 个，上限 %2$d 个</item>
     </plurals>
+    <string name="quiet_hours_footnote">在这些时段内暂停手机通知振动和久坐提醒。</string>
 </resources>

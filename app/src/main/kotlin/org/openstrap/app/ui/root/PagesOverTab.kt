@@ -172,7 +172,9 @@ private fun OverPages(
         when (shown) {
             null -> Unit
             Page.You -> YouPageHost(hooks, profile, padding, rowOpens, selected, onGoals, back)
-            Page.Strap, Page.Alarms, Page.HealthAlerts, Page.PhoneAlerts, Page.MoveReminder, Page.Firmware, Page.ZeppAccount -> {
+            Page.Strap, Page.Alarms, Page.HealthAlerts, Page.PhoneAlerts, Page.MoveReminder,
+            Page.QuietHours, Page.Firmware, Page.ZeppAccount,
+            -> {
                 StrapPage(shown, hooks, alarmsVm, requestBluetooth, padding, lastSeen, preview, rowOpens, selected, back, open, close)
             }
             else -> DataPage(shown, hooks, profile, padding, open, close)
@@ -222,12 +224,32 @@ private fun StrapPage(
             }
         }
         Page.PhoneAlerts -> PhoneAlertsScreen(
-            viewModel(key = "phoneAlerts", factory = ViewModelFactories.phoneAlerts(container)), padding, onBack = close,
+            viewModel(key = "phoneAlerts", factory = ViewModelFactories.phoneAlerts(container)),
+            padding,
+            onQuietHours = { open(Page.QuietHours) },
+            onBack = close,
         )
         Page.MoveReminder -> {
             val moveReminder by hooks.deviceVm.moveReminder.collectAsStateWithLifecycle()
+            val quietHours by hooks.deviceVm.quietHours.collectAsStateWithLifecycle()
             org.openstrap.app.ui.device.MoveReminderScreen(
-                moveReminder, padding, onChange = hooks.deviceVm::setMoveReminder, onBack = close,
+                moveReminder,
+                quietHours,
+                padding,
+                onChange = hooks.deviceVm::setMoveReminder,
+                onQuietHours = { open(Page.QuietHours) },
+                onBack = close,
+            )
+        }
+        Page.QuietHours -> {
+            val quietHours by hooks.deviceVm.quietHours.collectAsStateWithLifecycle()
+            val callsOn by hooks.deviceVm.buzzOnCalls.collectAsStateWithLifecycle()
+            org.openstrap.app.ui.alarms.QuietHoursScreen(
+                quietHours,
+                callsOn,
+                padding,
+                onUpdate = hooks.deviceVm::updateQuietHours,
+                onBack = close,
             )
         }
         Page.Firmware -> FirmwareScreen(hooks.firmwareVm, padding, onBack = close, onZeppAccount = { open(Page.ZeppAccount) })
@@ -435,6 +457,7 @@ private fun StrapPageHost(
         onZeppAccount = { open(Page.ZeppAccount) },
         onBack = onBack,
         onMoveReminder = { open(Page.MoveReminder) },
+        onQuietHours = { open(Page.QuietHours) },
         preview = preview,
         selected = selected?.row,
         onShareHeartRate = { on ->
