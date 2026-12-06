@@ -914,7 +914,7 @@ interface HealthDao : RangedReads {
     @Query("SELECT * FROM body_weight WHERE id = :id")
     suspend fun bodyWeightOnce(id: String): BodyWeightRow?
 
-    @Query("SELECT * FROM body_weight ORDER BY timestamp DESC LIMIT 1")
+    @Query("SELECT * FROM body_weight ORDER BY timestamp DESC, id DESC LIMIT 1")
     suspend fun latestBodyWeightOnce(): BodyWeightRow?
 }
 

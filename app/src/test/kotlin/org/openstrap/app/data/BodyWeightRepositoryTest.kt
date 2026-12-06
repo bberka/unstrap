@@ -106,6 +106,15 @@ class BodyWeightRepositoryTest {
         assertEquals(2_000L, p.bodyMeasuredAt!!)
     }
 
+    @Test fun `logging an older weight does not overwrite a newer profile bodyMeasuredAt`() = runTest {
+        settings.saveProfile(UserProfile(weightKg = 82f, heightCm = 180, bodyMeasuredAt = 5_000L))
+        repo.log(75f, 1_000)
+
+        val p = profile()
+        assertEquals(82f, p.weightKg)
+        assertEquals(5_000L, p.bodyMeasuredAt!!)
+    }
+
     @Test fun `an edited weight keeps its id, becomes the profile's when it is the newest`() = runTest {
         settings.saveProfile(UserProfile(weightKg = 80f, heightCm = 180))
         val row = repo.log(78f, 2_000)

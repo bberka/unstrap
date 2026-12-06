@@ -439,7 +439,7 @@ internal fun ExerciseBreakdownList(sets: List<AppWorkoutSet>) {
                     ex.sets, repsText, Strength.kgText(oneRm.roundToInt().toFloat()),
                 )
             } ?: pluralStringResource(R.plurals.workout_detail_exercise_sets_reps, ex.sets, ex.sets, repsText)
-            val value = ex.volumeKg?.let { v ->
+            val value = ex.volumeKg?.takeIf { it > 0f }?.let { v ->
                 stringResource(R.string.workout_detail_exercise_volume_kg, Strength.kgText(v))
             } ?: repsText
             MetricRow(

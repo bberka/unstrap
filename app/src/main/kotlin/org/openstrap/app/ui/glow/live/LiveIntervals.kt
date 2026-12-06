@@ -103,6 +103,7 @@ internal fun LiveIntervalsScreen(
     zoneSeconds: ZoneSeconds = ZoneSeconds(List(Workouts.ZONES) { 0 }),
 ) {
     val now = nowTickingState()
+    val pager = rememberLiveStatsPagerState()
     val connected = connection is ConnectionState.Connected
     val bpm = liveHeartRate.takeIf { connected && !r.paused }
     ZoneTick(bpm, r)
@@ -142,6 +143,7 @@ internal fun LiveIntervalsScreen(
         battery = (connection as? ConnectionState.Connected)?.batteryPercent,
         lap = phaseLap(r, phase, onSkip, onAddRest),
         pauseWhite = !warmUp, title = title,
+        pager = pager,
         statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, history = readings) },
         main = page@{
             val m = intervalMoment(r, now.value, bpm, readings, emptyList()) ?: return@page

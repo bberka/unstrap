@@ -309,7 +309,6 @@ class HealthConnectExporter(
             records += skinTemperature(from, to, now)
         }
         if (HealthPermission.getWritePermission(WeightRecord::class) in granted) {
-            replaced += WeightRecord::class to TimeRangeFilter.between(Instant.ofEpochSecond(from), Instant.ofEpochSecond(to))
             records += weights(from, to, now)
         }
 

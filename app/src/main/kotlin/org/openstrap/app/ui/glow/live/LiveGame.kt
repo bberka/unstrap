@@ -78,6 +78,7 @@ internal fun LiveGameScreen(
     compact: Boolean = false,
 ) {
     val heartZones = LocalHeartZones.current
+    val pager = rememberLiveStatsPagerState()
     val now = nowTickingState()
     val connected = connection is ConnectionState.Connected
     val bpm = liveHeartRate.takeIf { connected && !r.paused }
@@ -112,6 +113,7 @@ internal fun LiveGameScreen(
     LiveStatsPager(
         r, color, connected, contentPadding, controls, lap = lap, time = { active.value }, battery = battery,
         pauseWhite = !inBreak,
+        pager = pager,
         main = {
             val zone = WorkoutRecorder.liveZone(bpm, r.maxHeartRate, heartZones)
             // Board HaloLiveGame: the heart rate as the hero, the period in its one line, then the effort in a solid card.

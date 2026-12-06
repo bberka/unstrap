@@ -18,7 +18,11 @@
     <string name="you_weight_stamp_source">%1$s, %2$s</string>
     <string name="you_weight_hc_import">Sincronizar con Health Connect</string>
     <string name="you_weight_hc_syncing">Sincronizando</string>
-    <string name="you_weight_hc_imported">Se importaron %1$d de Health Connect</string>
+    <plurals name="you_weight_hc_imported">
+        <item quantity="one">Se importó %1$d de Health Connect</item>
+        <item quantity="many">Se importaron %1$d de Health Connect</item>
+        <item quantity="other">Se importaron %1$d de Health Connect</item>
+    </plurals>
     <string name="you_weight_history">Historial</string>
     <string name="you_weight_sheet_add">Registrar peso</string>
     <string name="you_weight_sheet_edit">Editar peso</string>

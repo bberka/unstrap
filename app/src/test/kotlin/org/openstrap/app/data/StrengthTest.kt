@@ -134,4 +134,24 @@ class StrengthTest {
         assertEquals(5, rows[1].reps)
         assertEquals(500f, rows[1].volumeKg)
     }
+
+    @Test
+    fun exerciseBreakdownsGroupsCaseInsensitivelyAndOmitsZeroKgVolume() {
+        val sets = listOf(
+            org.openstrap.app.data.db.AppWorkoutSet(1, 0, exercise = "Bench Press", start = 100, end = 140, restEnd = null, reps = 10, weightKg = 60f),
+            org.openstrap.app.data.db.AppWorkoutSet(1, 1, exercise = "  bench press  ", start = 200, end = 240, restEnd = null, reps = 8, weightKg = 60f),
+            org.openstrap.app.data.db.AppWorkoutSet(1, 2, exercise = "Push-ups", start = 300, end = 340, restEnd = null, reps = 20, weightKg = 0f),
+        )
+        val rows = Strength.exerciseBreakdowns(sets)
+        assertEquals(2, rows.size)
+        assertEquals("Bench Press", rows[0].name)
+        assertEquals(2, rows[0].sets)
+        assertEquals(18, rows[0].reps)
+        assertEquals(1080f, rows[0].volumeKg)
+        assertEquals("Push-ups", rows[1].name)
+        assertEquals(1, rows[1].sets)
+        assertEquals(20, rows[1].reps)
+        assertNull(rows[1].volumeKg)
+        assertNull(rows[1].estOneRmKg)
+    }
 }

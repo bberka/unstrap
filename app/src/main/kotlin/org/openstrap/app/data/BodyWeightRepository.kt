@@ -40,7 +40,8 @@ class BodyWeightRepository(
         val existing = dao.bodyWeightOnce(id) ?: return null
         val updated = existing.copy(weightKg = weightKg, timestamp = timestamp)
         dao.upsertBodyWeight(updated)
-        syncProfileWeight()
+        val profile = settings.profile.first()
+        syncProfileWeight(force = profile.bodyMeasuredAt == existing.timestamp)
         onSaved(updated)
         return updated
     }
@@ -49,7 +50,7 @@ class BodyWeightRepository(
     suspend fun delete(id: String): BodyWeightRow? {
         val existing = dao.bodyWeightOnce(id) ?: return null
         dao.deleteBodyWeight(id)
-        syncProfileWeight()
+        syncProfileWeight(force = true)
         onDeleted(existing)
         return existing
     }
@@ -58,9 +59,10 @@ class BodyWeightRepository(
      * The profile's weight is the newest measurement's, dated when it was taken, so a backdated one never overwrites a
      * newer reading. A profile with no height keeps the date the user gave it.
      */
-    suspend fun syncProfileWeight() {
+    suspend fun syncProfileWeight(force: Boolean = false) {
         val latest = dao.latestBodyWeightOnce() ?: return
         val profile = settings.profile.first()
+        if (!force && profile.bodyMeasuredAt != null && latest.timestamp < profile.bodyMeasuredAt) return
         val nextMeasuredAt = if (profile.heightCm != null) latest.timestamp else profile.bodyMeasuredAt
         if (profile.weightKg != latest.weightKg || profile.bodyMeasuredAt != nextMeasuredAt) {
             settings.saveProfile(profile.copy(weightKg = latest.weightKg, bodyMeasuredAt = nextMeasuredAt))

@@ -43,6 +43,7 @@ import org.openstrap.app.R
  * the last ten minutes of heart rate as a line over it, then the average and peak heart rate and active kcal, the
  * distance taking the peak's place when there is one.
  */
+@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun LiveIndoorScreen(
     r: WorkoutState.Recording,
@@ -59,8 +60,11 @@ internal fun LiveIndoorScreen(
     split: Boolean = false,
     /** A short screen: the total small on top, so the controls keep their labels, and the heart card on one row. */
     compact: Boolean = false,
+    /** Full workout HR history for the stats page's live Load estimate. */
+    history: List<Pair<Long, Int>> = recent,
 ) {
     val heartZones = LocalHeartZones.current
+    val pager = rememberLiveStatsPagerState()
     val connected = connection is ConnectionState.Connected
     val color = workoutColor(r, liveHeartRate, connected, heartZones)
     ZoneTick(liveHeartRate.takeIf { connected && !r.paused }, r)
@@ -91,6 +95,7 @@ internal fun LiveIndoorScreen(
         r, color, connected, contentPadding, controls,
         lap = { LapButton(onLap, label = true) },
         time = { active.value }, smallTime = compact, battery = (connection as? ConnectionState.Connected)?.batteryPercent,
+        pager = pager,
         main = {
             // Time reps on the treadmill side: the rep above the heart.
             if (r.structure is org.openstrap.app.data.Structure.Reps) RepCard(r, emptyList(), recent,
@@ -104,7 +109,7 @@ internal fun LiveIndoorScreen(
             LiveFigures(figures, Modifier.padding(top = Space.S4))
         },
         statsPage = {
-            LiveStatsPage(r, liveHeartRate.takeIf { connected && !r.paused }, stats, zoneSeconds, kcal, history = recent)
+            LiveStatsPage(r, liveHeartRate.takeIf { connected && !r.paused }, stats, zoneSeconds, kcal, history = history)
         },
     )
 }

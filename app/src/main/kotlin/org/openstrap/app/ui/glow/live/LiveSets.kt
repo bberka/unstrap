@@ -121,6 +121,7 @@ internal fun LiveStrengthScreen(
     kcal: WorkoutRecorder.Kcal? = null,
 ) {
     val heartZones = LocalHeartZones.current
+    val pager = rememberLiveStatsPagerState()
     val now = nowTickingState()
     val connected = connection is ConnectionState.Connected
     val bpm = liveHeartRate.takeIf { connected && !r.paused }
@@ -154,6 +155,7 @@ internal fun LiveStrengthScreen(
     else LiveStatsPager(
         r, color, connected, contentPadding, controls, time = { active.value },
         battery = (connection as? ConnectionState.Connected)?.batteryPercent, pauseWhite = false,
+        pager = pager,
         main = {
             val moment = steady
             // Board HaloLiveStrengthSet and HaloLiveStrengthRest: the lit hero, a solid card, the plain figures, then the

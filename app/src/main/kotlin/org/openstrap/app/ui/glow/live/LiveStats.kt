@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -109,7 +110,7 @@ internal fun ColumnScope.LiveStatsPage(
         // The pauses' own seconds, worked out from the ranges: no clock is read here, so nothing composes again each
         // second with it (a pause under way isn't a range yet, and the paused view counts it).
         val pausedS = r.workout.pauseRanges.sumOf { (it.last - it.first).coerceAtLeast(0L) }
-        val liveEffect = remember(history.size, r.workout.start, r.workout.pauseRanges, r.maxHeartRate) {
+        val liveEffect = remember(history.size, history.lastOrNull()?.first, r.workout.start, r.workout.pauseRanges, r.maxHeartRate) {
             WorkoutEffect.liveEstimate(history, r.workout.start, r.workout.pauseRanges, r.maxHeartRate)
         }
         LiveCard {
@@ -150,37 +151,57 @@ private const val PCT_SCALE = 100f
  */
 @Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
-@ReadOnlyComposable
 private fun sessionFigures(r: WorkoutState.Recording, route: List<Route.Point>, speed: Boolean): List<Pair<String?, String>> =
     when (Workouts.family(r.workout.sportType)) {
         // Without GPS there's no route to measure: a treadmill's session has nothing of its own to add.
-        Workouts.Family.Distance -> if (!r.workout.useGps) emptyList() else listOfNotNull(
-            Route.elevationRange(route)?.let { (lo, hi) ->
-                Ranges.of(Units.minor(lo.toFloat(), Units.DOT_LOCALE), Units.minor(hi.toFloat(), Units.DOT_LOCALE)) + " " +
-                    Units.minorUnit() to stringResource(R.string.workout_live_figure_elevation)
-            },
-            Route.descent(route)?.takeIf { it >= 1.0 }?.let { d ->
-                Units.minor(d.toFloat(), Units.DOT_LOCALE) + " " + Units.minorUnit() to
-                    stringResource(R.string.workout_live_figure_descent)
-            },
-            Route.fastestSplitPace(Route.splits(route, r.workout.pauseRanges))?.let { p ->
-                if (speed) liveSpeed(Units.speed(p)) to stringResource(R.string.workout_live_figure_fastest_speed)
-                else Pace.clock(p) to stringResource(R.string.workout_live_figure_fastest_pace)
-            },
-        )
-        Workouts.Family.Strength -> listOfNotNull(
-            Strength.totalReps(r.sets)?.let { Units.count(it) to stringResource(R.string.workout_live_figure_total_reps) },
-            Strength.workSeconds(r.sets).takeIf { it > 0 }
-                ?.let { workoutClock(it) to stringResource(R.string.workout_live_figure_work_time) },
-            Strength.avgRestSeconds(r.sets)
-                ?.let { workoutClock(it) to stringResource(R.string.workout_live_figure_avg_rest) },
-        )
-        Workouts.Family.Intervals -> listOfNotNull(
-            FamilySummary.workSeconds(r.rounds).takeIf { it > 0 }
-                ?.let { workoutClock(it) to stringResource(R.string.workout_live_figure_work_time) },
-        )
+        Workouts.Family.Distance -> if (!r.workout.useGps) emptyList() else {
+            val (elevation, descent, fastestPace) = remember(route.size, route.lastOrNull()?.t, r.workout.pauseRanges) {
+                Triple(
+                    Route.elevationRange(route),
+                    Route.descent(route)?.takeIf { it >= 1.0 },
+                    Route.fastestSplitPace(Route.splits(route, r.workout.pauseRanges)),
+                )
+            }
+            listOfNotNull(
+                elevation?.let { (lo, hi) ->
+                    Ranges.of(Units.minor(lo.toFloat(), Units.DOT_LOCALE), Units.minor(hi.toFloat(), Units.DOT_LOCALE)) + " " +
+                        Units.minorUnit() to stringResource(R.string.workout_live_figure_elevation)
+                },
+                descent?.let { d ->
+                    Units.minor(d.toFloat(), Units.DOT_LOCALE) + " " + Units.minorUnit() to
+                        stringResource(R.string.workout_live_figure_descent)
+                },
+                fastestPace?.let { p ->
+                    if (speed) liveSpeed(Units.speed(p)) to stringResource(R.string.workout_live_figure_fastest_speed)
+                    else Pace.clock(p) to stringResource(R.string.workout_live_figure_fastest_pace)
+                },
+            )
+        }
+        Workouts.Family.Strength -> {
+            val (totalReps, workSeconds, avgRest) = remember(r.sets) {
+                Triple(
+                    Strength.totalReps(r.sets),
+                    Strength.workSeconds(r.sets).takeIf { it > 0 },
+                    Strength.avgRestSeconds(r.sets),
+                )
+            }
+            listOfNotNull(
+                totalReps?.let { Units.count(it) to stringResource(R.string.workout_live_figure_total_reps) },
+                workSeconds?.let { workoutClock(it) to stringResource(R.string.workout_live_figure_work_time) },
+                avgRest?.let { workoutClock(it) to stringResource(R.string.workout_live_figure_avg_rest) },
+            )
+        }
+        Workouts.Family.Intervals -> {
+            val workSeconds = remember(r.rounds) { FamilySummary.workSeconds(r.rounds).takeIf { it > 0 } }
+            listOfNotNull(
+                workSeconds?.let { workoutClock(it) to stringResource(R.string.workout_live_figure_work_time) },
+            )
+        }
         else -> emptyList()
     }
+
+@Composable
+internal fun rememberLiveStatsPagerState(): PagerState = rememberPagerState(initialPage = 0) { PAGES }
 
 /**
  * Two pages under one [LiveBottomBar] (issue #94): the sport's own screen ([main]) and the stats page ([statsPage]), as
@@ -208,9 +229,9 @@ internal fun LiveStatsPager(
     tapHint: Boolean = true,
     pauseWhite: Boolean = true,
     onPageChange: (Int) -> Unit = {},
+    pager: PagerState = rememberLiveStatsPagerState(),
     statsPage: @Composable ColumnScope.() -> Unit,
 ) {
-    val pager = rememberPagerState(initialPage = 0) { PAGES }
     // The screen hears the page it's on; kept current so a page turned composes only what reads it.
     val changed by rememberUpdatedState(onPageChange)
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { changed(it) } }

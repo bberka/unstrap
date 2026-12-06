@@ -33,7 +33,10 @@
     <!-- Health Connect weight history sync button and status feedback. -->
     <string name="you_weight_hc_import">Sync from Health Connect</string>
     <string name="you_weight_hc_syncing">Syncing</string>
-    <string name="you_weight_hc_imported">Imported <xliff:g id="count" example="12">%1$d</xliff:g> from Health Connect</string>
+    <plurals name="you_weight_hc_imported">
+        <item quantity="one">Imported <xliff:g id="count" example="1">%1$d</xliff:g> from Health Connect</item>
+        <item quantity="other">Imported <xliff:g id="count" example="12">%1$d</xliff:g> from Health Connect</item>
+    </plurals>
     <!-- The heading over the list of logged weights. -->
     <string name="you_weight_history">History</string>
     <!-- The sheet that logs a weight, and the same sheet for a weight already logged. -->
