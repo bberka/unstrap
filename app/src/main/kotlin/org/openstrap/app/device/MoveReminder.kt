@@ -23,6 +23,7 @@ import org.openstrap.app.data.settings.MoveReminderSettings
 import org.openstrap.app.data.settings.QuietHours
 import org.openstrap.app.data.settings.SettingsStore
 import org.openstrap.app.i18n.Strings
+import org.openstrap.protocol.history.ActivityMode
 import java.time.LocalTime
 
 /**
@@ -55,11 +56,28 @@ object MoveReminder {
         val worn: Boolean?,
         val workoutActive: Boolean,
         val todaySteps: Int?,
+        val asleep: Boolean = false,
     )
 
     enum class Action { Notify, Clear, None }
 
     data class Decision(val next: Snapshot, val action: Action)
+
+    /** True when an [org.openstrap.app.data.db.ActivityMinute.kind] indicates sleep or resting in bed. */
+    fun isSleepMode(kind: Int): Boolean {
+        if (kind == ActivityMode.BLANK || kind == org.openstrap.app.data.db.ActivityMinute.KIND_FROM_EXTENDED) return false
+        return when (kind and MODE_MASK) {
+            ActivityMode.REM,
+            ActivityMode.NREM,
+            ActivityMode.ON_BED,
+            ActivityMode.DREAM,
+            ActivityMode.USER_SLEEP,
+            -> true
+            else -> false
+        }
+    }
+
+    private const val MODE_MASK = 0x0F
 
     // Each early return represents a distinct suppression or movement transition.
     @Suppress("ReturnCount")
@@ -67,7 +85,7 @@ object MoveReminder {
         if (!input.settings.enabled || !input.connected || input.worn == false) {
             return Decision(Snapshot(), if (state.shown) Action.Clear else Action.None)
         }
-        if (input.workoutActive || input.quietHours.covers(input.minuteOfDay)) {
+        if (input.workoutActive || input.asleep || input.quietHours.covers(input.minuteOfDay)) {
             val anchor = if (input.workoutActive) input.todaySteps else input.todaySteps ?: state.anchorSteps
             return Decision(
                 Snapshot(anchorSteps = anchor, lastMovedAtMs = input.nowMs),
@@ -204,6 +222,7 @@ class MoveReminderController(
     private val settings: SettingsStore,
     private val strap: StrapController,
     private val workoutState: StateFlow<WorkoutState>,
+    private val isAsleep: suspend (nowSeconds: Long) -> Boolean = { false },
     private val nowMs: () -> Long = { System.currentTimeMillis() },
     private val minuteOfDay: () -> Int = {
         val t = LocalTime.now()
@@ -287,12 +306,18 @@ class MoveReminderController(
     private suspend fun <T> kotlinx.coroutines.flow.Flow<T>.firstOr(default: T): T =
         catching { first() }.getOrDefault(default)
 
-    private fun evaluateAndApply(observed: Observed) {
+    private suspend fun evaluateAndApply(observed: Observed) {
+        val now = nowMs()
+        val asleep = if (observed.settings.enabled && observed.connected && observed.worn != false) {
+            catching { isAsleep(now / MS_PER_SECOND) }.getOrDefault(false)
+        } else {
+            false
+        }
         val decision = synchronized(lock) {
             val d = MoveReminder.evaluate(
                 snapshot,
                 MoveReminder.Inputs(
-                    nowMs = nowMs(),
+                    nowMs = now,
                     minuteOfDay = minuteOfDay(),
                     settings = observed.settings,
                     quietHours = observed.quiet,
@@ -300,6 +325,7 @@ class MoveReminderController(
                     worn = observed.worn,
                     workoutActive = observed.workoutActive,
                     todaySteps = observed.steps,
+                    asleep = asleep,
                 ),
             )
             snapshot = d.next
@@ -319,6 +345,23 @@ class MoveReminderController(
 
     companion object {
         private const val MINUTES_PER_HOUR = 60
+        private const val MS_PER_SECOND = 1_000L
         private const val QUERY_SETTLE_MS = 1_500L
+        private const val SLEEP_SESSION_WINDOW_S = 15 * 60L
+        private const val SLEEP_MINUTE_WINDOW_S = 30 * 60L
+
+        /** Checks synced sleep sessions and recent activity minutes for ongoing or just-ended sleep. */
+        suspend fun detectSleep(dao: org.openstrap.app.data.db.HealthDao, nowSeconds: Long): Boolean {
+            val recentSessions = dao.sleepSessionsOnce(nowSeconds - SLEEP_SESSION_WINDOW_S, nowSeconds + MINUTES_PER_HOUR)
+            if (recentSessions.any { it.start <= nowSeconds && it.end >= nowSeconds - SLEEP_SESSION_WINDOW_S }) {
+                return true
+            }
+            val latestMinute = dao.activityOnce(nowSeconds - SLEEP_MINUTE_WINDOW_S, nowSeconds)
+                .lastOrNull {
+                    it.kind != org.openstrap.app.data.db.ActivityMinute.KIND_FROM_EXTENDED &&
+                        it.kind != ActivityMode.BLANK
+                }
+            return latestMinute != null && MoveReminder.isSleepMode(latestMinute.kind)
+        }
     }
 }
