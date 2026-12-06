@@ -13,9 +13,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.openstrap.app.R
 import org.openstrap.app.ble.FoundDevice
@@ -25,6 +28,7 @@ import org.openstrap.app.data.catching
 import org.openstrap.app.data.settings.BackupFrequency
 import org.openstrap.app.data.settings.MoveReminderSettings
 import org.openstrap.app.data.settings.PairedDevice
+import org.openstrap.app.data.settings.QuietHours
 import org.openstrap.app.data.settings.SettingsStore
 import org.openstrap.app.device.CompanionLink
 import org.openstrap.app.device.ConnectionState
@@ -96,9 +100,16 @@ class DeviceViewModel(
     val wearReminder: StateFlow<Boolean> = settings.wearReminder.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val moveReminder: StateFlow<MoveReminderSettings> =
         settings.moveReminder.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MoveReminderSettings())
+    val quietHours: StateFlow<QuietHours> =
+        settings.quietHours.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QuietHours())
+
+    private val quietWrites = Mutex()
 
     fun setWearReminder(on: Boolean) = viewModelScope.launch { settings.setWearReminder(on) }
     fun setMoveReminder(value: MoveReminderSettings) = viewModelScope.launch { settings.setMoveReminder(value) }
+    fun updateQuietHours(change: (QuietHours) -> QuietHours) = viewModelScope.launch {
+        quietWrites.withLock { settings.setQuietHours(change(settings.quietHours.first())) }
+    }
 
     private val _scan = MutableStateFlow(ScanUiState())
     val scan = _scan.asStateFlow()

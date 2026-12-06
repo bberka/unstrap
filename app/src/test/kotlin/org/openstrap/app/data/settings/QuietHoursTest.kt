@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.openstrap.app.ui.alarms.quietHoursRowSummary
 import org.openstrap.app.ui.alarms.quietHoursSummary
 
 class QuietHoursTest {
@@ -41,5 +42,11 @@ class QuietHoursTest {
         // With call buzzing off, muting calls has nothing to mute.
         assertEquals("No notification buzz from 22:00 to 07:00.", quietHoursSummary(QuietHours(on = true, calls = true), callsOn = false))
         assertEquals("Pick different start and end times.", quietHoursSummary(QuietHours(on = true, from = 60, to = 60), callsOn = false))
+    }
+
+    @Test fun `row summary shows Off or the active range`() {
+        assertEquals("Off", quietHoursRowSummary(QuietHours(on = false)))
+        assertEquals("Off", quietHoursRowSummary(QuietHours(on = true, from = 60, to = 60)))
+        assertEquals("22:00 to 07:00", quietHoursRowSummary(QuietHours(on = true)))
     }
 }

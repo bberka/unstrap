@@ -130,6 +130,8 @@
     <!-- The time sheet's title for each end of quiet hours. -->
     <string name="you_phone_quiet_from_title">Quiet from</string>
     <string name="you_phone_quiet_until_title">Quiet until</string>
+    <!-- Footnote on the Quiet hours page. -->
+    <string name="quiet_hours_footnote">Pauses phone notification buzzes and move reminders during these hours.</string>
     <!-- Health alerts (Halo): a limit row's value, its row names, the group headings, and the alarm sheet's repeat line. -->
     <string name="you_health_bpm_value"><xliff:g id="bpm" example="150">%1$d</xliff:g> bpm</string>
     <string name="you_health_percent_value"><xliff:g id="percent" example="90">%1$d</xliff:g>%%</string>

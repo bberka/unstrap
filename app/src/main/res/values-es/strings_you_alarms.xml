@@ -99,4 +99,5 @@
         <item quantity="many">%1$d de %2$d alarmas</item>
         <item quantity="other">%1$d de %2$d alarmas</item>
     </plurals>
+    <string name="quiet_hours_footnote">Pausa las vibraciones de notificaciones y los recordatorios para moverte durante estas horas.</string>
 </resources>
