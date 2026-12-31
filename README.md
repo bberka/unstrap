@@ -5,6 +5,10 @@
   </picture>
 </h1>
 
+<p align="center">
+  <a href="https://ko-fi.com/sayed0am"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support unstrap on Ko-fi" height="32"></a>
+</p>
+
 **Answers, not dashboards.**
 
 Wake up to how recovered you are. Train when your body is ready. Wind down when it's time.
