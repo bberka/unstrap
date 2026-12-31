@@ -176,8 +176,23 @@ class DailyCaloriesHistory(private val dao: HealthDao) {
         /** The rule the rows follow; a change writes them all again. 2: unworn minutes are resting burn, not activity. */
         const val MODEL = 2
 
-        /** Settings key ([SettingsStore.lastSync]): the [MODEL] the rows were last written with, 0 to write them all again. */
+        /**
+         * Settings key ([SettingsStore.lastSync]): the [MODEL] the rows were last written with. Anything else writes them
+         * all again: none yet, an older rule, or the mark [rewriteAll] leaves.
+         */
         const val MODEL_KEY = "daily_energy_model"
+
+        /**
+         * Has the next sync write every day again (after a restore: the backup's rows may follow an older rule). A mark
+         * of its own each time, so a sync already running, which saves [MODEL] only over the value it started with
+         * ([saveModel]), can't write over it.
+         */
+        suspend fun rewriteAll(settings: SettingsStore, nowMs: Long = System.currentTimeMillis()) =
+            settings.setLastSync(MODEL_KEY, -nowMs)
+
+        /** After the rows were written with [MODEL], from [seen] (what [MODEL_KEY] held as they started). */
+        suspend fun saveModel(settings: SettingsStore, seen: Long?): Boolean =
+            settings.setLastSyncIf(MODEL_KEY, seen, MODEL.toLong())
 
         private const val DEFAULT_RESTING_HR = 60f
 

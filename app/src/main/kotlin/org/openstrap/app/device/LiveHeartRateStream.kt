@@ -71,6 +71,9 @@ internal class LiveHeartRateStream(
     private var openSession: ChannelSession? = null
     private var openClient: GattClient? = null
 
+    /** The open stream has brought a heart rate, so it runs whatever the strap answered to the start. */
+    @Volatile private var heard = false
+
     /** What [follow] acts on: stream or not, on which connection. */
     private data class Plan(val stream: Boolean, val connect: Int)
 
@@ -146,51 +149,77 @@ internal class LiveHeartRateStream(
         }
     }
 
-    // The catch-all rethrows a cancellation, and a failed stream only stops showing live HR.
-    @Suppress("SuspendFunSwallowedCancellation", "TooGenericExceptionCaught")
     private suspend fun stream() {
         liveHeartRate.value = null
         val s = link.activeSession ?: return
         val client = link.gatt ?: return
         synchronized(sources) { sources.reset() }
+        heard = false
         openSession = s
         openClient = client
         wireOpen.value = true
         coroutineScope {
             launch { clearWhenStale() }
-            try {
-                val channel = s.services.has(Endpoints.HEART_RATE)
-                listen(s, client, channel)
-                if (channel) {
-                    // Zepp's `az5`: up to 15 s for the open's answer, and 0x0048 only once it is `05 00`.
-                    val opened = s.request(Endpoints.OPEN_APP, LiveHeartRate.OPEN, OPEN_TIMEOUT_MS) { it.u8(0) == OPEN_REPLY }
-                    log("live hr open: ${opened.toHex()}")
-                    check(opened.size >= 2 && opened.u8(1) == OPEN_OK) { "live hr open refused: ${opened.toHex()}" }
-                    val subscribed = s.request(Endpoints.HEART_RATE, LiveHeartRate.SUBSCRIBE, SUBSCRIBE_TIMEOUT_MS) {
-                        it.u8(0) == SUBSCRIBE_REPLY
-                    }
-                    log("live hr subscribe: ${subscribed.toHex()}")
-                } else {
-                    client.write(StrapUuids.HEART_RATE_SERVICE, StrapUuids.HR_CONTROL, LiveHeartRate.LEGACY_START, withResponse = true)
-                    log("live hr started via 2A39")
-                }
-                while (isActive) {
-                    delay(LiveHeartRate.KEEP_ALIVE_MS)
+            val channel = s.services.has(Endpoints.HEART_RATE)
+            listen(s, client, channel)
+            startUntilItRuns(s, client, channel)
+            while (isActive) {
+                delay(LiveHeartRate.KEEP_ALIVE_MS)
+                // Zepp only logs the keep-alive's result: a failed one doesn't stop the stream.
+                catching {
                     if (channel) {
-                        // Zepp only logs the keep-alive's result: a failed one doesn't stop the stream.
-                        catching { s.send(Endpoints.OPEN_APP, LiveHeartRate.KEEP_ALIVE) }
-                            .onFailure { log("live hr keep-alive failed: $it") }
+                        s.send(Endpoints.OPEN_APP, LiveHeartRate.KEEP_ALIVE)
                     } else {
                         val keepAlive = LiveHeartRate.LEGACY_KEEP_ALIVE
                         client.write(StrapUuids.HEART_RATE_SERVICE, StrapUuids.HR_CONTROL, keepAlive, withResponse = true)
                     }
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                log("live hr failed: $e")
-                liveHeartRate.value = null
+                }.onFailure { log("live hr keep-alive failed: $it") }
             }
         }
+    }
+
+    /**
+     * Starts the stream, and again after a wait each time it fails, for as long as something uses it: the strap runs no
+     * session of its own for a walk, run, treadmill or cycling, so this stream is all the heart rate they have.
+     */
+    private suspend fun startUntilItRuns(s: ChannelSession, client: GattClient, channel: Boolean) {
+        var tries = 0
+        while (true) {
+            val started = catching {
+                if (channel) {
+                    startChannel(s)
+                } else {
+                    client.write(StrapUuids.HEART_RATE_SERVICE, StrapUuids.HR_CONTROL, LiveHeartRate.LEGACY_START, withResponse = true)
+                    log("live hr started via 2A39")
+                    true
+                }
+            }.onFailure { log("live hr start failed: $it") }.getOrDefault(false)
+            if (started || heard) return
+            val wait = RETRY_WAITS_MS[tries.coerceAtMost(RETRY_WAITS_MS.lastIndex)]
+            tries++
+            log("live hr not started, try ${tries + 1} in $wait ms")
+            delay(wait)
+            if (heard) return
+        }
+    }
+
+    /**
+     * The 0x001D open, then the 0x0048 subscribe; true once the strap accepts the subscribe. Zepp's `az5` gives up unless
+     * the open answers `05 00` within 15 s. Here a refused or missing answer is only logged, since the strap sends heart
+     * rate on the subscribe alone (hardware-tests.md result 1b).
+     */
+    private suspend fun startChannel(s: ChannelSession): Boolean {
+        catching { s.request(Endpoints.OPEN_APP, LiveHeartRate.OPEN, OPEN_TIMEOUT_MS) { it.isNotEmpty() && it.u8(0) == OPEN_REPLY } }
+            .onSuccess {
+                val ok = it.size >= 2 && it.u8(1) == OPEN_OK
+                log(if (ok) "live hr open: ${it.toHex()}" else "live hr open refused: ${it.toHex()}, subscribing anyway")
+            }
+            .onFailure { log("live hr open failed, subscribing anyway: $it") }
+        val subscribed = s.request(Endpoints.HEART_RATE, LiveHeartRate.SUBSCRIBE, SUBSCRIBE_TIMEOUT_MS) {
+            it.isNotEmpty() && it.u8(0) == SUBSCRIBE_REPLY
+        }
+        log("live hr subscribe: ${subscribed.toHex()}")
+        return subscribed.size >= 2 && subscribed.u8(1) == SUBSCRIBE_OK
     }
 
     /**
@@ -199,11 +228,21 @@ internal class LiveHeartRateStream(
      * 0x0048 (`srg0.h`; its 2A37 class `gok` exists only inside the GATT path `dok`).
      */
     private suspend fun CoroutineScope.listen(s: ChannelSession, client: GattClient, channel: Boolean) {
-        var pushes = 0
+        // The subscribe's own answer comes here too, so the first push with and without a reading are logged by themselves:
+        // they tell a stream that never started from a strap that can't read the pulse.
+        var emptyLogged = false
         launch {
             s.messagesFor(Endpoints.HEART_RATE).collect { p ->
-                if (pushes++ == 0) log("live hr 0048 < ${p.toHex()}")
-                LiveHeartRate.parsePush(p)?.let { offer(HeartRateSources.Source.CHANNEL, it, noReading = false) }
+                if (p.isEmpty() || p.u8(0) != PUSH) return@collect
+                val bpm = LiveHeartRate.parsePush(p)
+                if (bpm != null && !heard) {
+                    log("live hr: first reading $bpm bpm (${p.toHex()})")
+                    heard = true
+                } else if (bpm == null && !emptyLogged) {
+                    emptyLogged = true
+                    log("live hr: the strap sends no reading (${p.toHex()})")
+                }
+                if (bpm != null) offer(HeartRateSources.Source.CHANNEL, bpm, noReading = false)
             }
         }
         // A run of keep-alives is answered alike; log the answer each time it changes (`05 00` open, `05 03` closed).
@@ -296,6 +335,11 @@ internal class LiveHeartRateStream(
         const val SUBSCRIBE_TIMEOUT_MS = 5_000L
         const val OPEN_REPLY = 0x05
         const val SUBSCRIBE_REPLY = 0x04
+        const val SUBSCRIBE_OK = 0x01
+        const val PUSH = 0x05
+
+        /** The waits between tries to start, the last one for every try after it. */
+        val RETRY_WAITS_MS = longArrayOf(2_000, 5_000, 10_000, 30_000)
         const val STALE_CHECK_MS = 2_000L
         const val PAUSE_WAIT_MS = 5_000L
     }

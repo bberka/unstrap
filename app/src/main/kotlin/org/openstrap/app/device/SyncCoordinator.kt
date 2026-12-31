@@ -149,7 +149,7 @@ internal class SyncCoordinator(
                     log("sync: background sync skipped, a phone workout records")
                     waiting.release()
                 }
-                !SyncPolicy.successGapPassed(clock(), minute) -> {
+                !SyncPolicy.pingSyncDue(clock(), minute) -> {
                     log("sync: background sync skipped, synced under 120 s ago")
                     waiting.release()
                 }
@@ -315,12 +315,11 @@ internal class SyncCoordinator(
         val history = org.openstrap.app.data.DailyCaloriesHistory(dao)
         // What a weigh-in's rewrite left undone goes first, as it takes the phone workouts with it.
         history.rewriteOwed(settings)
-        val written = history.update(
-            profile, profileChanged = changed,
-            modelChanged = settings.lastSync(org.openstrap.app.data.DailyCaloriesHistory.MODEL_KEY) != model,
-        )
+        // Read before the rows are written: a restore that lands meanwhile asks for them all again, and that stays asked.
+        val seen = settings.lastSync(org.openstrap.app.data.DailyCaloriesHistory.MODEL_KEY)
+        val written = history.update(profile, profileChanged = changed, modelChanged = seen != model)
         settings.setLastSync(org.openstrap.app.data.DailyCaloriesHistory.PROFILE_KEY, key)
-        settings.setLastSync(org.openstrap.app.data.DailyCaloriesHistory.MODEL_KEY, model)
+        if (!org.openstrap.app.data.DailyCaloriesHistory.saveModel(settings, seen)) log("daily energy: asked to write again meanwhile")
         if (written > 0) log("daily energy: $written days")
     }
 
@@ -401,6 +400,8 @@ internal class SyncPolicy {
         const val MOCK_FORCE_EVERY = 3
         const val MOCK_WINDOW_MS = 60_000L
         const val SUCCESS_GAP_MS = 120_000L
+        /** How far ahead of the phone's clock a written cursor may be ([ZeppCursors.onWrite]'s hour). */
+        const val CURSOR_AHEAD_MS = 3_600_000L
         /** Opening the app, or a connect with it open, syncs at most this often. Zepp's gap is [SUCCESS_GAP_MS]. */
         const val OPEN_GAP_MS = 15 * 60_000L
         const val QUEUE_CAPACITY = 5
@@ -410,6 +411,15 @@ internal class SyncPolicy {
 
         /** Zepp's `n3d.f`: more than 120 s since [lastMs], or nothing yet. */
         fun successGapPassed(nowMs: Long, lastMs: Long?): Boolean = gapPassed(nowMs, lastMs, SUCCESS_GAP_MS)
+
+        /**
+         * Whether a ping's sync runs: Zepp's `n3d.f` on the activity cursor [cursorMs], more than 120 s since it or none
+         * yet. The cursor counts the minute in progress and may sit up to [CURSOR_AHEAD_MS] ahead
+         * ([ZeppCursors.onWrite]): that is a sync just done, skipped as Zepp skips it. Further ahead, it is from before
+         * the phone's clock was put back.
+         */
+        fun pingSyncDue(nowMs: Long, cursorMs: Long?): Boolean =
+            cursorMs == null || cursorMs > nowMs + CURSOR_AHEAD_MS || nowMs - cursorMs > SUCCESS_GAP_MS
 
         /**
          * As Zepp's home page: a sync this soon after a good one (a strap's push, mostly) runs without the header's

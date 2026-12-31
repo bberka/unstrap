@@ -48,6 +48,19 @@ class SyncPolicyTest {
     }
 
     @Test
+    fun aPingSyncsOnlyWhenTheActivityCursorIsOver120SecondsOld() {
+        assertTrue(SyncPolicy.pingSyncDue(now, null))
+        assertFalse(SyncPolicy.pingSyncDue(now, now - 120_000))
+        assertTrue(SyncPolicy.pingSyncDue(now, now - 120_001))
+        // Just synced: the cursor counts the minute in progress, so it is ahead of the phone's clock. Zepp skips it.
+        assertFalse(SyncPolicy.pingSyncDue(now, now + 59_000))
+        assertFalse(SyncPolicy.pingSyncDue(now, now + SyncPolicy.CURSOR_AHEAD_MS))
+        // Further ahead than a cursor is ever written: from before the clock was put back.
+        assertTrue(SyncPolicy.pingSyncDue(now, now + SyncPolicy.CURSOR_AHEAD_MS + 1))
+        assertTrue(SyncPolicy.pingSyncDue(now, now + 24 * 3_600_000L))
+    }
+
+    @Test
     fun noMockWithoutAPreviousStart() {
         val p = SyncPolicy()
         assertFalse(p.mock(null, now))

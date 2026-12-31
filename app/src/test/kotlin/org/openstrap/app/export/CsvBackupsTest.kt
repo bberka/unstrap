@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -116,7 +117,7 @@ class CsvBackupsTest {
         val zip = file("copy.zip")
         oldPhone.exportCsv(zip)
         newPhone.importCsv(zip)
-        assertEquals(0L, newSettings.lastSync(DailyCaloriesHistory.MODEL_KEY))
+        assertNotEquals(DailyCaloriesHistory.MODEL.toLong(), newSettings.lastSync(DailyCaloriesHistory.MODEL_KEY))
         assertEquals(null, newSettings.bedtimeBuzz.first().time)
         // A second restore brings nothing, so there is nothing to work out.
         newSettings.setLastSync(DailyCaloriesHistory.MODEL_KEY, DailyCaloriesHistory.MODEL.toLong())
