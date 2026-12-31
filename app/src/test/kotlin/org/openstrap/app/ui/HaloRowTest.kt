@@ -12,7 +12,7 @@ import org.openstrap.app.ui.theme.IconSize
 import org.openstrap.app.ui.theme.Space
 
 /**
- * The one row (docs/design/halo/components-audit.md, 3.5): its measurements come from the scale, and the old row
+ * The one row (docs/design/halo/components.md): its measurements come from the scale, and the old row
  * composables are gone, so every list shares one frame and only the data differs.
  */
 class HaloRowTest {

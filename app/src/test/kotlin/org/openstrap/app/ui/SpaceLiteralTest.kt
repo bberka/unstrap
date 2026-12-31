@@ -8,7 +8,7 @@ import org.openstrap.app.ui.theme.Space
 /**
  * The spacing scale lives in ui/theme/Scale.kt (`Space`): no other file writes a `.dp` literal inside `padding`,
  * `PaddingValues`, `spacedBy` or a `Spacer`. Eight steps (2, 4, 8, 12, 16, 20, 24, 32) and a card's own padding
- * (`Inset.card`). See docs/design/halo/components-audit.md, section 2.3.
+ * (`Inset.card`). See docs/design/halo/components.md, "Spacing".
  */
 class SpaceLiteralTest {
     private val spacingCalls = Regex("padding|PaddingValues|spacedBy|Spacer")
@@ -54,7 +54,7 @@ class SpaceLiteralTest {
         }
         assertTrue(
             "Use Space.S2 to S32 (ui/theme/Scale.kt), or Inset.card for a card's own padding. A literal that must stay " +
-                "off the scale goes in this test's `measured` list with its reason (docs/design/halo/components-audit.md 2.3):\n" +
+                "off the scale goes in this test's `measured` list with its reason (docs/design/halo/components.md):\n" +
                 found.joinToString("\n"),
             found.isEmpty(),
         )

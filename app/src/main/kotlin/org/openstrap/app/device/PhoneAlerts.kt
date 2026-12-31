@@ -45,7 +45,7 @@ import org.openstrap.app.data.settings.SettingsStore
  * Buzzes the strap for phone calls and notifications. The strap has no notification module (Zepp leaves the
  * feature off for it), so a ringing call uses its find-device buzz for the user's length or until the call is
  * answered or ends, and a
- * notification plays a short motor pattern (docs/protocol/01 §5.8). Both follow Do Not Disturb, and the user's quiet
+ * notification plays a short motor pattern (docs/protocol.md, "Buzzing"). Both follow Do Not Disturb, and the user's quiet
  * hours hold notifications back (calls too, when they chose so). Calls from apps
  * (WhatsApp, Telegram, Teams) never reach the call state, so their incoming call notification and the phone's
  * ringtone audio mode count as ringing too, while notification access is on. A ringing call wins:

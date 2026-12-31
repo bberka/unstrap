@@ -119,6 +119,7 @@ class StrapManager(
     override val syncSkipped: MutableSharedFlow<SyncSkip> = syncs.syncSkipped
     override val syncRecord: MutableStateFlow<SyncRecord> = syncs.syncRecord
     override val syncEnded: MutableSharedFlow<Unit> = syncs.syncEnded
+    override val workoutsCorrected: MutableSharedFlow<Long> = syncs.workoutsCorrected
     override val liveHeartRate: MutableStateFlow<Int?> = live.liveHeartRate
     override val heartRateReadings: MutableSharedFlow<Int> = live.heartRateReadings
     override val sportSessionPushes = MutableSharedFlow<SportSession.Push>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -508,11 +509,10 @@ class StrapManager(
         launch { commands.querySportVersion(s) }
         s.messagesFor(SportSession.ENDPOINT).collect { p ->
             if (p.isNotEmpty() && p.u8(0) == SportSession.REPLY) return@collect
-            log("sport < ${p.toHex()}")
-            SportSession.parsePush(p)?.let {
-                if (it is SportSession.Push.Data) live.onSessionData(it)
-                sportSessionPushes.tryEmit(it)
-            }
+            val push = SportSession.parsePush(p)
+            // The live frames come every second, so only a few are logged ([LiveHeartRateStream.onSessionData]).
+            if (push is SportSession.Push.Data) live.onSessionData(push, p) else log("sport < ${p.toHex()}")
+            push?.let(sportSessionPushes::tryEmit)
         }
     }
 

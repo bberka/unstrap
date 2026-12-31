@@ -19,8 +19,11 @@ sealed interface ConnectionState {
     data object BluetoothOff : ConnectionState
     data object Authenticating : ConnectionState
     data class Connected(val batteryPercent: Int?, val firmware: String?, val charging: Boolean = false) : ConnectionState
-    /** [keyRejected]: the strap refused the auth key, so retrying with the same key can't work. */
-    data class Failed(val reason: String, val keyRejected: Boolean = false) : ConnectionState
+    /**
+     * [keyRejected]: the strap refused the auth key, so retrying with the same key can't work. [retrying]: a reconnect
+     * is scheduled, so it tries again by itself.
+     */
+    data class Failed(val reason: String, val keyRejected: Boolean = false, val retrying: Boolean = false) : ConnectionState
 }
 
 sealed interface SyncState {
@@ -100,6 +103,10 @@ interface StrapController {
      */
     val syncEnded: kotlinx.coroutines.flow.SharedFlow<Unit>
 
+    /** The start of each saved phone workout whose heart rate a sync put right from the strap's own record. */
+    val workoutsCorrected: kotlinx.coroutines.flow.SharedFlow<Long>
+        get() = kotlinx.coroutines.flow.MutableSharedFlow()
+
     /** Latest live heart-rate reading in bpm, or null when live HR is off. */
     val liveHeartRate: StateFlow<Int?>
 
@@ -128,7 +135,8 @@ interface StrapController {
 
     /**
      * The user opened the app or tapped Retry: clears their Disconnect and connects to the paired strap if not already
-     * connected or trying; no-op when nothing is paired. Anything the user didn't ask for on screen is [backgroundConnect].
+     * connected or connecting, without waiting out a scheduled reconnect; no-op when nothing is paired. Anything the
+     * user didn't ask for on screen is [backgroundConnect].
      */
     fun autoConnect()
 
@@ -168,7 +176,7 @@ interface StrapController {
     suspend fun checkCanRestart()
 
     /**
-     * Sends [file] to the strap and applies it (docs/protocol/03 §3.4). The strap reboots afterwards and the
+     * Sends [file] to the strap and applies it (docs/protocol.md, "Firmware update"). The strap reboots afterwards and the
      * app reconnects on its own. Throws [org.openstrap.protocol.firmware.DfuException] on any refusal.
      */
     suspend fun installFirmware(file: ByteArray, type: Int, onProgress: (org.openstrap.protocol.firmware.DfuProgress) -> Unit)

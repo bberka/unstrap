@@ -33,7 +33,7 @@ import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.ui.theme.stepUp
 
 /**
- * The small parts (docs/design/halo/components-audit.md, 3.6, 3.8 to 3.13 and 3.17 to 3.22): chips, tags, segments,
+ * The small parts (docs/design/halo/components.md): chips, tags, segments,
  * steppers, notes, figures, progress, tiles, tokens and the big number take their measurements from their specs, one ring
  * width marks every picked state, every grey steps up from the surface it sits on, and the old composables are gone.
  */

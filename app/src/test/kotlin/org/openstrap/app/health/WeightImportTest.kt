@@ -53,6 +53,27 @@ class WeightImportTest {
         assertEquals(listOf("b"), read(emptyList(), own, firstRead = now).gone)
     }
 
+    @Test fun `one a backup brought gives way to its app's copy here, once`() {
+        // The old phone's id; the scale app writes the same weigh-in to this phone's Health Connect under another.
+        val here = listOf(imported("a", 100, 78.4f))
+        val r = read(listOf(found("b", 100, 78.4f)), here, firstRead = now)
+        assertEquals(listOf("b"), r.ids())
+        assertEquals(listOf("a"), r.gone)
+        // The next read finds the one it took in and nothing else.
+        val again = read(listOf(found("b", 100, 78.4f)), r.write, firstRead = now)
+        assertTrue(again.write.isEmpty() && again.gone.isEmpty())
+        // Another weigh-in from that app, or the same one from another app, leaves it.
+        assertEquals(emptyList<String>(), read(listOf(found("b", 100, 79.4f)), here, firstRead = now).gone)
+        val fromFit = read(listOf(found("b", 100, 78.4f, fit)), here, firstRead = now)
+        assertTrue(fromFit.write.isEmpty() && fromFit.gone.isEmpty())
+        // Two copies of it from its app: the first takes its place, the second is a new weigh-in as before.
+        val two = read(listOf(found("b", 100, 78.4f), found("c", 100, 78.4f)), here, firstRead = now)
+        assertEquals(listOf("b", "c") to listOf("a"), two.ids() to two.gone)
+        // One read on this phone is never replaced this way: it went when its app took it out.
+        val mine = imported("a", 100, 78.4f).copy(updatedAt = now * 1000)
+        assertEquals(listOf("a"), read(listOf(found("b", 100, 78.4f)), listOf(mine), firstRead = now).gone)
+    }
+
     @Test fun `one removed here stays removed`() {
         val r = read(listOf(found("a", 100, 78.4f)), listOf(imported("a", 100, 78.4f, deleted = true)))
         assertTrue(r.write.isEmpty() && r.gone.isEmpty())

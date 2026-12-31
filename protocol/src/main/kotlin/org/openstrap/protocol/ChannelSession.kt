@@ -60,7 +60,7 @@ class ProtocolException(message: String) : Exception(message)
 class ProtocolTimeoutException(message: String) : Exception(message)
 
 /**
- * One authenticated channel connection (docs/protocol/01 §1.4 steps 6-10).
+ * One authenticated channel connection (docs/protocol.md, "Connecting").
  * Call [start] once the link's notifications are enabled, then [handshake].
  */
 class ChannelSession(

@@ -68,7 +68,7 @@ import org.openstrap.app.ui.theme.Ink
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The page frame (docs/design/halo/components-audit.md, 3.1): every page is a column 16 from the screen's edges with
+ * The page frame (docs/design/halo/components.md): every page is a column 16 from the screen's edges with
  * one gap between its blocks, set by the family it belongs to, under a header with the same grid on every page.
  */
 

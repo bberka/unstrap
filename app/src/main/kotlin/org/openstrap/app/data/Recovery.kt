@@ -349,15 +349,15 @@ object Recovery {
 
     /**
      * Off: the app scores with the weighted mean and the red-flag cap, and [Readiness.softMinScore] is computed beside
-     * it for the backtest. On: the soft minimum becomes the score. Decided at the calibration review
-     * (readiness-calibration.md, "Soft-minimum fusion").
+     * it for the backtest. On: the soft minimum becomes the score. It goes on only if it tracks the strap
+     * and the morning check-in at least as well (docs/algorithms/recovery.md).
      */
     const val SOFT_MIN_FUSION = false
 
     /**
      * How steeply [softMinimum] favours a low part, by readiness algorithm version. The strap runs 4.3; Zepp's phone
      * code is 4.4. Read from strap scores, not from code: every k from 2.67 to 2.80 gives all 28 strap scores with four
-     * parts, 2026-11-07 to 2026-12-20 (readiness-calibration.md, "Soft-minimum fusion").
+     * parts, 2026-11-07 to 2026-12-20 (docs/algorithms/recovery.md).
      */
     const val SOFT_MIN_K_STRAP = 2.77
     const val SOFT_MIN_K_ZEPP = 1.0

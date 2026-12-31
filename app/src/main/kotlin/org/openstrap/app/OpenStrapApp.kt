@@ -71,6 +71,8 @@ class AppContainer(val app: Application) {
 
     init {
         org.openstrap.app.export.BackupAfterSync(app, settings, strap.syncEnded, appScope)
+        // Health Connect's own sync writes only the recent days; one put right can be older.
+        appScope.launch { strap.workoutsCorrected.collect(autoHealthConnect::workoutSaved) }
     }
     val workout = org.openstrap.app.device.WorkoutSession(
         app, database.healthDao(), settings, strap, maxHeartRates, callRinging = { phoneAlerts.callRinging }, onSaved = autoHealthConnect::workoutSaved,

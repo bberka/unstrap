@@ -5,7 +5,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /**
- * The Halo rules that can be read from source (docs/design/halo/plan.md sections 1 and 5, detail-rules.md,
+ * The Halo rules that can be read from source (docs/design/halo/components.md, detail-rules.md,
  * workout-rules.md, rewards-settings-rules.md, type.md). Each test names the board or rule it guards, scans the code
  * under ui/ with comments and strings blanked, and fails with file and line.
  */

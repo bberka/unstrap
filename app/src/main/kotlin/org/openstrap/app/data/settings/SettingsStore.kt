@@ -927,6 +927,14 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
         store.edit { it[longPreferencesKey(SettingsKeys.LAST_SYNC_PREFIX + type)] = epochSeconds }
     }
 
+    /** [setLastSync], only while the value is still [expected]: false when something wrote another one meanwhile. */
+    suspend fun setLastSyncIf(type: String, expected: Long?, value: Long): Boolean {
+        val key = longPreferencesKey(SettingsKeys.LAST_SYNC_PREFIX + type)
+        var set = false
+        store.edit { if (it[key] == expected) { it[key] = value; set = true } }
+        return set
+    }
+
     private val backupFolder = stringPreferencesKey(SettingsKeys.BACKUP_FOLDER)
     private val backupFolderName = stringPreferencesKey(SettingsKeys.BACKUP_FOLDER_NAME)
     private val backupDone = longPreferencesKey(SettingsKeys.BACKUP_LAST_DONE)

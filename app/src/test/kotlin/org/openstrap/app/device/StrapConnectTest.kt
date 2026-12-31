@@ -75,6 +75,7 @@ class StrapConnectTest {
 
     private fun device(address: String): BluetoothDevice = adapter.getRemoteDevice(address)
     private fun gatts(address: String): List<BluetoothGatt> = shadowOf(device(address)).bluetoothGatts.toList()
+    private fun connects(strap: StrapManager) = strap.log.value.count { it.contains("connecting to") }
     private fun open(address: String) = gatts(address).filterNot { shadowOf(it).isClosed }
 
     /** The strap's channel characteristics, so connect and notification setup go through. */
@@ -102,6 +103,7 @@ class StrapConnectTest {
         val failed = strap.connection.first { it is ConnectionState.Failed } as ConnectionState.Failed
         assertEquals("The strap stopped answering.", failed.reason)
         assertFalse(failed.keyRejected)
+        assertTrue(failed.retrying)
         assertTrue(strap.log.value.joinToString("\n"), strap.log.value.any { it.endsWith("reconnecting in 5s") })
         // close() ran, so the GATT slot is free.
         assertTrue(gatts(address).isNotEmpty())
@@ -169,6 +171,7 @@ class StrapConnectTest {
         strap.connect()
         val failed = strap.connection.first { it is ConnectionState.Failed } as ConnectionState.Failed
         assertTrue(failed.reason, failed.reason.contains("Nearby devices"))
+        assertFalse(failed.retrying)
         delay(10 * 60_000L)
         assertTrue(strap.log.value.joinToString("\n"), strap.log.value.none { it.contains("reconnecting") })
     }
@@ -180,6 +183,7 @@ class StrapConnectTest {
         strap.connect()
         val failed = strap.connection.first { it is ConnectionState.Failed } as ConnectionState.Failed
         assertTrue(failed.reason, failed.reason.contains("pair it again"))
+        assertFalse(failed.retrying)
         delay(10 * 60_000L)
         assertTrue(strap.log.value.joinToString("\n"), strap.log.value.none { it.contains("reconnecting") })
     }
@@ -207,6 +211,51 @@ class StrapConnectTest {
         strap.connect()
         delay(1_000)
         assertEquals(strap.log.value.joinToString("\n"), 2, strap.log.value.count { it.contains("connecting to") })
+    }
+
+    /** Retry on the notification and opening the app: a reconnect that only waits for its delay doesn't hold them up (#148). */
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun retryDoesNotWaitForTheScheduledReconnect() = runTest {
+        val address = "AA:BB:CC:00:00:11"
+        pair(address)
+        val strap = StrapManager(context, settings, db.healthDao(), backgroundScope)
+        strap.connect()
+        strap.connection.first { it is ConnectionState.Failed }
+        assertEquals(1, connects(strap))
+        val failedAt = testScheduler.currentTime
+        // Presence events and the rest nobody asked for still wait for it.
+        strap.backgroundConnect()
+        runCurrent()
+        assertEquals(strap.log.value.joinToString("\n"), 1, connects(strap))
+        strap.autoConnect()
+        // The connect reads the paired strap on a real thread. Waited for in real time: letting the test's clock run
+        // would reach the scheduled reconnect, which connects too.
+        val giveUp = System.nanoTime() + REAL_WAIT_NS
+        while (connects(strap) < 2 && System.nanoTime() < giveUp) {
+            runCurrent()
+            Thread.sleep(5)
+        }
+        assertEquals(strap.log.value.joinToString("\n"), 2, connects(strap))
+        assertEquals("before the reconnect was due", failedAt, testScheduler.currentTime)
+        // The reconnect that was waiting is gone: past its 5 s, it doesn't start a third over this one.
+        delay(10_000)
+        assertEquals(strap.log.value.joinToString("\n"), 2, connects(strap))
+        assertEquals(1, open(address).size)
+    }
+
+    /** A late tap on an old notification must not start an attempt over. */
+    @Test
+    fun retryLeavesAnAttemptUnderWayAlone() = runTest {
+        val address = "AA:BB:CC:00:00:12"
+        pair(address)
+        val strap = StrapManager(context, settings, db.healthDao(), backgroundScope)
+        strap.connect()
+        strap.connection.first { it == ConnectionState.Connecting }
+        strap.autoConnect()
+        delay(1_000)
+        assertEquals(strap.log.value.joinToString("\n"), 1, connects(strap))
+        assertEquals(1, gatts(address).size)
     }
 
     @Test
@@ -305,5 +354,6 @@ class StrapConnectTest {
         const val THREADS = 8
         const val CALLS = 25
         const val CONNECT_TIMEOUT_MS = 30_000L
+        const val REAL_WAIT_NS = 5_000_000_000L
     }
 }

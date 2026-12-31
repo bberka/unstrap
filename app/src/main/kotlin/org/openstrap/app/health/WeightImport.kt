@@ -18,7 +18,8 @@ class FoundWeight(val id: String, val time: Long, val kg: Float, val app: String
  *  - one unstrap wrote itself is left alone, or comes back as typed after a reinstall
  *  - the same weigh-in from two apps counts once, the one already here winning
  *  - a record its app took out goes here too, within the days read, if it was read on this phone: one a backup brought
- *    is kept, as its app may not have written to this phone's Health Connect yet
+ *    is kept, as its app may not have written to this phone's Health Connect yet, and gives way to that app's copy
+ *    once it does
  */
 internal object WeightImport {
     /** How far back a read goes: what Health Connect allows without its history permission. */
@@ -44,15 +45,21 @@ internal object WeightImport {
         val live = here.filter { !it.deleted }.map { e -> changed.firstOrNull { it.id == e.id } ?: e }
         val removed = here.filter { it.deleted }
         val back = own.mapNotNull(::ownEntry).filter { it.id !in known }.distinctBy { it.id }
+        val ids = found.mapTo(HashSet()) { it.id }
+        val fromBackup = { e: WeighIn -> e.updatedAt < firstRead * MILLIS }
+        // A backup's entries carry the ids of the old phone's Health Connect, so their app's copy here has another one.
+        val restored = here.filterTo(mutableListOf()) { !it.typed && !it.deleted && it.id !in ids && fromBackup(it) }
+        val replaced = mutableListOf<String>()
         val new = mutableListOf<WeighIn>()
         for (r in others.filter { it.id !in known }) {
             val twin = removed.any { same(it, r) } || (live + back + new).any { it.origin != r.app && same(it, r) }
-            if (!twin) new += WeighIn(r.id, r.time, r.kg, WeighIn.HEALTH_CONNECT, r.app, updatedAt = now * MILLIS)
+            if (twin) continue
+            new += WeighIn(r.id, r.time, r.kg, WeighIn.HEALTH_CONNECT, r.app, updatedAt = now * MILLIS)
+            restored.firstOrNull { it.origin == r.app && same(it, r) }?.let { restored -= it; replaced += it.id }
         }
-        val ids = found.mapTo(HashSet()) { it.id }
-        val gone = here.filter { !it.typed && !it.deleted && it.time in from..now && it.id !in ids && it.updatedAt >= firstRead * MILLIS }
+        val gone = here.filter { !it.typed && !it.deleted && it.time in from..now && it.id !in ids && !fromBackup(it) }
             .map { it.id }
-        return WeightLog.Read(back + changed + new, gone)
+        return WeightLog.Read(back + changed + new, gone + replaced)
     }
 
     /** One unstrap wrote, as it was typed; null for a record it can't name. */

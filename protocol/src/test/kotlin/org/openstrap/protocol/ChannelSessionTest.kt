@@ -20,7 +20,7 @@ import org.openstrap.protocol.transport.Reassembler
 import org.openstrap.protocol.transport.buildChunks
 
 /**
- * A simulated strap speaking the device side of docs/protocol/01: version query, services list,
+ * A simulated strap speaking the device side of docs/protocol.md: version query, services list,
  * ECDH auth and an encrypted battery endpoint.
  */
 private class SimulatedStrap(private val authKey: ByteArray) : StrapLink {
