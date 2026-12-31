@@ -194,7 +194,7 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-// The backtest harness (BacktestReplay, docs/algorithms/readiness-calibration.md):
+// The backtest harness (BacktestReplay, Backtest.kt):
 // ./gradlew testDebugUnitTest --tests '*BacktestReplay*' -Pbacktest=/path/openstrap.db [-PbacktestProfile=1990,Male,450]
 // Source scan tests read app/src/main from here, so they do not depend on the working directory.
 // `-PtestLocale=de-DE` runs the suite under that locale and a zone with a non whole hour offset, which flushes out
@@ -206,7 +206,7 @@ tasks.withType<Test>().configureEach {
     // A failure prints its message and the assertion's values, so a CI only failure can be read from the log.
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     // Robolectric's SQLite is native: its 'localtime' follows the process's TZ, not Java's default zone or a test's
-    // ZoneRule. UTC on every machine, so a day grouped in SQL is the same day on a Mac in Dubai and on CI.
+    // ZoneRule. UTC on every machine, so a day grouped in SQL is the same day on any Mac and on CI.
     environment("TZ", "UTC")
     testLocale?.let { tag ->
         val locale = Locale.forLanguageTag(tag)

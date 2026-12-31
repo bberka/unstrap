@@ -137,7 +137,7 @@ No cloud for your health data, no analytics, no trackers. Weight is read from He
 
 ## For developers
 
-The strap's protocol was worked out from the Zepp app by static analysis only, written up as specs in [`docs/protocol/`](docs/protocol), and every step checked on a real strap. The code is clean-room and uses no Gadgetbridge (AGPL) code. It was written with AI assistance.
+The strap's protocol was worked out from the Zepp app by static analysis, then tried on a real strap. [protocol.md](docs/protocol.md) explains it and says which parts have been seen working. The code is clean-room and uses no Gadgetbridge (AGPL) code. It was written with AI assistance.
 
 ```bash
 ./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug

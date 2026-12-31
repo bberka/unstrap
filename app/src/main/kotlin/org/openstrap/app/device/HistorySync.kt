@@ -40,7 +40,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * Pulls history from the strap into Room using the GDSP fetch protocol (docs/protocol/02).
+ * Pulls history from the strap into Room using the GDSP fetch protocol (docs/protocol.md, "History").
  * Control runs over channel endpoint 0x004B when listed, otherwise HUAMI(0004); data always
  * arrives on HUAMI(0005). Each type keeps its own cursor so an interrupted sync resumes.
  */

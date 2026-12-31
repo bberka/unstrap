@@ -8,7 +8,7 @@ import org.openstrap.protocol.crypto.ChannelCipher
 import org.openstrap.protocol.u8
 import java.security.SecureRandom
 
-/** Auth endpoint and status codes (docs/protocol/01 §3.4). */
+/** Auth endpoint and status codes (docs/protocol.md, "Login"). */
 object Auth {
     const val ENDPOINT = 0x0082
 

@@ -33,7 +33,7 @@ unstrap has no cloud, no analytics and no trackers, and it only goes online when
 
 ## The strap
 
-The strap's protocol was worked out by static analysis and checked on a real strap. The code is clean-room.
+The strap's protocol was worked out by static analysis, then tried on a real strap. [protocol.md](docs/protocol.md) explains it and says which parts have been seen working. The code is clean-room.
 
 - Don't copy code from Gadgetbridge or any other AGPL or GPL project. Reading another project's notes is fine, copying its code isn't.
 - A new strap command needs evidence from a real Helio Strap: the firmware version, the bytes sent and the reply. If you only read it in code, say so and open the PR as a draft.

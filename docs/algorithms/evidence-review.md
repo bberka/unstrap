@@ -1,20 +1,20 @@
 # Evidence review
 
-What published research says about each part of unstrap's health model, and what we're changing. The current model is in [recovery.md](recovery.md); constant names match `Recovery.kt`.
+What published research says about each part of unstrap's health model, and what came of it. The current model is in [recovery.md](recovery.md); constant names match `Recovery.kt`.
 
-**Status: steps 1–12 are done on branch `evidence-review` (2026-10-18), including the FRIEND 2022 band and fitness age (Kaminsky 2022 Table 3; bands at the reported 30th/50th/70th/90th percentiles). [recovery.md](recovery.md) describes the model as built.** Not done: step 13 (personal weights, which need ≥ 6 weeks of check-ins), VO2max phase 2 (phone GPS), the optional personal sleep need, and BioCharge logging (not readable from the strap). The new weights haven't been checked against real data yet. Constants marked for review are settled at the strap calibration review on **2026-10-30** ([readiness-calibration.md](readiness-calibration.md)).
+Written in October 2026 to decide how the model should change, and kept up to date since. **All of the steps in [Implementation order](#implementation-order) are in the app except the last, personal weights.** In the tables, "Before" is the model as it was in October 2026 and "Now" or "Decision" is what the app does. The optional personal sleep need and the Zepp BioCharge comparison were not built, and VO2max from GPS was built in a simpler form, per workout. [recovery.md](recovery.md) describes the model as built.
 
 ## Summary
 
 * The evidence supports individual signals, not composite scores. A 2025 review of 14 composite scores from 10 manufacturers found no published formulas and little validation ([Doherty et al. 2025](https://www.degruyterbrill.com/document/doi/10.1515/teb-2025-0001/html)).
 * So every weight and curve in Readiness, Strain and Energy is a design choice. What we test them against matters more than the formula.
 * Readiness means "how far last night was from your own normal". It doesn't predict anything. Even HRV-guided training, the best-tested use of nightly HRV, shows small effects: effect size 0.42 in Vesterinen 2016 ([JYX](https://jyx.jyu.fi/handle/123456789/50625)) and no significant group difference in Javaloyes 2019 ([UMH](https://dspace.umh.es/handle/11000/30650?locale=en)).
-* The first job is a backtest harness and a morning check-in, so the 2026-10-30 review has data to decide with.
+* The first job is a backtest harness and a morning check-in, so later changes have data to decide with.
 
 **Grades:** **Established** = consistent independent studies or consensus. **Probable** = one or two decent studies, or strong reasoning. **Contested** = conflicting or vendor-only evidence. **Design choice** = no evidence either way.
 **Size:** **S** = constants or a small function. **M** = new state or computation. **L** = new subsystem.
 
-| Area | Today | Decision | Evidence | Size |
+| Area | Before | Decision | Evidence | Size |
 |---|---|---|---|---|
 | Readiness weights | 11 contributors, HRV ≈ 18 % effective | Autonomic block (HRV + RHR) 52 %; withhold without HRV or RHR | Design choice (weights), Probable (structure) | M |
 | HRV input | ln mean RMSSD, 0.6 night + 0.4 week | Gated samples, 0.4 night + 0.6 week, normal-range band | Established (ln, rolling), Probable (blend) | S |
@@ -43,7 +43,7 @@ What published research says about each part of unstrap's health model, and what
 * A night is valid if main sleep is ≥ 3 h, with ≥ 6 RMSSD samples in 5–200 ms and ≥ 120 HR minutes in 30–220 bpm.
 * `hrv_n` = ln(mean of the gated RMSSD samples during sleep). Never change this definition within a baseline.
 * `hrv_7` = mean of `hrv_n` over the last 7 nights. It needs ≥ 3 valid nights (Plews, [AUT](https://openrepository.aut.ac.nz/items/d7b41d29-e92e-4acf-90ea-ed68d84d6c73)); flag it "thin" below 5 (5 of 7 nights were needed in 21,000+ wearable users, [VU Amsterdam](https://research.vu.nl/en/publications/heart-rate-variability-coefficient-of-variation-during-sleep-as-a/)).
-* Score input: **0.4·z(tonight) + 0.6·z(7-night)**, the reverse of today's 0.6/0.4. Nightly wearable HRV error is 6 % (Oura Gen 4) to 16 % (Polar) MAPE ([Dial et al. 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12367097/)), bigger than the ~3 % smallest worthwhile change ([Buchheit 2014](https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2014.00073/full)). The Helio PPG isn't validated.
+* Score input: **0.4·z(tonight) + 0.6·z(7-night)**, the reverse of the earlier 0.6/0.4. Nightly wearable HRV error is 6 % (Oura Gen 4) to 16 % (Polar) MAPE ([Dial et al. 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12367097/)), bigger than the ~3 % smallest worthwhile change ([Buchheit 2014](https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2014.00073/full)). The Helio PPG isn't validated.
 * The single night stays as the channel for sudden changes.
 * Also show a normal-range state: `hrv_7` against centre ± 0.5·scale gives below / within / above. This is the band the HRV-guided training trials used.
 
@@ -78,7 +78,7 @@ Keep the logistic curve `100 / (1 + e^−(1.386 + 1.19·z))` (80 at z = 0, 93 at
 
 New weights (design choice), renormalised over the contributors present:
 
-| Contributor | Today | New |
+| Contributor | Before | Now |
 |---|---|---|
 | HRV balance | 0.25 | 0.30 |
 | Resting HR | 0.15 | 0.22 |
@@ -93,7 +93,7 @@ New weights (design choice), renormalised over the contributors present:
 | Training load balance | 0.05 | moved to the Load screen |
 
 * Autonomic 52 %, sleep 28 %, other body signals 13 %. Polar's only hint is that HR has "the biggest influence".
-* **Withhold Readiness** unless an HRV or resting HR contributor is present. On 2026-10-16, sleep alone gave 52 against the strap's 91. Under this rule that day shows a Sleep score and the strap's placeholder instead.
+* **Withhold Readiness** unless an HRV or resting HR contributor is present. Sleep alone can score very low on a day the body has recovered well. On such a day the app shows a Sleep score and the strap's own values instead.
 * Breathing disturbances move out: they're a stable trait, so inside Readiness they only add a fixed offset.
 * Keep the red-flag cap (`RED_FLAG` = 40, readiness ≤ contributor + 30) and the alert cap of 54 (one below the Fair band). Neither has a source; both are reasonable guards. Blood oxygen doesn't trigger the red-flag cap: wrist SpO2 is off by 2 to 4 points, so one low night is more often the sensor than the body.
 * Sleep was the main driver of a reconstructed Oura Readiness (R² 0.71 from Oura's own inputs; questionnaires R² 0.29, [De Bot et al. 2025](https://www.scitepress.org/PublishedPapers/2025/137331)). Limiting sleep's share stops one short night from carrying the score. The weights are the first thing to backtest.
@@ -105,7 +105,7 @@ Vendors define these differently and often don't say how: Garmin hides its windo
 1. Until there are 7 valid nights of our own values, show the strap's values and sub-scores, labelled "Strap's estimate". They never enter unstrap's score.
 2. On a night where our own value fails the validity rule, use the strap's value for display and alerts, flagged "strap fallback", and keep it out of the baseline.
 3. Raise a data-quality flag when ours and the strap's differ by more than 15 % (HRV) or 3 bpm (RHR).
-4. At the 2026-10-30 review, compare the night-to-night robust SD of both, and how each responds to tagged events. Switch to the strap's definitions only if they're clearly less noisy with the same response; then switch completely and rebuild the baseline.
+4. Still open: compare the night-to-night robust SD of both, and how each responds to a hard day or a bad night. Switch to the strap's definitions only if they're clearly less noisy with the same response; then switch completely and rebuild the baseline.
 
 ## Sleep
 
@@ -127,7 +127,7 @@ Vendors define these differently and often don't say how: Garmin hides its windo
 
 ### Debt (direction Established, formula Contested)
 
-Deficits build up almost linearly over 14 days without people noticing ([Van Dongen 2003](https://ntrs.nasa.gov/citations/20040087752)). One 10 h recovery night isn't enough ([Banks et al. 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC2910531)), and about 1 h of debt took 4 nights to clear (Kitamura). Today's 4-night half-life discounts nights 8–14 to 25 % or less, which undercounts the 14-day build-up.
+Deficits build up almost linearly over 14 days without people noticing ([Van Dongen 2003](https://ntrs.nasa.gov/citations/20040087752)). One 10 h recovery night isn't enough ([Banks et al. 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC2910531)), and about 1 h of debt took 4 nights to clear (Kitamura). The earlier 4-night half-life counted nights 8–14 at 25 % or less, which undercounts the 14-day build-up.
 
 * Go through the last 14 nights from oldest to newest; skip missing nights; naps count toward TST.
 * λ = 0.5^(1/7) ≈ 0.906 (half-life 7 nights). d = need − TST.
@@ -156,7 +156,7 @@ A count of good sleep dimensions predicted cardiometabolic disease (OR 0.901 per
 
 ## Body-signal alerts
 
-Today's rule fires on one night with two or more conditions. It has the right core signal (resting HR) but the wrong structure.
+The earlier rule fired on one night with two or more conditions. It had the right core signal (resting HR) but the wrong structure.
 
 * **Resting HR is the best-validated early-warning signal.** NightSignal compared overnight mean RHR with a streaming median: +3 bpm is a warning, ≥ +4 bpm on 2 nights in a row is an alert. It reached 80 % sensitivity, a median 3-day lead and 87.7 % per-night specificity, but still fired 1.1–1.3 times per 21 days in non-COVID users, set off by alcohol, exercise, travel and vaccination ([Alavi et al. 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8799466)).
 * **Requiring persistence cuts false alarms.** Needing ≥ 3 anomalous nights in 7 instead of ≥ 1 cut the healthy-period hit rate for breathing rate from 13.4 % to 0.88 % ([Natarajan et al. 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8443549)).
@@ -330,7 +330,9 @@ Still open (healthspan.md §9):
 
 ## Corrections to recovery.md
 
-| recovery.md says | What the source shows |
+What an earlier recovery.md said, and what its sources show.
+
+| It said | What the source shows |
 |---|---|
 | Vesterinen 2016 guided training with 7-day lnRMSSD | He used **raw** RMSSD from a 4-minute supine morning chest-belt recording; the band was mean ± 0.5 SD of 4 baseline weeks ([JYX](https://jyx.jyu.fi/handle/123456789/50625)) |
 | Plews 2012 as the basis for the HRV rule | A case study of 2 athletes ([PubMed](https://pubmed.ncbi.nlm.nih.gov/22367011/)). Cite Plews' later weekly-average work and the trials |
@@ -345,8 +347,8 @@ The Helio Strap has no published validation for nightly RMSSD, resting HR, skin 
 
 **Inputs**
 
-* Our HRV and RHR or the strap's: which has the lower night-to-night robust SD with the same response to tagged events? (Decides the strap-input switch.)
-* Which RHR definition is least noisy for this user: lowest 30-minute, sleep mean or 10th percentile?
+* Our HRV and RHR or the strap's: which has the lower night-to-night robust SD with the same response to a hard day or a bad night? (Decides the strap-input switch.)
+* Which RHR definition is least noisy: lowest 30-minute, sleep mean or 10th percentile?
 * Skin-temperature resolution and night-to-night SD. (Sets the 0.15 °C floor; tests whether +0.5 °C is reachable.)
 * The typical gap between daily RHR and the nightly minimum. (Replaces the 3 bpm offset.)
 
@@ -365,7 +367,7 @@ The Helio Strap has no published validation for nightly RMSSD, resting HR, skin 
 
 ## Implementation order
 
-1. **Measurement first (M):** a backtest harness that replays the engine day by day over an exported database; a 1–5 morning check-in; tags (alcohol, travel, vaccination, hard session, sick); log `hrv_n`, `rhr_n`, `rhr_mean_sleep` and `rhr_p10` next to the strap's values. Needed before 2026-10-30.
+1. **Measurement first (M):** a backtest harness that replays the engine day by day over an exported database; a 1–5 morning check-in; tags, since removed; log `hrv_n`, `rhr_n`, `rhr_mean_sleep` and `rhr_p10` next to the strap's values.
 2. **Wording (S):** rename the alert, add the disclaimer copy, remove breathing-disturbance severity labels and on-screen temperature thresholds; fix the citations above.
 3. **Readiness statistics (S–M):** median/MAD, floors, 7/14/28 phases, withhold without HRV or RHR, strap placeholder/fallback/QA, 0.4/0.6 blend, dead zone.
 4. **Readiness weights (S):** new weights; ACWR to the Load screen; breathing disturbances to the Breathing card. Check with the backtest first.

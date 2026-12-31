@@ -5,7 +5,7 @@ import org.openstrap.protocol.u16
 import org.openstrap.protocol.u32
 import org.openstrap.protocol.u8
 
-/** v2 channel framing (docs/protocol/01 §2.2–2.3). */
+/** v2 channel framing (docs/protocol.md, "Messages"). */
 object ChunkFlags {
     const val FIRST = 0x01
     const val LAST = 0x02
@@ -75,9 +75,8 @@ fun buildAck(sessionId: Int, status: Int, chunkIndex: Int): ByteArray =
 data class DeviceAck(val sessionId: Int, val status: Int, val chunkIndex: Int)
 
 /**
- * The strap sends `04 00 sess status idx`, the same layout as the phone's ACK (seen on fw 3.25.0.3). Doc 02 §3.2
- * reads Zepp's parser `fhe.i` as `04 sess status idx appId`; the strap doesn't send that. The 4-byte v1 form
- * `04 sess status idx` is accepted too. A 5-byte ACK whose second byte isn't 0 is ignored.
+ * The strap sends `04 00 sess status idx`, the same layout as the phone's ACK (seen on fw 3.25.0.3 and 3.27.0.1).
+ * The 4-byte v1 form `04 sess status idx` is accepted too. A 5-byte ACK whose second byte isn't 0 is ignored.
  */
 fun parseDeviceAck(packet: ByteArray): DeviceAck? = when {
     packet.size < 4 || packet.u8(0) != PacketType.ACK -> null

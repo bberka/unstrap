@@ -168,7 +168,7 @@ interface StrapController {
     suspend fun checkCanRestart()
 
     /**
-     * Sends [file] to the strap and applies it (docs/protocol/03 §3.4). The strap reboots afterwards and the
+     * Sends [file] to the strap and applies it (docs/protocol.md, "Firmware update"). The strap reboots afterwards and the
      * app reconnects on its own. Throws [org.openstrap.protocol.firmware.DfuException] on any refusal.
      */
     suspend fun installFirmware(file: ByteArray, type: Int, onProgress: (org.openstrap.protocol.firmware.DfuProgress) -> Unit)

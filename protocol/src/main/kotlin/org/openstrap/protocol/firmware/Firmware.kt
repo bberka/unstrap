@@ -5,7 +5,7 @@ import org.openstrap.protocol.ByteWriter
 import org.openstrap.protocol.crypto.crc32
 import org.openstrap.protocol.u8
 
-/** Firmware part types (docs/protocol/03 §3.6, recovered from bytecode). */
+/** Firmware part types. */
 object FirmwareType {
     const val FIRMWARE = 0x00
     const val FONT = 0x01
