@@ -8,6 +8,8 @@ import org.junit.Test
 import org.openstrap.app.ble.GattClient
 import org.openstrap.app.ble.GattStrapLink
 import org.openstrap.protocol.ChannelSession
+import org.openstrap.protocol.hexToBytes
+import org.openstrap.protocol.services.SportSession
 
 /** Live HR's reasons: the workout and the screen are separate, and a pause with nothing open doesn't wait. */
 class LiveHeartRateStreamTest {
@@ -64,6 +66,33 @@ class LiveHeartRateStreamTest {
             // Dropped and back before the stream saw any other state.
             live.onConnected()
         })
+    }
+
+    /** A session frame every second would push everything else out of the kept log, so a workout logs only a few. */
+    @Test
+    fun aWorkoutLogsItsFirstSessionFrameAndTheFirstWithAHeartRate() = runTest {
+        val log = mutableListOf<String>()
+        val live = LiveHeartRateStream(
+            backgroundScope, noLink, MutableStateFlow(ConnectionState.Disconnected), MutableStateFlow(false), { log += it }, clock = { 0L },
+        )
+        fun frame(hex: String) = hex.hexToBytes().let { live.onSessionData(SportSession.parsePush(it) as SportSession.Push.Data, it) }
+        fun frames() = log.filter { it.startsWith("sport session") }
+        repeat(2) {
+            log.clear()
+            live.setWorkoutActive(true)
+            frame("14 00 24010086 01000000 01000000 00 00000000 00 00 00000000")
+            repeat(100) { frame("14 00 24010086 01000000 2c010000 95 08000000 73 b5 07000000") }
+            assertEquals(
+                listOf(
+                    "sport session frame, 2 masks, hr 0: 14002401008601000000010000000000000000000000000000",
+                    "sport session frame, 2 masks, hr 149: 140024010086010000002c010000950800000073b507000000",
+                ),
+                frames(),
+            )
+        }
+        // Other fields are worth a line too.
+        frame("14 00 24010006 4b000000 89 08000000 73 89")
+        assertEquals(3, frames().size)
     }
 
     @Test

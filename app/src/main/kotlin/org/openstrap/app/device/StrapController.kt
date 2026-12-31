@@ -100,6 +100,10 @@ interface StrapController {
      */
     val syncEnded: kotlinx.coroutines.flow.SharedFlow<Unit>
 
+    /** The start of each saved phone workout whose heart rate a sync put right from the strap's own record. */
+    val workoutsCorrected: kotlinx.coroutines.flow.SharedFlow<Long>
+        get() = kotlinx.coroutines.flow.MutableSharedFlow()
+
     /** Latest live heart-rate reading in bpm, or null when live HR is off. */
     val liveHeartRate: StateFlow<Int?>
 

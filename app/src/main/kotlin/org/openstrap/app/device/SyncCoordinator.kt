@@ -64,6 +64,9 @@ internal class SyncCoordinator(
     val syncRecord = MutableStateFlow(SyncRecord())
     val syncEnded = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
+    /** The start of each phone workout whose heart rate a sync put right ([WorkoutHeartRateRepair]). */
+    val workoutsCorrected = MutableSharedFlow<Long>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
     /** Whether the app is in front: Zepp's connect sync needs it. */
     @Volatile private var appVisible = false
 
@@ -263,10 +266,27 @@ internal class SyncCoordinator(
 
     private suspend fun afterSync() {
         catching { notifyBodySignals() }.onFailure { log("body signals: $it") }
+        // Before the gap fill, which then finds any minute this emptied.
+        catching { repairWorkouts() }.onFailure { log("workout heart rate: $it") }
         catching { WorkoutGapFill(dao) { settings.profile.first() }.run()?.let { log(it) } }
             .onFailure { log("workout gap fill: $it") }
         catching { updateEffectModel() }.onFailure { log("workout effect: $it") }
         catching { updateDailyCalories() }.onFailure { log("daily energy: $it") }
+    }
+
+    /** Puts phone workouts with a wrong heart rate right, all of them the first time, and their days' calories with them. */
+    private suspend fun repairWorkouts() {
+        val rule = WorkoutHeartRateRepair.RULE.toLong()
+        val all = settings.lastSync(WorkoutHeartRateRepair.CHECKED_KEY) != rule
+        val done = WorkoutHeartRateRepair(dao, log = log) { settings.profile.first() }.run(all)
+        for (w in done.right) {
+            catching {
+                org.openstrap.app.data.DailyCaloriesHistory(dao)
+                    .updateDays(w.start, w.recordedEnd ?: w.end ?: w.start, settings.profile.first())
+            }.onFailure { log("daily energy not refreshed: $it") }
+            workoutsCorrected.tryEmit(w.start)
+        }
+        if (all && done.complete) settings.setLastSync(WorkoutHeartRateRepair.CHECKED_KEY, rule)
     }
 
     /**

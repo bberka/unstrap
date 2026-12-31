@@ -209,6 +209,18 @@ interface HealthDao : RangedReads {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAppWorkoutHeartRateIfMissing(samples: List<AppWorkoutHeartRate>)
 
+    /**
+     * A phone workout whose live readings were put right from the strap's record: all its [readings], the figures worked out
+     * from them and its [rounds], together, so it is never left with one and not the other.
+     */
+    @androidx.room.Transaction
+    suspend fun storeCorrectedWorkout(w: AppWorkout, readings: List<AppWorkoutHeartRate>, rounds: List<AppWorkoutRound>) {
+        deleteAppWorkoutHeartRate(w.start)
+        insertAppWorkoutHeartRate(readings)
+        if (rounds.isNotEmpty()) upsertRounds(rounds)
+        upsertAppWorkout(w)
+    }
+
     /** Finished phone workouts, newest first. */
     @Query("SELECT * FROM app_workout WHERE `end` IS NOT NULL ORDER BY start DESC")
     fun appWorkouts(): Flow<List<AppWorkout>>

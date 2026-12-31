@@ -86,7 +86,12 @@ internal class LiveHeartRateStream(
 
     fun setAppVisible(visible: Boolean) { set(Reason.AppVisible, visible) }
 
+    /** Called with true at each workout's start, also when the one before left the stream on. */
     fun setWorkoutActive(active: Boolean) {
+        if (active) {
+            synchronized(sources) { sources.newWorkout() }
+            frameLog = FrameLog()
+        }
         if (set(Reason.Workout, active)) log(if (active) "workout started: live hr stays on in the background" else "workout ended")
     }
 
@@ -117,7 +122,6 @@ internal class LiveHeartRateStream(
     fun onLinkEnded() {
         liveHeartRate.value = null
         synchronized(sources) { sources.reset() }
-        sessionLogged = false
     }
 
     /**
@@ -244,21 +248,44 @@ internal class LiveHeartRateStream(
     }
 
     /**
-     * A `14` frame of the strap's workout session (0x0019): the workout's heart rate while it comes ([HeartRateSources]). It
-     * arrives through [StrapManager] whether or not this stream runs.
+     * A `12` or `14` frame of the strap's workout session (0x0019), [raw] as it came: whether the strap is off the arm, and
+     * the heart rate only while the live stream is silent ([HeartRateSources]). It arrives through [StrapManager] whether
+     * or not this stream runs.
      */
-    fun onSessionData(data: SportSession.Push.Data) {
-        if (!sessionLogged) {
-            sessionLogged = true
-            log("live hr: the strap's session heart rate leads (${data.heartRate ?: "no reading"})")
+    fun onSessionData(data: SportSession.Push.Data, raw: ByteArray) {
+        if (frameLog.wants(data, raw)) {
+            log("sport session frame, ${data.masks} masks, hr ${data.heartRate ?: if (data.noReading) "0" else "none"}: ${raw.toHex()}")
         }
-        offer(HeartRateSources.Source.SESSION, data.heartRate, data.noReading)
+        val decision = synchronized(sources) {
+            sources.offerSession(data.heartRate, data.noReading, plain = data.masks == 1, now = clock())
+        }
+        act(HeartRateSources.Source.SESSION, decision)
     }
 
-    @Volatile private var sessionLogged = false
+    @Volatile private var frameLog = FrameLog()
 
-    private fun offer(source: HeartRateSources.Source, bpm: Int?, noReading: Boolean) {
-        val decision = synchronized(sources) { sources.offer(source, bpm, noReading, clock()) }
+    /**
+     * Which of a workout's session frames are logged, one a second being too many for the kept log: the first, the first
+     * with a heart rate, and each new set of fields, up to [MAX_LINES]. Their layout per sport is still being learned.
+     */
+    private class FrameLog {
+        private val masks = HashSet<List<Long>>()
+        private var heartRate = false
+        private var lines = 0
+
+        fun wants(data: SportSession.Push.Data, raw: ByteArray): Boolean {
+            // The workout's first frame is always a new set of fields.
+            val newFields = masks.add(SportSession.dataMasks(raw).orEmpty())
+            val firstHeartRate = data.heartRate != null && !heartRate
+            if (firstHeartRate) heartRate = true
+            return (lines < MAX_LINES && (newFields || firstHeartRate)).also { if (it) lines++ }
+        }
+    }
+
+    private fun offer(source: HeartRateSources.Source, bpm: Int?, noReading: Boolean) =
+        act(source, synchronized(sources) { sources.offer(source, bpm, noReading, clock()) })
+
+    private fun act(source: HeartRateSources.Source, decision: HeartRateSources.Decision) {
         when (decision) {
             is HeartRateSources.Decision.Reading -> onReading(decision.bpm)
             HeartRateSources.Decision.NoReading -> {
@@ -298,5 +325,6 @@ internal class LiveHeartRateStream(
         const val SUBSCRIBE_REPLY = 0x04
         const val STALE_CHECK_MS = 2_000L
         const val PAUSE_WAIT_MS = 5_000L
+        const val MAX_LINES = 10
     }
 }
