@@ -44,7 +44,7 @@ import org.openstrap.app.ui.theme.Ink
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The one sheet (docs/design/halo/components-audit.md, 3.14): a bottom sheet is [HaloSheet] with a variant, a title, an
+ * The one sheet (docs/design/halo/components.md): a bottom sheet is [HaloSheet] with a variant, a title, an
  * optional note, its content and a footer (one [HaloButton] or a [ButtonPair]). Every measurement is in [SheetSpec].
  * [GlassSheet] stays the low-level surface under it (the portal, the fill, the corner, the grabber, pull to dismiss and
  * the 600 wide cap), reading its grabber and top from [SheetSpec] too.

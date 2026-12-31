@@ -51,6 +51,7 @@ The strap's protocol was worked out by static analysis and checked on a real str
 
 unstrap follows the Halo design. Read the rules for the part you change:
 
+- [components.md](docs/design/halo/components.md) for the shared parts, spacing and corners
 - [workout-rules.md](docs/design/halo/workout-rules.md) for workout screens
 - [detail-rules.md](docs/design/halo/detail-rules.md) for tabs and detail pages
 - [rewards-settings-rules.md](docs/design/halo/rewards-settings-rules.md) for rewards and settings

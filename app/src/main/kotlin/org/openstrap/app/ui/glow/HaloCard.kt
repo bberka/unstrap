@@ -34,7 +34,7 @@ import org.openstrap.app.ui.theme.OnSurface
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The one card (docs/design/halo/components-audit.md, 3.2 and 3.3): a hero, a tile, a strip, a panel of rows or a
+ * The one card (docs/design/halo/components.md): a hero, a tile, a strip, a panel of rows or a
  * panel of free content are all [HaloCard] with a tone and a size. One corner rule, one smoothing, one padding rule,
  * one gap between blocks. The light of a lit card is drawn by [LitSurface] (GlowCard.kt) and the draw/ code under it,
  * which the card hosts and does not redo.

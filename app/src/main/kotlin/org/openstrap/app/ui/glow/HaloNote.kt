@@ -23,7 +23,7 @@ import org.openstrap.app.ui.theme.Ink
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The note (docs/design/halo/components-audit.md, 3.6): a line of explanation in the flow of a page, a footnote under a
+ * The note (docs/design/halo/components.md): a line of explanation in the flow of a page, a footnote under a
  * group, or a caveat with its dot. Every measurement is in [NoteSpec].
  */
 

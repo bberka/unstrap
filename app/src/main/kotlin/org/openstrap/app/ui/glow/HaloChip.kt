@@ -56,7 +56,7 @@ import org.openstrap.app.ui.theme.OnSurface
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The small labels (docs/design/halo/components-audit.md, 3.9, 3.10, 3.22 and 3.24): a tappable label is a [HaloChip],
+ * The small labels (docs/design/halo/components.md): a tappable label is a [HaloChip],
  * a few words about the data are a [HaloTag], one of a few is [GlowSegments]. Every measurement is in [ChipSpec],
  * [TagSpec] and [SegmentSpec]; every picked state is [OnSurface.picked] with the one ring, [ChipSpec.Ring].
  */

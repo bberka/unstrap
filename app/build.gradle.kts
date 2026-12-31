@@ -78,7 +78,7 @@ android {
         // to try a branch on a phone with its own data while the release stays as it is.
         debug {
             // en-XA (accented and longer, so text still in Kotlin or text that clips stands out) and ar-XB (right to
-            // left) can be picked as the phone's language on a debug build (docs/audits/2026-11-04-i18n-plan.md).
+            // left) can be picked as the phone's language on a debug build.
             isPseudoLocalesEnabled = true
             if (providers.gradleProperty("demoApp").isPresent) applicationIdSuffix = ".demo"
             if (providers.gradleProperty("devApp").isPresent) {

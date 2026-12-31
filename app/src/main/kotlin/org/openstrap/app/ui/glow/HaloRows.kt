@@ -14,7 +14,7 @@ import org.openstrap.app.ui.theme.IconSize
 import org.openstrap.app.ui.theme.Ink
 
 /*
- * The named rows: [HaloRow] with a slot combination each (docs/design/halo/components-audit.md, 3.5). None has a layout of its own.
+ * The named rows: [HaloRow] with a slot combination each (docs/design/halo/components.md). None has a layout of its own.
  */
 
 

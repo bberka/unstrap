@@ -11,7 +11,7 @@ import androidx.compose.ui.text.withStyle
 import org.openstrap.app.ui.theme.MetricColors
 
 /**
- * The app's name as its logo (docs/design/rebrand-unstrap.md): "un" in the heart red, "strap" in white, lowercase.
+ * The app's name as its logo: "un" in the heart red, "strap" in white, lowercase.
  * The logo's glow is left out at this size, as the logo sheet says for anything under about 24 px. Placed on dark
  * ground only, where the red reads. A brand, not a word to translate.
  */

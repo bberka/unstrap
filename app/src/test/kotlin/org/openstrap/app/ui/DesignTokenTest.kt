@@ -15,7 +15,7 @@ import org.openstrap.app.ui.theme.MetricColors
 import java.io.File
 
 /**
- * The Halo design system's tokens and card rules (docs/design/halo/plan.md section 1, type.md, boards HaloSystem and
+ * The Halo design system's tokens and card rules (docs/design/halo/components.md, type.md, boards HaloSystem and
  * HaloCharts): the values match, and the UI takes them from their one place. Scans the code under ui/, comments and
  * strings left out, and fails with file and line. The "spec 2.x" numbers in the failure messages are the older
  * design spec's section numbers, kept where a rule carried over unchanged. Rules that only Halo has are in HaloRulesTest.
