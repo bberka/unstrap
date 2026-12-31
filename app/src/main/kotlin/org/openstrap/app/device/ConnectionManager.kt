@@ -103,28 +103,28 @@ internal class ConnectionManager(
     override val activeSession: ChannelSession? get() = session?.takeIf { connection.value is ConnectionState.Connected }
 
     /**
-     * The user opened the app: clear their Disconnect and connect if a strap is paired and nothing is connected or in
-     * progress. Safe to call often. Reconnects nobody asked for on screen are [backgroundConnect], which never clears
-     * the hold.
+     * The user opened the app or tapped Retry: clear their Disconnect and connect if a strap is paired and nothing is
+     * connected or in progress. A reconnect still waiting for its delay, up to 5 minutes, is brought forward (#148).
+     * Safe to call often. Reconnects nobody asked for on screen are [backgroundConnect], which never clears the hold.
      */
     // On the lane, and checking connectJob: callers race at process start (app start-up, the companion presence
     // service, phone alerts), before the connect coroutine has moved the state off Disconnected.
     fun autoConnect() {
         onLane {
-            if (busy()) return@onLane
+            if (underway()) return@onLane
             hold(false)
             wantConnection()
         }
     }
 
+    /**
+     * On the lane: connected, or an attempt is running. Not the state's Connecting, which a lost link also shows while
+     * its reconnect waits.
+     */
+    private fun underway(): Boolean = connection.value is ConnectionState.Connected || connectJob?.isActive == true
+
     /** On the lane: connected, connecting or waiting to retry. */
-    private fun busy(): Boolean {
-        when (connection.value) {
-            is ConnectionState.Connected, ConnectionState.Connecting, ConnectionState.Authenticating -> return true
-            else -> Unit
-        }
-        return reconnectJob?.isActive == true || connectJob?.isActive == true
-    }
+    private fun busy(): Boolean = underway() || reconnectJob?.isActive == true
 
     /**
      * The user's Disconnect, kept across process restarts; null until read from settings. Changed on the lane only (by
@@ -270,9 +270,10 @@ internal class ConnectionManager(
                     throw CancellationException("connect cancelled", e)
                 }
                 log("connect failed: $e")
-                connection.value = ConnectionState.Failed(ConnectErrors.reason(e))
+                val forGood = ConnectErrors.isFinal(e)
+                connection.value = ConnectionState.Failed(ConnectErrors.reason(e), retrying = !forGood)
                 close()
-                if (ConnectErrors.isFinal(e)) {
+                if (forGood) {
                     unusable = true
                     log("not retrying: ${e.message}")
                 } else {

@@ -596,7 +596,8 @@ internal fun StrapHero(
             when {
                 failed != null && !failed.keyRejected -> {
                     Text(failed.reason, color = MetricColors.warn, style = GlowType.secondary)
-                    Text(
+                    // Only with a reconnect scheduled: after the rest nothing happens until the user acts (#149).
+                    if (failed.retrying) Text(
                         stringResource(R.string.you_strap_retrying),
                         style = GlowType.secondary, color = Ink.Secondary,
                     )

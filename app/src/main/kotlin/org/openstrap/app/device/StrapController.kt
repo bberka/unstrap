@@ -19,8 +19,11 @@ sealed interface ConnectionState {
     data object BluetoothOff : ConnectionState
     data object Authenticating : ConnectionState
     data class Connected(val batteryPercent: Int?, val firmware: String?, val charging: Boolean = false) : ConnectionState
-    /** [keyRejected]: the strap refused the auth key, so retrying with the same key can't work. */
-    data class Failed(val reason: String, val keyRejected: Boolean = false) : ConnectionState
+    /**
+     * [keyRejected]: the strap refused the auth key, so retrying with the same key can't work. [retrying]: a reconnect
+     * is scheduled, so it tries again by itself.
+     */
+    data class Failed(val reason: String, val keyRejected: Boolean = false, val retrying: Boolean = false) : ConnectionState
 }
 
 sealed interface SyncState {
@@ -128,7 +131,8 @@ interface StrapController {
 
     /**
      * The user opened the app or tapped Retry: clears their Disconnect and connects to the paired strap if not already
-     * connected or trying; no-op when nothing is paired. Anything the user didn't ask for on screen is [backgroundConnect].
+     * connected or connecting, without waiting out a scheduled reconnect; no-op when nothing is paired. Anything the
+     * user didn't ask for on screen is [backgroundConnect].
      */
     fun autoConnect()
 
