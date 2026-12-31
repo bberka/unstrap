@@ -10,7 +10,7 @@ import java.security.SecureRandom
  * Field elements are polynomials stored as BigInteger bit sets. Performance is irrelevant here:
  * one key generation and one shared-secret computation per connection.
  *
- * Wire format (docs/protocol/01 §3.2): scalars and coordinates are 24-byte little-endian.
+ * Wire format (docs/protocol.md, "Login"): scalars and coordinates are 24-byte little-endian.
  * Public key = X || Y (48 bytes, no prefix); shared secret = X coordinate (24 bytes).
  */
 object B163 {

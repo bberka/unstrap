@@ -6,9 +6,9 @@ import org.openstrap.protocol.bytesOf
 import org.openstrap.protocol.u8
 
 /**
- * SportModule 0x0019 (Zepp `kb70`, "SportShow"; docs/protocol/04-workout-session.md): how Zepp tells the strap a
- * workout started on the phone, so the strap runs a session of its own alongside. Every reply is
- * `10 <request opcode> <status> …`, status 1 = OK. **Not verified on hardware yet**: from static analysis only.
+ * Workouts on 0x0019 (docs/protocol.md, "Workouts"): tells the strap a workout started on the phone, so it runs a
+ * session of its own alongside. Every reply is `10 <request opcode> <status> …`, status 1 = OK. Seen on the strap
+ * (firmware 3.27.0.1), except for [DEVICE_DATA], [PAUSE_KEEP_ALIVE] and [DEVICE_STATUS].
  */
 object SportSession {
     const val ENDPOINT = 0x0019

@@ -8,7 +8,7 @@ import java.time.ZoneId
 /**
  * Replays the engine one day at a time over a database (a phone's, pulled over adb, or a restored CSV backup) and
  * puts each day's Readiness and contributors next to the strap's own score, the morning check-in and the day's tags.
- * This is what the strap calibration review decides with (docs/algorithms/readiness-calibration.md). Each day sees
+ * Each day sees
  * only the data a phone would have had that evening, because the engine only looks backwards from the day it scores.
  */
 class Backtest(private val dao: HealthDao, private val zone: ZoneId = ZoneId.systemDefault()) {

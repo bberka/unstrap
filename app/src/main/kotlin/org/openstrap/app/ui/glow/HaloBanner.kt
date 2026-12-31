@@ -17,7 +17,7 @@ import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The one banner (docs/design/halo/components-audit.md, 3.15): news with at most one action, only when there is news (an
+ * The one banner (docs/design/halo/components.md): news with at most one action, only when there is news (an
  * update ready, a backup that failed, the strap away, a workout not saved). A grey card with a lead tile in the kind's
  * colour (the designer chose the circle over a left bar), a title, a note, and an action pill.
  */

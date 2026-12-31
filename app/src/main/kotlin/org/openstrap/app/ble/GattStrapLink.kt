@@ -7,7 +7,7 @@ import org.openstrap.protocol.StrapLink
 import org.openstrap.protocol.firmware.DfuLink
 import java.util.UUID
 
-/** Strap GATT layout (docs/protocol/01 §1.1). */
+/** Strap GATT layout (docs/protocol.md, "Bluetooth layout"). */
 object StrapUuids {
     private fun huami(id: Int): UUID = UUID.fromString("0000%04x-0000-3512-2118-0009af100700".format(id))
     private fun sig(id: Int): UUID = UUID.fromString("0000%04x-0000-1000-8000-00805f9b34fb".format(id))

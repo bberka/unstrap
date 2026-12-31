@@ -32,7 +32,7 @@ data class StrapIdentity(
     val resources: StrapResources = StrapResources(),
     /** From the cloud device list; Zepp sends `-1` when it has none (codemap 07 §1.4). */
     val productionSource: Int = -1,
-    /** The strap has no GPS, so Zepp's value stays unset (docs/protocol/03 §1.1). */
+    /** The strap has no GPS, so Zepp's value stays unset. */
     val gpsVersion: String? = null,
 ) {
     companion object {
@@ -84,7 +84,7 @@ data class StrapResources(
     }
 }
 
-/** One downloadable part of an update (docs/protocol/03 §1.2). */
+/** One downloadable part of an update. */
 data class FirmwarePart(
     val prefix: String,
     val url: String,
@@ -236,7 +236,7 @@ class FirmwareCloud(private val cacheDir: File) {
 
         private val PREFIXES = listOf("firmware", "resource", "baseResource", "extResource", "font", "gps")
 
-        /** The `hasNewVersion` query, in Zepp's order (docs/protocol/03 §1.1, codemap 08 §3). */
+        /** The `hasNewVersion` query, in Zepp's order (codemap 08 §3). */
         fun queryParams(strap: StrapIdentity, userId: String, locale: Locale, timezone: String, sdkInt: Int): LinkedHashMap<String, String> {
             val r = strap.resources
             val params = linkedMapOf(

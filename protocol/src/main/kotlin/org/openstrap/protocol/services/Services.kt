@@ -6,7 +6,7 @@ import org.openstrap.protocol.bytesOf
 import org.openstrap.protocol.u8
 import java.time.ZonedDateTime
 
-/** Channel endpoint ids (docs/protocol/01 §4). */
+/** Channel endpoint ids (docs/protocol.md, "Endpoints"). */
 object Endpoints {
     const val SERVICES = 0x0000
     const val CONNECT = 0x0015

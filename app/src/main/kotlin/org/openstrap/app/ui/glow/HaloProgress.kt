@@ -37,7 +37,7 @@ import org.openstrap.app.ui.theme.OnSurface
 import org.openstrap.app.ui.theme.Space
 
 /*
- * How far along, and the round marks (docs/design/halo/components-audit.md, 3.17, 3.19 and 3.20): a bar, a row of
+ * How far along, and the round marks (docs/design/halo/components.md): a bar, a row of
  * segments or a ring is [HaloProgress], [HaloProgressSegments] or [HaloProgressRing]; an icon on a circle is [HaloTile];
  * a medal's size is a [TokenSize]. Charts stay in the chart kit.
  */

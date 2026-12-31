@@ -22,7 +22,7 @@ import org.openstrap.app.ui.theme.IconSize
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The stepper (docs/design/halo/components-audit.md, 3.13): a number between a minus and a plus, the two buttons always
+ * The stepper (docs/design/halo/components.md): a number between a minus and a plus, the two buttons always
  * [HaloIconButton] 44. A sheet's stepper has the number large between buttons at the sheet's edges; a row's has the
  * number 26 in a 104 wide box between buttons 8 apart. The number is a slot, so it can be typed in place.
  */

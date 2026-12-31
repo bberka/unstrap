@@ -27,7 +27,7 @@ import org.openstrap.app.ui.theme.OnSurface
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The figures (docs/design/halo/components-audit.md, 3.8): up to three numbers side by side, each its value over its
+ * The figures (docs/design/halo/components.md): up to three numbers side by side, each its value over its
  * label, a 1 dp rule before every column after the first. A detail's, a summary's, a live workout's, the weekly recap's
  * and the Load panel's figures are all [HaloFigures]; only the numbers differ. The one big number is [HaloBigNumber].
  */

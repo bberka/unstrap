@@ -1,5 +1,5 @@
 # detekt rules for OpenStrap, on top of detekt's defaults (buildUponDefaultConfig).
-# Each rule here guards a finding from docs/audits/2026-11-01-code-quality.md section 10.
+# Each rule here guards against a problem a code review found.
 # Old findings live in each module's detekt baseline. Add nothing to a baseline, fix the code instead.
 
 complexity:
