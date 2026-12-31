@@ -276,8 +276,8 @@ internal class SyncCoordinator(
 
     /** Puts phone workouts with a wrong heart rate right, all of them the first time, and their days' calories with them. */
     private suspend fun repairWorkouts() {
-        val rule = WorkoutHeartRateRepair.RULE.toLong()
-        val all = settings.lastSync(WorkoutHeartRateRepair.CHECKED_KEY) != rule
+        val seen = settings.lastSync(WorkoutHeartRateRepair.CHECKED_KEY)
+        val all = seen != WorkoutHeartRateRepair.RULE.toLong()
         val done = WorkoutHeartRateRepair(dao, log = log) { settings.profile.first() }.run(all)
         for (w in done.right) {
             catching {
@@ -286,7 +286,8 @@ internal class SyncCoordinator(
             }.onFailure { log("daily energy not refreshed: $it") }
             workoutsCorrected.tryEmit(w.start)
         }
-        if (all && done.complete) settings.setLastSync(WorkoutHeartRateRepair.CHECKED_KEY, rule)
+        // Not over the mark of a restore made meanwhile.
+        if (all && done.complete) WorkoutHeartRateRepair.saveChecked(settings, seen)
     }
 
     /**

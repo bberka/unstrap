@@ -72,7 +72,18 @@ class SportSessionTest {
         assertEquals(Push.Data(null), SportSession.parsePush("14 00 04000000 4b000000".hexToBytes()))
     }
 
-    /** Issue 150: bit 31 of a mask says another follows. Constructed from Zepp's decoder, not seen from a strap yet. */
+    /** Issue 150, frames of a rowing session as the strap sent them (firmware 3.27.0.1, 2026-12-31). */
+    @Test
+    fun heartRateInARowingSession() {
+        // No reading yet, 1 s in.
+        assertEquals(Push.Data(null, noReading = true, masks = 2), SportSession.parsePush("14 00 24010086 01000000 01000000 00 00000000 00 00 00000000".hexToBytes()))
+        // 2 s in, hr 87 (0x57). The old code gave the 2.
+        val frame = "14 00 24010086 01000000 02000000 57 00000000 57 57 00000000".hexToBytes()
+        assertEquals(listOf(0x86000124L, 0x1L), SportSession.dataMasks(frame))
+        assertEquals(Push.Data(87, masks = 2), SportSession.parsePush(frame))
+    }
+
+    /** Bit 31 of a mask says another follows. Constructed, with the layout of [heartRateInARowingSession]. */
     @Test
     fun heartRateAfterAChainOfMasks() {
         // Bits 2, 5, 8, 25, 26 and 31, then a second mask: elapsed 300 s (2c 01), hr 149. The old code took the second

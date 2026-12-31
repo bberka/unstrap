@@ -123,8 +123,8 @@ object SportSession {
         /**
          * Live data; only the heart rate is read here (bit 5 of the first mask). [heartRate] is null when the frame
          * has none or it isn't plausible. [noReading] is true when the strap sent 0: it has no reading, e.g. it is off
-         * the body (seen on hardware for the first seconds of a session). [masks] is how many masks led the frame: only
-         * frames with one have been seen on the strap, the rest is read from Zepp's code.
+         * the body (seen on hardware for the first seconds of a session). [masks] is how many masks led the frame: one
+         * for an indoor fitness session, two for rowing (both seen on the strap).
          */
         data class Data(val heartRate: Int?, val noReading: Boolean = false, val masks: Int = 1) : Push
     }

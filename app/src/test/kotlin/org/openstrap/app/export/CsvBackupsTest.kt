@@ -27,6 +27,7 @@ import org.openstrap.app.data.db.WeighIn
 import org.openstrap.app.data.db.OpenStrapDatabase
 import org.openstrap.app.data.settings.Goals
 import org.openstrap.app.data.settings.SettingsStore
+import org.openstrap.app.device.WorkoutHeartRateRepair
 import org.openstrap.app.testing.inMemoryDb
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -123,6 +124,22 @@ class CsvBackupsTest {
         newSettings.setLastSync(DailyCaloriesHistory.MODEL_KEY, DailyCaloriesHistory.MODEL.toLong())
         newPhone.importCsv(zip)
         assertEquals(DailyCaloriesHistory.MODEL.toLong(), newSettings.lastSync(DailyCaloriesHistory.MODEL_KEY))
+    }
+
+    @Test fun `restored workouts have their heart rate checked, a sync under way included`() = runBlocking {
+        val key = WorkoutHeartRateRepair.CHECKED_KEY
+        val rule = WorkoutHeartRateRepair.RULE.toLong()
+        oldDb.healthDao().insertHeartRate(listOf(HeartRateSample(1792195200L, 60)))
+        val zip = file("copy.zip")
+        oldPhone.exportCsv(zip)
+        // The first check of all starts, and the restore lands before it is saved as done.
+        val seen = newSettings.lastSync(key)
+        newPhone.importCsv(zip)
+        assertEquals(false, WorkoutHeartRateRepair.saveChecked(newSettings, seen))
+        assertNotEquals(rule, newSettings.lastSync(key))
+        // The next one covers what was restored.
+        assertEquals(true, WorkoutHeartRateRepair.saveChecked(newSettings, newSettings.lastSync(key)))
+        assertEquals(rule, newSettings.lastSync(key))
     }
 
     @Test fun `a file that isn't a copy fails without throwing`() = runBlocking {

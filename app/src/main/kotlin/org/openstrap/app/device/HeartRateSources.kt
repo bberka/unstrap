@@ -14,9 +14,9 @@ import kotlin.math.abs
  *   fallback for when neither stream above has spoken for [LIVE_LEADS_MS], which would otherwise lose the readings. What
  *   they do say over the others is 0: no reading, e.g. off the arm. That holds the others off for [OFF_ARM_MS] at a time.
  *
- * Both uses need frames that can be trusted: the plain layout seen on the strap, or any other once its number has
- * followed the live stream for [FRAMES_TO_TRUST] frames in a row. Otherwise a misread field that is mostly 0 would
- * silence a whole workout.
+ * Both uses need frames that can be trusted: the plain layout with one mask, or a longer one once its number has
+ * followed the live stream for [FRAMES_TO_TRUST] frames in a row. Rowing's longer one is read right (seen on the strap),
+ * but other sports can have their own, and a misread field that is mostly 0 would silence a whole workout.
  *
  * Not thread safe: callers hold one lock around it. Times are in milliseconds from one clock.
  */
@@ -60,7 +60,7 @@ internal class HeartRateSources {
         }
     }
 
-    /** A session frame, its arguments as in [offer]. [plain] is true for the one layout seen on the strap. */
+    /** A session frame, its arguments as in [offer]. [plain] is true for a frame led by one mask. */
     fun offerSession(bpm: Int?, noReading: Boolean, plain: Boolean, now: Long): Decision {
         val live = fresh(lastChannel, LIVE_LEADS_MS, now) || fresh(lastMeasurement, LIVE_LEADS_MS, now)
         if (agreeing < FRAMES_TO_TRUST && live) agreeing = if (agrees(bpm)) agreeing + 1 else 0
