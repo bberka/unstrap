@@ -24,7 +24,7 @@ import org.openstrap.app.ui.glow.packGrid
  * phone and on two columns, and Today's rows keep the grid's rules (2.4): no lone Small, no pair right after a pair.
  */
 class TodayLooksTest {
-    private val allFacts = TodayFacts(suggestion = true, alerts = true, workout = true, healthspan = true)
+    private val allFacts = TodayFacts(suggestion = true, alerts = true, workout = true, healthspan = true, weight = true)
 
     /** The three ways Today is laid out: a phone, two columns, and two columns with the Small pairs across both. */
     private val layouts = listOf(false to false, true to false, true to true)

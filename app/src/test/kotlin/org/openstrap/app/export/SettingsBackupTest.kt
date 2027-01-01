@@ -81,7 +81,6 @@ class SettingsBackupTest {
             "buzz_calls", "buzz_notifications", "health_connect_auto", "health_connect_synced", "health_connect_auto_stopped",
             "weight_read", "weight_read_at", "weight_read_first", "weight_read_stopped", "weight_owed_from", "weight_owed_to",
             "backup_folder", "backup_folder_name", "backup_last_done", "backup_failed", "backup_failed_at",
-            "backup_every", "backup_keep_choice",
             "goal_moment_week", "recap_week", "rewards_started", "history_badges_waiting", "habit_age_seen", "habit_age_seen_day",
             "update_checked_at", "update_notified_tag", "update_installing_tag", "update_seen_tag", "workout_live", "bedtime_handled_night", "bedtime_planned_at",
             "lan_server_enabled", "lan_server_port", "lan_server_token", "lan_server_allow_live_hr",

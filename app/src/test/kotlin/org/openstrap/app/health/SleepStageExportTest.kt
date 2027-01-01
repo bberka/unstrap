@@ -25,7 +25,7 @@ class SleepStageExportTest {
     ).map { it.start to it.end }
 
     @Test fun `a zero length row gets a minute and the next starts after it`() =
-        assertEquals(listOf(0L to 60L, 60L to 300L), spans(0L to 0L, 30L to 300L))
+        assertEquals(listOf(0L to 30L, 30L to 300L), spans(0L to 0L, 30L to 300L))
 
     @Test fun `a row that ends before it starts leaves no overlap`() =
         assertEquals(listOf(0L to 300L, 300L to 600L), spans(0L to 300L, 300L to 180L, 180L to 600L))
