@@ -238,7 +238,7 @@ class HealthConnectExporter(
 
     private suspend fun batch(from: Long, to: Long, now: Long): RecordBatch {
         val records = mutableListOf<Record>()
-        records += heartRate(from, to)
+        records += heartRate(from, to, now)
         records += steps(from, to)
         records += workouts(dao.appWorkoutsOnce(from, to))
         val strapSessions = strapWorkouts(from, to)
@@ -434,7 +434,7 @@ class HealthConnectExporter(
      * later part over the whole of it. A workout's own readings, one a second, take the place of the minutes they cover
      * ([workoutReadings], [withWorkoutReadings]).
      */
-    internal suspend fun heartRate(from: Long, to: Long): List<Record> {
+    internal suspend fun heartRate(from: Long, to: Long, now: Long = 1): List<Record> {
         val first = Math.floorDiv(from, 3600L) * 3600
         val last = (Math.floorDiv(to, 3600L) + 1) * 3600 - 1
         val hr = dao.heartRateOnce(first, last) + dao.activityOnce(first, last)
@@ -447,7 +447,7 @@ class HealthConnectExporter(
                 startTime = Instant.ofEpochSecond(start), startZoneOffset = offset(start),
                 endTime = Instant.ofEpochSecond(end), endZoneOffset = offset(end),
                 samples = samples.map { HeartRateRecord.Sample(Instant.ofEpochSecond(it.timestamp), it.bpm.toLong()) },
-                metadata = meta("hr:$start"),
+                metadata = meta("hr:$start", now),
             )
         }
     }

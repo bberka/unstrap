@@ -51,7 +51,8 @@ class TodayLooksTest {
 
     /** Today as the screen builds it. */
     private fun today(
-        m: Moment, facts: TodayFacts, edits: TodayEdits = TodayEdits(), live: Boolean = false, wide: Boolean = false, across: Boolean = false,
+        m: Moment, facts: TodayFacts, edits: TodayEdits = TodayEdits(shown = setOf(TodayCard.Weight)),
+        live: Boolean = false, wide: Boolean = false, across: Boolean = false,
     ) = varyLooks(applyEdits(todayCards(m, facts), edits, m), m, live, wide, across)
 
     private fun look(tier: Tier, hue: Hue, picture: PictureKind?, shape: Shape = Shape.Card) = CardLook(tier, hue, shape, picture)
