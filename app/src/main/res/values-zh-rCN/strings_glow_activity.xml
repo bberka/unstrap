@@ -29,9 +29,6 @@
     <string name="glow_activity_no_workouts_note">记录的运动会显示在这里</string>
     <string name="glow_activity_add_workout">补记未记录的运动</string>
     <string name="glow_activity_all_workouts">全部运动</string>
-    <string name="glow_activity_suggestion">看起来是一次运动</string>
-    <string name="glow_activity_suggestion_line">%1$s，主要在 %2$d 区，平均 %3$d bpm</string>
-    <string name="glow_activity_not_a_workout">不是运动</string>
     <string name="glow_activity_points_week_average">周均心率积分</string>
     <string name="glow_activity_no_points">无积分</string>
     <string name="glow_activity_last_30_days">最近 30 天</string>

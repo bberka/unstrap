@@ -106,11 +106,8 @@ class RoomDayRepositoryTest {
 
     @Test fun `the week's trends run to the day shown, with nothing where a day has no data`() {
         val d = day()
-        assertEquals((6L downTo 0L).map { date.minusDays(it) }, d.hrvTrend.map { it.date })
-        assertEquals(listOf(null, null, null, null, null, 40f, 60f), d.hrvTrend.map { it.value })
         assertEquals(7, d.restingTrend.size)
         assertEquals(List(7) { false }, d.restingEstimated)
-        assertEquals(40f, d.baselines.hrv)
     }
 
     @Test fun `only today adds the strap's live count`() {

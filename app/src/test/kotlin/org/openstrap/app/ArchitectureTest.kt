@@ -163,29 +163,33 @@ internal object Architecture {
      */
     val ALLOWED: Map<String, Set<String>> = mapOf(
         "i18n" to setOf(),
+        // The shared HTTP setup: plain Kotlin that names nothing.
+        "net" to setOf(),
         "ble" to setOf("i18n"),
-        "firmware" to setOf("i18n"),
-        "zepp" to setOf("i18n", "firmware", "data"),
+        "firmware" to setOf("i18n", "net"),
+        "zepp" to setOf("i18n", "net", "firmware", "data"),
         "data" to setOf("i18n", "ble", "firmware", "zepp", "data"),
         "presentation" to setOf("i18n", "data"),
         // Map tiles and a route along the roads: plain Kotlin over the data layer's routes.
-        "maps" to setOf("i18n", "data"),
+        "maps" to setOf("i18n", "net", "data"),
         "device" to setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", ROOT),
         "health" to setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", "device", ROOT),
         "export" to setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", "device", ROOT),
         "lan" to setOf("i18n", "data", "device", "export", ROOT),
-        "update" to setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", "device", ROOT),
+        "update" to setOf("i18n", "net", "ble", "firmware", "zepp", "data", "presentation", "device", ROOT),
         "widget" to setOf(
             "i18n", "ble", "firmware", "zepp", "data", "presentation", "device", "health", "export", "update", ROOT,
             "ui.glow.draw", "ui.theme",
         ),
+        // The app icon's long-press shortcuts: the person's list, the sport names, and the icons drawn for them.
+        "shortcuts" to setOf("i18n", "data", "presentation", ROOT, "ui.glow.draw", "ui.theme", "ui.workout"),
         "ui" to setOf(
             "i18n", "ble", "firmware", "zepp", "data", "presentation", "device", "health", "export", "lan", "update", "maps", ROOT, "ui",
         ),
     )
 
     /** Packages with no Compose at all, in imports or in code. */
-    val NO_COMPOSE = setOf("i18n", "ble", "firmware", "zepp", "data", "presentation", "device", "health", "export", "lan", "update", "maps")
+    val NO_COMPOSE = setOf("i18n", "net", "ble", "firmware", "zepp", "data", "presentation", "device", "health", "export", "lan", "update", "maps")
 
     /**
      * The entry points a lower layer may name: to reach the container's owner, build an intent, read the build. `R`

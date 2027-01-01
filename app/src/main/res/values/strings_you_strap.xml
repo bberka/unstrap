@@ -58,10 +58,8 @@
     <string name="you_strap_row_alarms">Alarms</string>
     <string name="you_strap_row_phone_alerts">Phone alerts</string>
     <string name="you_strap_row_health_alerts">Health alerts</string>
-    <!-- The strap buzzes when it's taken off. -->
+    <!-- A notification on the phone when the strap is taken off. The strap itself doesn't buzz. -->
     <string name="you_strap_row_off_body">Off-body reminder</string>
-    <!-- Phone-side reminder after a stretch without movement. -->
-    <string name="you_strap_row_move_reminder">Move reminder</string>
     <string name="you_strap_row_firmware">Firmware</string>
     <!-- The Firmware row's value before the strap said its version. -->
     <string name="you_strap_row_zepp">Zepp account</string>
@@ -136,11 +134,47 @@
     <string name="you_strap_restart_failed">Couldn\'t restart the strap.</string>
     <!-- A strap command that got no answer. -->
     <string name="you_error_no_answer">The strap didn\'t answer. Try again.</string>
-    <string name="you_strap_row_off_body_note">Buzzes when you take it off</string>
-    <!-- Shares heart rate over Bluetooth with gym machines, bike computers and watches. -->
+    <!-- Under Off-body reminder: the phone shows a notification. "It" is the strap. -->
+    <string name="you_strap_row_off_body_note">Your phone reminds you to put it back on</string>
+    <!-- A row title on the Strap page and the title of its page: the strap buzzes after sitting still. One line. -->
+    <string name="you_strap_row_move">Move reminder</string>
+    <!-- A switch on the Strap page: the strap offers its heart rate to other devices. -->
+    <string name="you_strap_row_share">Share heart rate</string>
+    <!-- Under Share heart rate. "It" is the heart rate. -->
+    <string name="you_strap_row_share_note">Gym machines and apps can read it</string>
+    <!-- Under the group with Share heart rate: how to use it. -->
+    <string name="you_strap_share_footnote">To share, open the sensor list on the other device and pick the strap.</string>
+    <!-- After changing Share heart rate or the move reminder, when the strap refused or didn't answer. -->
+    <string name="you_strap_setting_not_taken">The strap didn\'t take the change. Try again.</string>
+    <!-- The Move reminder row's value while it is on: the hours it watches. -->
+    <string name="you_move_summary">On, <xliff:g id="from" example="08:00">%1$s</xliff:g> to <xliff:g id="to" example="21:00">%2$s</xliff:g></string>
+    <!-- Under the Move reminder switch. -->
+    <string name="you_move_note">A buzz when you have sat still too long</string>
+    <!-- Under the Move reminder group: there is no period to choose. -->
+    <string name="you_move_footnote">The strap keeps watch itself and decides how long is too long.</string>
+    <!-- A row: the start of a range of hours. Its value is a time. -->
+    <string name="you_move_from">From</string>
+    <!-- A row: the end of a range of hours. Its value is a time. -->
+    <string name="you_move_to">To</string>
+    <!-- A group heading on the Move reminder page. -->
+    <string name="you_move_break">Break</string>
+    <!-- A switch: no move reminders around midday. -->
+    <string name="you_move_midday">Midday break</string>
+    <!-- Under Midday break, and in its time pickers. -->
+    <string name="you_move_break_note">No reminders between these times</string>
+    <!-- In the pickers for the reminder's hours. -->
+    <string name="you_move_hours_note">Reminders come only between these times</string>
+    <!-- The title of a time picker sheet. -->
+    <string name="you_move_from_title">Remind from</string>
+    <!-- The title of a time picker sheet. -->
+    <string name="you_move_to_title">Remind until</string>
+    <!-- The title of a time picker sheet. -->
+    <string name="you_move_break_from_title">Break from</string>
+    <!-- The title of a time picker sheet. -->
+    <string name="you_move_break_to_title">Break until</string>
+    <string name="you_strap_row_move_reminder">Move reminder</string>
     <string name="you_strap_row_share_hr">Share heart rate</string>
     <string name="you_strap_row_share_hr_note">Pair from a gym machine, bike computer or watch. Uses more battery.</string>
-    <!-- Move reminder settings page (ui/device/MoveReminderScreen.kt). -->
     <string name="move_reminder_title">Move reminder</string>
     <string name="move_reminder_switch">Move reminder</string>
     <string name="move_reminder_off">Off</string>

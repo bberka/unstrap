@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import org.openstrap.app.ui.glow.HaloButton
 import org.openstrap.app.ui.glow.HaloButtonSize
-import org.openstrap.app.ui.glow.GlowLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,12 +73,15 @@ private val TodayDot = MetricColors.heart
 
 /**
  * Month calendar in a bottom sheet. Days with data are lit and tappable; the rest are dimmed and can't be
- * picked. Today is always pickable and carries the wordmark's red dot.
+ * picked. Today is always pickable and carries the wordmark's red dot. With [since], every day from it to today can be
+ * picked, data or none, for something that gets a date rather than has one (a weigh-in).
  */
 @Composable
-fun DayCalendarSheet(selected: LocalDate, available: Set<LocalDate>, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+fun DayCalendarSheet(
+    selected: LocalDate, available: Set<LocalDate>, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit, since: LocalDate? = null,
+) {
     val today = LocalDate.now()
-    val first = YearMonth.from(available.minOrNull()?.coerceAtMost(today) ?: today)
+    val first = YearMonth.from((since ?: available.minOrNull())?.coerceAtMost(today) ?: today)
     val last = YearMonth.from(today)
     // Opened on another day, the calendar opens on that day's month (audit K8).
     var month by rememberSaveable(selected) { mutableStateOf(YearMonth.from(selected)) }
@@ -125,14 +127,16 @@ fun DayCalendarSheet(selected: LocalDate, available: Set<LocalDate>, onPick: (Lo
                 },
                 label = "month",
             ) { m ->
-                MonthGrid(m, firstDay, selected, today, available) { onPick(it); onDismiss() }
+                MonthGrid(m, firstDay, selected, today, { it in available || since != null && it >= since }) { onPick(it); onDismiss() }
             }
 
             Row(Modifier.fillMaxWidth().padding(top = Space.S8), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(12.dp).background(Greys.Control, CircleShape))
-                Spacer(Modifier.width(Space.S8))
-                Text(stringResource(R.string.day_calendar_has_data), style = GlowType.secondary, color = LegendInk)
-                Spacer(Modifier.width(Space.S12))
+                if (since == null) {
+                    Box(Modifier.size(12.dp).background(Greys.Control, CircleShape))
+                    Spacer(Modifier.width(Space.S8))
+                    Text(stringResource(R.string.day_calendar_has_data), style = GlowType.secondary, color = LegendInk)
+                    Spacer(Modifier.width(Space.S12))
+                }
                 Box(Modifier.size(6.dp).background(TodayDot, CircleShape))
                 Spacer(Modifier.width(Space.S8))
                 Text(stringResource(R.string.day_calendar_today), style = GlowType.secondary, color = LegendInk)
@@ -158,7 +162,7 @@ private fun MonthGrid(
     firstDay: DayOfWeek,
     selected: LocalDate,
     today: LocalDate,
-    available: Set<LocalDate>,
+    open: (LocalDate) -> Boolean,
     onPick: (LocalDate) -> Unit,
 ) {
     val lead = (month.atDay(1).dayOfWeek.value - firstDay.value + 7) % 7
@@ -171,7 +175,7 @@ private fun MonthGrid(
                     Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
                         if (dayNumber in 1..month.lengthOfMonth()) {
                             val date = month.atDay(dayNumber)
-                            DayCell(date, date == selected, date == today, date <= today && (date in available || date == today), onPick)
+                            DayCell(date, date == selected, date == today, date <= today && (open(date) || date == today), onPick)
                         }
                     }
                 }

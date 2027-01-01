@@ -10,10 +10,6 @@
     <string name="workout_summary_drop_quick">第 1 分钟内下降 %1$d。对你来说降幅较快。</string>
     <string name="workout_summary_drop_slow">第 1 分钟内下降 %1$d。对你来说降幅较慢。</string>
     <string name="workout_summary_drop_usual">第 1 分钟内下降 %1$d。与你平时差不多。</string>
-    <string name="workout_summary_load_above">高于你平时的 %1$d</string>
-    <string name="workout_summary_load_below">低于你平时的 %1$d</string>
-    <string name="workout_summary_load_usual">与你平时差不多</string>
-    <string name="workout_summary_load_learning">正在了解你的常态</string>
     <string name="workout_summary_load_title">来自本次%1$s</string>
     <string name="workout_summary_load_title_workout">来自本次运动</string>
     <string name="workout_summary_time_to_recover">恢复所需 %1$s</string>
@@ -57,8 +53,6 @@
     <string name="workout_summary_rounds_hardest">第 %1$d 轮强度最高。</string>
     <string name="workout_summary_settled">心率从 %1$d 平复至 %2$d。</string>
     <string name="workout_summary_held">你的心率保持在 %1$d 附近。</string>
-    <string name="workout_summary_settled_short">心率平复 %1$d 至 %2$d</string>
-    <string name="workout_summary_held_short">心率保持在 %1$d 附近</string>
     <string name="workout_summary_game_faded">%1$d 分钟后你的运动强度有所下降。</string>
     <string name="workout_summary_game_stronger">你收尾时的发挥比开局更强劲。</string>
     <string name="workout_summary_game_kept_up">你的运动强度一直保持到了最后。</string>
@@ -73,9 +67,4 @@
     <string name="workout_summary_versus_higher">在相近时长内，平均心率比%2$s高 %1$d bpm。</string>
     <string name="workout_summary_versus_same">在相近时长内，平均心率与%1$s基本持平。</string>
     <string name="workout_summary_load_label">负荷</string>
-    <string name="workout_summary_load_label_hard">负荷高于平时</string>
-    <string name="workout_summary_load_label_light">负荷低于平时</string>
-    <string name="workout_summary_load_line">负荷 %1$d</string>
-    <string name="workout_summary_load_line_hard">负荷 %1$d，高于平时</string>
-    <string name="workout_summary_load_line_light">负荷 %1$d，低于平时</string>
 </resources>

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.openstrap.app.data.settings.CallBuzz
 import org.openstrap.app.R
 import org.openstrap.app.data.catching
 import org.openstrap.protocol.services.Endpoints
@@ -62,12 +63,12 @@ internal class BuzzCoordinator(
     }
 
     /**
-     * Steady is find-device's `03` until [stopCallBuzz]. Pulsed plays [CALL_PULSE] on the motor once a second instead,
-     * so it ends within one pulse of the stop; a strap without the motor module gets the steady buzz.
+     * Steady is find-device's `03` until [stopCallBuzz]. Pulsed and gentle play their [motorPattern] once a second
+     * instead, so they end within one pattern of the stop; a strap without the motor module gets the steady buzz.
      */
-    // Each return is the call ended meanwhile, or the pulsed way taken.
+    // Each return is the call ended meanwhile, or the motor's way taken.
     @Suppress("ReturnCount")
-    suspend fun startCallBuzz(pulsed: Boolean) {
+    suspend fun startCallBuzz(style: CallBuzz) {
         callHold = true
         buzzLock.withLock {
             if (!callHold) return
@@ -78,19 +79,20 @@ internal class BuzzCoordinator(
             }
             // Checked again right before sending, as Zepp does: the call may have been answered meanwhile.
             if (!callHold) return
-            if (pulsed && link.activeSession?.services?.has(Endpoints.MOTOR_VIBRATE) == true) {
+            val pattern = motorPattern(style)
+            if (pattern != null && link.activeSession?.services?.has(Endpoints.MOTOR_VIBRATE) == true) {
                 // A steady buzz still on (a preview switching over) is ended first: pulses cutting it off leave the
                 // strap ignoring the next `03`.
                 if (findBuzzOn) {
                     sendFindDevice(FindDevice.STOP)
                     delay(BUZZ_RESET_MS)
                 }
-                log("call buzz: pulsing")
+                log("call buzz: $style")
                 pulseJob?.cancel()
-                pulseJob = scope.launch { pulse() }
+                pulseJob = scope.launch { pulse(pattern) }
                 return
             }
-            // A pulsed buzz still running (a preview just switched to steady) would cut the steady one off.
+            // A motor buzz still running (a preview just switched to steady) would cut the steady one off.
             pulseJob?.cancel()
             pulseJob = null
             // Logged before the send too, so a slow reply shows apart from a late send.
@@ -117,12 +119,12 @@ internal class BuzzCoordinator(
         findBuzzOn = true
     }
 
-    private suspend fun pulse() {
+    private suspend fun pulse(pattern: List<Int>) {
         val start = SystemClock.elapsedRealtime()
         var n = 0L
         while (callHold) {
             buzzLock.withLock {
-                if (callHold) catching { playMotor(CALL_PULSE) }.onFailure { if (callHold) log("call pulse failed: $it") }
+                if (callHold) catching { playMotor(pattern) }.onFailure { if (callHold) log("call pulse failed: $it") }
             }
             n++
             delay((start + n * CALL_PULSE_PERIOD_MS - SystemClock.elapsedRealtime()).coerceAtLeast(0))
@@ -215,6 +217,18 @@ internal class BuzzCoordinator(
     private companion object {
         /** The pulsed call buzz: 600 ms on the motor, once a second. */
         val CALL_PULSE = listOf(600)
+        /**
+         * The gentle one: eight 30 ms pulses 50 ms apart, 590 ms in all, in the pulse's place. Felt the softest of the
+         * patterns tried (hardware-tests 26); the strap has no strength to set.
+         */
+        val CALL_GENTLE = List(15) { if (it % 2 == 0) 30 else 50 }
+
+        /** What plays on the motor once a second for [style]; null for steady, which is the find-device buzz. */
+        fun motorPattern(style: CallBuzz): List<Int>? = when (style) {
+            CallBuzz.STEADY -> null
+            CallBuzz.PULSED -> CALL_PULSE
+            CallBuzz.GENTLE -> CALL_GENTLE
+        }
         const val CALL_PULSE_PERIOD_MS = 1_000L
         /** Margin after a motor pattern's own length before a call's `03`. */
         const val MOTOR_SETTLE_MS = 150L

@@ -11,10 +11,10 @@
     <string name="core_data_recovery_resting_hr"><xliff:g id="bpm" example="54">%1$s</xliff:g> bpm, <xliff:g id="change" example="−3">%2$s</xliff:g> vs normal</string>
     <!-- Recovery score detail, under sleep: the time asleep, like "7 h 40". -->
     <string name="core_data_recovery_asleep"><xliff:g id="duration" example="7 h 40">%1$s</xliff:g> asleep</string>
-    <!-- Recovery score detail, under sleep debt, when there is none. -->
-    <string name="core_data_recovery_no_debt">No sleep debt</string>
-    <!-- Recovery score detail, under sleep debt: how much sleep you are short, like "1 h 10". -->
-    <string name="core_data_recovery_debt"><xliff:g id="duration" example="1 h 10">%1$s</xliff:g> of sleep debt</string>
+    <!-- Recovery score detail, under sleep over recent nights, when you have slept as much as you need. -->
+    <string name="core_data_recovery_no_shortfall">As much as you need</string>
+    <!-- Recovery score detail, under sleep over recent nights: how short of your need a night ran on average, like "40 min". -->
+    <string name="core_data_recovery_shortfall"><xliff:g id="duration" example="40 min">%1$s</xliff:g> short a night on average</string>
     <!-- Recovery score detail: how long before waking the night's lowest heart rate came, like "40 min". -->
     <string name="core_data_recovery_lowest_hr">Lowest heart rate <xliff:g id="duration" example="40 min">%1$s</xliff:g> before waking</string>
     <!-- Recovery score detail, under skin temperature: the change from your usual in degrees Celsius, signed. -->
@@ -50,7 +50,7 @@
     <!-- VO2 max, why there is no estimate: the profile has no sex. -->
     <string name="core_data_vo2_needs_sex">Needs your sex, as the equation differs for women and men.</string>
     <!-- VO2 max, why there is no estimate: no recent weight and height. -->
-    <string name="core_data_vo2_needs_body">Needs a weight and height entered in the last 90 days.</string>
+    <string name="core_data_vo2_needs_body">Needs a weigh-in from the last 90 days and your height.</string>
     <!-- VO2 max, why there is no estimate: the activity question is unanswered or too old. -->
     <string name="core_data_vo2_needs_activity">Answer the activity question, asked every 6 months.</string>
     <!-- VO2 max, why there is no estimate: medication or pregnancy set in the profile. -->

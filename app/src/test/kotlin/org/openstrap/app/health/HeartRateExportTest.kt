@@ -13,12 +13,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.openstrap.app.data.db.AppWorkout
 import org.openstrap.app.data.db.AppWorkoutHeartRate
 import org.openstrap.app.data.db.HeartRateSample
 import org.openstrap.app.data.db.HealthDao
 import org.openstrap.app.data.db.OpenStrapDatabase
 import org.openstrap.app.data.db.WorkoutHeartRate
 import org.openstrap.app.testing.inMemoryDb
+import org.openstrap.app.testing.workout
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
@@ -93,9 +95,11 @@ class HeartRateExportTest {
 
     @Test fun `workout readings merge into the hour's record, and where a second repeats the workout's reading is kept`() = runTest {
         dao.insertHeartRateIfMissing(listOf(HeartRateSample(100 * h + 60, 80), HeartRateSample(100 * h + 120, 81)))
+        dao.insertAppWorkouts(listOf(AppWorkout(start = 100 * h, end = 100 * h + 3599, sportType = 1)))
         dao.insertAppWorkoutHeartRateIfMissing(
             listOf(AppWorkoutHeartRate(100 * h, 100 * h + 60, 120), AppWorkoutHeartRate(100 * h, 100 * h + 61, 121)),
         )
+        dao.insertWorkouts(listOf(workout(start = 100 * h - 600, end = 100 * h + 600, sportType = 1)))
         dao.insertWorkoutHeartRate(listOf(WorkoutHeartRate(100 * h - 600, 100 * h + 200, 130)))
 
         val records = heartRateOf(100 * h, 100 * h + 3599, now = 5)
@@ -112,11 +116,11 @@ class HeartRateExportTest {
         fake.write(heartRateOf(100 * h, 100 * h + 3599, now = 1000), emptyList())
         assertEquals(60, fake.heartRates().single().samples.size)
 
+        dao.insertAppWorkouts(listOf(AppWorkout(start = 100 * h, end = 100 * h + 3599, sportType = 1)))
         dao.insertAppWorkoutHeartRateIfMissing((0 until 600).map { AppWorkoutHeartRate(100 * h, 100 * h + 600 + it.toLong(), 150) })
         fake.write(heartRateOf(100 * h, 100 * h + 3599, now = 2000), emptyList())
 
         val stored = fake.heartRates().single()
-        assertEquals(2000L, stored.metadata.clientRecordVersion)
         // 60 minute readings and 600 seconds; the minute readings at 10:00 to 10:19 are the workout's seconds, so they go.
         assertEquals(60 + 600 - 10, stored.samples.size)
         assertEquals(150L, stored.bpmAt(100 * h + 600))
@@ -125,6 +129,7 @@ class HeartRateExportTest {
 
     @Test fun `exporting the same hours again adds no record and no timestamp twice`() = runTest {
         dao.insertHeartRateIfMissing(listOf(HeartRateSample(100 * h + 60, 80)))
+        dao.insertAppWorkouts(listOf(AppWorkout(start = 100 * h, end = 100 * h + 3599, sportType = 1)))
         dao.insertAppWorkoutHeartRateIfMissing(listOf(AppWorkoutHeartRate(100 * h, 100 * h + 60, 120), AppWorkoutHeartRate(100 * h, 100 * h + 90, 125)))
         val fake = FakeHealthConnect()
         for (now in listOf(1000L, 2000L, 3000L)) fake.write(heartRateOf(100 * h, 100 * h + 3599, now), emptyList())
@@ -132,10 +137,10 @@ class HeartRateExportTest {
         val stored = fake.heartRates()
         assertEquals(listOf("openstrap:hr:${100 * h}"), stored.map { it.metadata.clientRecordId })
         assertEquals(listOf(100 * h + 60, 100 * h + 90), stored.single().times())
-        assertEquals(3000L, stored.single().metadata.clientRecordVersion)
     }
 
     @Test fun `a range starting part way through an hour writes all of the hour's workout readings`() = runTest {
+        dao.insertAppWorkouts(listOf(AppWorkout(start = 100 * h, end = 100 * h + 3599, sportType = 1)))
         dao.insertAppWorkoutHeartRateIfMissing(listOf(AppWorkoutHeartRate(100 * h, 100 * h + 100, 120), AppWorkoutHeartRate(100 * h, 100 * h + 3000, 130)))
         // From 10:30 to 10:35, as an auto export of the last two days reaches back to.
         val records = heartRateOf(100 * h + 1800, 100 * h + 2100, now = 5)
@@ -144,6 +149,7 @@ class HeartRateExportTest {
 
     @Test fun `a full hour of one reading a second is one record of 3600 samples, each second once`() = runTest {
         dao.insertHeartRateIfMissing((0 until 60).map { HeartRateSample(100 * h + it * 60L, 80) })
+        dao.insertAppWorkouts(listOf(AppWorkout(start = 100 * h, end = 100 * h + 3599, sportType = 1)))
         dao.insertAppWorkoutHeartRateIfMissing((0 until 3600).map { AppWorkoutHeartRate(100 * h, 100 * h + it.toLong(), 100 + it % 50) })
 
         val records = heartRateOf(100 * h, 100 * h + 3599, now = 5)

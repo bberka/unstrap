@@ -1,22 +1,16 @@
-@file:Suppress("UnstableCollections", "ComposeUnstableCollections", "TooManyFunctions")
+@file:Suppress("TooManyFunctions")
 
 package org.openstrap.app.ui.glow
 
 import org.openstrap.app.ui.theme.OnSurface
-import org.openstrap.app.ui.theme.IconSize
-import org.openstrap.app.ui.theme.Inset
-import androidx.compose.runtime.CompositionLocalProvider
-import org.openstrap.app.ui.theme.Corner
 import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.ui.theme.Greys
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -24,13 +18,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +35,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -52,9 +44,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -68,7 +65,6 @@ import org.openstrap.app.ui.components.Motion
 import org.openstrap.app.ui.components.rememberAnimationsOn
 import org.openstrap.app.ui.components.rememberScrubHaptics
 import org.openstrap.app.ui.components.scrub
-import org.openstrap.app.ui.dashboard.NewsTag
 import org.openstrap.app.ui.theme.Ink
 
 /*
@@ -232,11 +228,22 @@ internal fun niceScale(lo: Float, hi: Float, count: Int = 3): Pair<ClosedFloatin
 }
 
 /**
+ * A scale from the axis to [hi], rounded up to a whole [step], with a gridline at each step above the axis; the step
+ * doubles until there are at most four (rules 1.6).
+ */
+internal fun steppedScale(hi: Float, step: Float): Pair<ClosedFloatingPointRange<Float>, List<Float>> {
+    if (hi > step * MAX_GRIDLINES) return steppedScale(hi, step * 2)
+    val steps = ceil(hi / step).toInt().coerceAtLeast(1)
+    return 0f..steps * step to (1..steps).map { it * step }
+}
+
+/**
  * The frame every detail chart shares (boards HaloDetailHeart, HaloDetailSteps, HaloDetailHrv): up to four gridlines in
  * #16171B across the width, their values 11 px #6E7480 in a 30 dp gutter on the right, and [xLabels] under the plot, spread
  * from the left edge to the plot's right or, with [perColumn], one under each column. [draw] paints the data in the
  * plot; [pick] says which of the readings a touch at a share of the plot's width is on, which [onScrub] reports and
- * [draw] gets back to mark it with a white 1 dp line. No card, no dots.
+ * [draw] gets back to mark it with a white 1 dp line. With [onOpen] a tap opens the reading instead of marking it, and
+ * with [columnDescription] too each column is a button a screen reader says that of. No card, no dots.
  */
 @Composable
 internal fun DetailChart(
@@ -250,6 +257,8 @@ internal fun DetailChart(
     perColumn: Boolean = false,
     pick: (Float) -> Int? = { f -> if (values.isEmpty()) null else (f * values.size).toInt().coerceIn(0, values.size - 1) },
     onScrub: ((Int?) -> Unit)? = null,
+    onOpen: ((Int) -> Unit)? = null,
+    columnDescription: ((Int) -> String)? = null,
     draw: DrawScope.(DetailPlot, Int?) -> Unit,
 ) {
     val m = rememberTextMeasurer()
@@ -264,54 +273,84 @@ internal fun DetailChart(
     val tick = rememberScrubHaptics()
     val currentPick by rememberUpdatedState(pick)
     val currentScrub by rememberUpdatedState(onScrub)
-    Canvas(
-        modifier.fillMaxWidth().height(height)
-            .onSizeChanged { width = it.width.toFloat() }
-            .let {
-                if (onScrub == null) it else it.scrub(values) { x ->
-                    touchX = x
-                    val i = x?.let { tx -> currentPick((tx / (width - gutter).coerceAtLeast(1f)).coerceIn(0f, 1f)) }
-                    tick(i, values, null, false)
-                    currentScrub?.invoke(i)
-                }.pointerInput(values) {
-                    // A tap picks a column, a second tap on it lets go.
-                    detectTapGestures { o ->
-                        val span = (width - gutter).coerceAtLeast(1f)
-                        val i = currentPick((o.x / span).coerceIn(0f, 1f))
-                        val same = touchX?.let { currentPick((it / span).coerceIn(0f, 1f)) } == i
-                        touchX = if (same) null else o.x
-                        currentScrub?.invoke(if (same) null else i)
+    val currentOpen by rememberUpdatedState(onOpen)
+    Box(modifier.fillMaxWidth().height(height)) {
+        Canvas(
+            Modifier.matchParentSize()
+                .onSizeChanged { width = it.width.toFloat() }
+                .let {
+                    if (onScrub == null) it else it.scrub(values) { x ->
+                        touchX = x
+                        val i = x?.let { tx -> currentPick((tx / (width - gutter).coerceAtLeast(1f)).coerceIn(0f, 1f)) }
+                        tick(i, values, null, false)
+                        currentScrub?.invoke(i)
+                    }.pointerInput(values) {
+                        // A tap picks a column, a second tap on it lets go.
+                        detectTapGestures { o ->
+                            val span = (width - gutter).coerceAtLeast(1f)
+                            val i = currentPick((o.x / span).coerceIn(0f, 1f))
+                            currentOpen?.let { open -> i?.let(open); return@detectTapGestures }
+                            val same = touchX?.let { currentPick((it / span).coerceIn(0f, 1f)) } == i
+                            touchX = if (same) null else o.x
+                            currentScrub?.invoke(if (same) null else i)
+                        }
                     }
-                }
-            },
-    ) {
-        val top = 14.dp.toPx()
-        val bottom = size.height - 20.dp.toPx()
-        val plot = DetailPlot(size.width - gutter, top, bottom, scale.start, scale.endInclusive)
-        ticks.forEach { t ->
-            val y = plot.y(t)
-            drawLine(Greys.Raised, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-            val r = m.measure(tickText(t), DetailAxisText)
-            drawText(r, topLeft = Offset(size.width - GUTTER_LABEL_EDGE.dp.toPx() - r.size.width, y - 4.dp.toPx() - r.size.height))
-        }
-        val picked = touchX?.let { tx -> pick((tx / plot.plotRight.coerceAtLeast(1f)).coerceIn(0f, 1f)) }
-        draw(plot, picked)
-        // Labels under the plot, from the left edge to where the gutter starts.
-        if (xLabels.isNotEmpty()) {
-            val laid = xLabels.map { m.measure(it, DetailAxisText) }
-            laid.forEachIndexed { i, r ->
-                val f = if (perColumn) (i + 0.5f) / laid.size else if (laid.size == 1) 0f else i / (laid.size - 1f)
-                val x = if (perColumn) plot.plotRight * f - r.size.width / 2f else plot.plotRight * f - r.size.width * f
-                drawText(r, topLeft = Offset(x.coerceAtLeast(0f), bottom + 6.dp.toPx()))
+                },
+        ) {
+            val top = 14.dp.toPx()
+            val bottom = size.height - 20.dp.toPx()
+            val plot = DetailPlot(size.width - gutter, top, bottom, scale.start, scale.endInclusive)
+            ticks.forEach { t ->
+                val y = plot.y(t)
+                drawLine(Greys.Raised, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                val r = m.measure(tickText(t), DetailAxisText)
+                drawText(r, topLeft = Offset(size.width - GUTTER_LABEL_EDGE.dp.toPx() - r.size.width, y - 4.dp.toPx() - r.size.height))
             }
+            val picked = touchX?.let { tx -> pick((tx / plot.plotRight.coerceAtLeast(1f)).coerceIn(0f, 1f)) }
+            draw(plot, picked)
+            drawXLabels(m, xLabels, plot, perColumn)
+            if (picked != null) drawFingerLine(plot, picked, values.size, perColumn)
         }
-        // The finger's line: white, 1 dp, the only thing that moves.
-        if (picked != null) {
-            val x = if (perColumn || values.size <= 1) plot.plotRight * (picked + 0.5f) / values.size.coerceAtLeast(1)
-            else plot.plotRight * picked / (values.size - 1f)
-            drawLine(Color.White, Offset(x, top), Offset(x, bottom), 1.dp.toPx())
+        // Over the plot and not the gutter. They take no touches, so the canvas keeps its scrub and its tap.
+        if (onOpen != null && columnDescription != null) ColumnButtons(
+            values.size, columnDescription, { currentOpen?.invoke(it) },
+            Modifier.matchParentSize().padding(end = with(LocalDensity.current) { gutter.toDp() }),
+        )
+    }
+}
+
+/** An invisible button for each of [count] columns, for a screen reader: it says [describe] and opens with [open]. */
+@Composable
+private fun ColumnButtons(count: Int, describe: (Int) -> String, open: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier) {
+        repeat(count) { i ->
+            val text = describe(i)
+            Box(
+                Modifier.weight(1f).fillMaxHeight().semantics {
+                    contentDescription = text
+                    role = Role.Button
+                    onClick { open(i); true }
+                },
+            )
         }
     }
+}
+
+/** The labels under the plot, from the left edge to where the gutter starts. */
+private fun DrawScope.drawXLabels(m: TextMeasurer, xLabels: List<String>, plot: DetailPlot, perColumn: Boolean) {
+    val laid = xLabels.map { m.measure(it, DetailAxisText) }
+    laid.forEachIndexed { i, r ->
+        val f = if (perColumn) (i + HALF) / laid.size else if (laid.size == 1) 0f else i / (laid.size - 1f)
+        val x = if (perColumn) plot.plotRight * f - r.size.width / 2f else plot.plotRight * f - r.size.width * f
+        drawText(r, topLeft = Offset(x.coerceAtLeast(0f), plot.bottom + 6.dp.toPx()))
+    }
+}
+
+/** The finger's line on the [picked] of [count] readings: white, 1 dp, the only thing that moves. */
+private fun DrawScope.drawFingerLine(plot: DetailPlot, picked: Int, count: Int, perColumn: Boolean) {
+    val x = if (perColumn || count <= 1) plot.plotRight * (picked + HALF) / count.coerceAtLeast(1)
+    else plot.plotRight * picked / (count - 1f)
+    drawLine(Color.White, Offset(x, plot.top), Offset(x, plot.bottom), 1.dp.toPx())
 }
 
 /* ------------------------------------------- Line chart --------------------------------------------- */
@@ -423,7 +462,8 @@ private fun nearestKnown(values: List<Float?>, f: Float): Int? {
  * Columns, one per hour, day or week (boards HaloDetailSteps, HaloDetailRecoveryWeek, HaloDetailHrv): the [highlight]ed one
  * white, the rest the metric's [color] at [alpha]. By default they stand on the axis. With a [baseline] (your normal) each
  * runs up or down from it, and [band] is your normal behind them in white 0.07, labelled when there are few enough that
- * the label clears the columns. A [goal] is a dashed line. [valueLabels] print each score above its column.
+ * the label clears the columns. A [goal] is a dashed line. [valueLabels] print each value above its column, as [label]
+ * writes it. [step] sets the gridlines' spacing from the axis up, for values that don't count in tens (hours).
  */
 @Suppress("CyclomaticComplexMethod")
 @Composable
@@ -442,7 +482,11 @@ internal fun DetailColumns(
     fixed: ClosedFloatingPointRange<Float>? = null,
     valueLabels: Boolean = false,
     format: (Float) -> String = { Math.round(it).toString() },
+    label: (Float) -> String = format,
+    step: Float? = null,
     onScrub: ((Int?) -> Unit)? = null,
+    onOpen: ((Int) -> Unit)? = null,
+    columnDescription: ((Int) -> String)? = null,
 ) {
     val known = values.filterNotNull()
     if (known.isEmpty()) return
@@ -450,13 +494,15 @@ internal fun DetailColumns(
     val lo0 = fixed?.start ?: if (baseline != null) listOfNotNull(known.min(), baseline, band?.start).min() else 0f
     val top = listOfNotNull(known.max(), baseline, band?.endInclusive, goal).max()
     val hi0 = fixed?.endInclusive ?: if (baseline == null) top * HEADROOM else top
-    val (scale, ticks) = remember(lo0, hi0) { niceScale(lo0, hi0.coerceAtLeast(lo0 + 1f)) }
+    val (scale, ticks) = remember(lo0, hi0, top, step) {
+        if (step == null) niceScale(lo0, hi0.coerceAtLeast(lo0 + 1f)) else steppedScale(top, step)
+    }
     // A column that stands on the axis is drawn from the scale's floor; a normal-based one from the baseline.
     val floor = if (baseline == null) (if (fixed != null) fixed.start else 0f).coerceAtLeast(scale.start) else baseline
     val m = rememberTextMeasurer()
     DetailChart(
         values, scale, ticks, format, xLabels, modifier, height, perColumn = xLabels.size == values.size,
-        onScrub = onScrub,
+        onScrub = onScrub, onOpen = onOpen, columnDescription = columnDescription,
     ) { plot, picked ->
         val n = values.size
         val pitch = plot.plotRight / n
@@ -503,8 +549,11 @@ internal fun DetailColumns(
             val fill = if (i == on) Ink.Primary else color.copy(alpha = alpha)
             drawRoundRect(fill, Offset(x, if (y0 > y1) y1 else top), Size(barW, h), CornerRadius(radius))
             if (valueLabels && few) {
-                val r = m.measure(format(v), DetailValueText.copy(color = if (i == on) Color.White else GlowType.noteColor))
-                drawText(r, topLeft = Offset(pitch * (i + HALF) - r.size.width / 2f, top - r.size.height - 2.dp.toPx()))
+                val r = m.measure(label(v), DetailValueText.copy(color = if (i == on) Color.White else GlowType.noteColor))
+                val gap = 2.dp.toPx()
+                // A label the goal line would run through stands on the line instead.
+                val line = goal?.let { plot.y(it) }?.takeIf { it < top && it > top - r.size.height - 2 * gap }
+                drawText(r, topLeft = Offset(pitch * (i + HALF) - r.size.width / 2f, (line ?: top) - r.size.height - gap))
             }
         }
     }
@@ -554,6 +603,9 @@ internal fun DetailRanges(
 
 /** A range capsule's fill (rules: the low to high bar at 0.35). */
 private const val RANGE_ALPHA = 0.35f
+
+/** The most gridlines a detail chart has. */
+private const val MAX_GRIDLINES = 4
 
 /** A column chart standing on the axis leaves this much room above its tallest column. */
 private const val HEADROOM = 1.05f

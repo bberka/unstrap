@@ -28,18 +28,14 @@
 
     <!-- A chart's title row while it is scrubbed: the reading and its label, "62" and "bpm at 03:10". -->
     <string name="glow_sleep_scrubbed"><xliff:g id="value" example="62">%1$s</xliff:g> <xliff:g id="label" example="bpm at 03:10">%2$s</xliff:g></string>
-    <!-- Under the sleep score in the week view. -->
+    <!-- Under the average time asleep in the week view. -->
     <string name="glow_sleep_week_average">Average of the last 7 nights</string>
-    <!-- Stands large in the score's place when no night in the week has a score. -->
-    <string name="glow_sleep_no_scores">No scores</string>
     <!-- Under a missing week figure: the week it looked at. -->
     <string name="glow_sleep_in_last_7_nights">In the last 7 nights</string>
     <!-- Stands large in the score's place when a night was deleted. -->
     <string name="glow_sleep_no_score">No score</string>
     <!-- Title of the list of what raised or lowered the sleep score. -->
     <string name="glow_sleep_what_shaped">What shaped the score</string>
-    <!-- The sleep detail's week view when no night has a score. -->
-    <string name="glow_sleep_no_scores_week">No sleep scores in the last 7 nights yet.</string>
     <!-- A button that opens the sleep or nap trimmer. -->
     <string name="glow_sleep_adjust_times">Adjust times</string>
     <!-- The delete sheet's text: the night's times, then what deleting does. The second part is a sentence of its own. -->
@@ -76,4 +72,26 @@
     <string name="glow_sleep_naps_none">None that day</string>
     <!-- Under a Sleep Small's number before its first night: the word form of waiting, 18 characters at most. -->
     <string name="glow_sleep_after_a_night">After a night</string>
+    <!-- Title of the week's chart: time asleep each night. -->
+    <string name="glow_sleep_hours_asleep">Hours asleep</string>
+    <!-- Beside that title: what the dashed line is. -->
+    <string name="glow_sleep_goal_line">The line is your goal, <xliff:g id="goal" example="7 h 30">%1$s</xliff:g></string>
+    <!-- Beside the week's average time asleep, "7 h 44". Short. -->
+    <string name="glow_sleep_a_night">a night</string>
+    <!-- Under the week's average with fewer than 3 nights: how many nights it is from. -->
+    <plurals name="glow_sleep_week_nights_so_far">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> night so far</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> nights so far</item>
+    </plurals>
+    <!-- A screen reader on a night of the week: the weekday and the time asleep ("7 h 12 min"), or that there was none. -->
+    <string name="glow_sleep_week_night_asleep"><xliff:g id="day" example="Tuesday">%1$s</xliff:g>, <xliff:g id="time" example="7 h 12 min">%2$s</xliff:g> asleep</string>
+    <string name="glow_sleep_week_night_none"><xliff:g id="day" example="Tuesday">%1$s</xliff:g>, no sleep</string>
+    <!-- The time asleep as it is spoken: hours, then minutes. -->
+    <string name="glow_sleep_week_spoken"><xliff:g id="hours" example="7">%1$d</xliff:g> h <xliff:g id="minutes" example="12">%2$d</xliff:g> min</string>
+    <!-- Under a figure: the average time asleep of the 7 nights before. Short, a third of the width. -->
+    <string name="glow_sleep_week_before">Week before</string>
+    <!-- Under a figure: the week's average sleep score. Short. -->
+    <string name="glow_sleep_average_score">Average score</string>
+    <!-- Under a figure: the week's longest night. Short. -->
+    <string name="glow_sleep_longest">Longest</string>
 </resources>

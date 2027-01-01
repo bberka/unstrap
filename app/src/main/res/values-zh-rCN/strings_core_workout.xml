@@ -40,7 +40,6 @@
         <item quantity="other">%1$d 次</item>
     </plurals>
     <string name="core_workout_set_peak">峰值 %1$d</string>
-    <string name="core_workout_list">%1$s，%2$s</string>
     <string name="core_workout_no_zone_paused">暂停时无心率区间</string>
     <string name="core_workout_no_zone">暂无心率区间</string>
     <string name="core_workout_progress">%1$s / %2$s</string>

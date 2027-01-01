@@ -53,6 +53,5 @@ class WorkoutWordsTest {
         assertEquals("4,32 km", Glance.kmWithUnit(4320f))
         assertEquals("0 m", Glance.kmWithUnit(0f))
         assertEquals("4.32", Glance.kmFigure(4320f))
-        assertEquals("5:42", Glance.paceClock(342.0))
     }
 }

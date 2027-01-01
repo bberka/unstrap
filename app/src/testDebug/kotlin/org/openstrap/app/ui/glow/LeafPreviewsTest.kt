@@ -31,7 +31,6 @@ class LeafPreviewsTest {
         { ListRowPreview() },
         { PictureCardPreview() },
         { GlowCardPreview() },
-        { GlowBarsPreview() },
         { NormalTrendPreview() },
         { DetailTemplatePreview() },
         { DetailTemplateWaitingPreview() },

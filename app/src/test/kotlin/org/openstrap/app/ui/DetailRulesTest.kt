@@ -49,34 +49,19 @@ class DetailRulesTest {
         // kit stay for their cards: nothing that glows, and neither sweeps in from zero.
         assertTrue("Recovery holds its score in DetailGauge", Regex("""\bDetailGauge\((score|shown) / 100f""").containsMatchIn(sources.getValue("glow/ScoreDetail.kt")))
         assertTrue("Sleep score holds its score in DetailGauge", Regex("""\bDetailGauge\(score / 100f""").containsMatchIn(sources.getValue("glow/SleepDetail.kt")))
-        val home = emptyMap<String, String>()
-        val found = sources.flatMap { (path, code) ->
-            Regex("""\b(GlowHorizon|GlowArcGauge|ScoreGauge|ArcGauge|HorizonArc)\(""").findAll(code)
-                .filter { m -> val name = m.groupValues[1]; path != "glow/GlowCharts.kt" && home[name] != path }
-                .map { "$path:${lineOf(code, it.range.first)}  ${it.value}" }.toList()
-        }
-        if (found.isNotEmpty()) fail("The arc gauge is Recovery's, the horizon arc the Sleep score's, nothing else:\n" + found.joinToString("\n"))
-        val charts = sources.getValue("glow/GlowCharts.kt")
-        listOf("fun ArcGauge(", "fun HorizonArc(").forEach { head ->
-            val body = charts.substringAfter(head).substringBefore("\n}\n")
-            assertTrue("$head has round caps and no halo", "StrokeCap.Round" in body && "drawCircle" !in body && "Brush" !in body)
-            assertTrue("$head fills from the value shown", "rememberGaugeProgress(" in body)
-        }
-        val progress = charts.substringAfter("fun rememberGaugeProgress(").substringBefore("\n}\n")
-        assertTrue("a gauge starts at its value, not at zero", "Animatable(target)" in progress)
-        val template = sources.getValue("glow/GlowMetricDetail.kt").substringAfter("fun DetailTemplate(").substringBefore("\n}\n")
+        val template = sources.getValue("glow/DetailTemplate.kt").substringAfter("fun DetailTemplate(").substringBefore("\n}\n")
         assertTrue("the gauge sits left of the status, centred on it", Regex("""if \(gauge != null\) Row\(\s*[^\n]*\s*verticalAlignment = Alignment.CenterVertically""").containsMatchIn(template))
     }
 
     /** Detail rules section 1.2: the header is back, title, (i), in a 96 / 1fr / 96 grid. */
     @Test fun `every detail's header ends in the (i)`() {
         // Spec 2.5 and 6.1: the (i) at the right of every detail's header, nothing else there.
-        val nav = sources.getValue("glow/GlowMetricDetail.kt").substringAfter("fun DetailTemplate(").substringBefore("\n}\n")
+        val nav = sources.getValue("glow/DetailTemplate.kt").substringAfter("fun DetailTemplate(").substringBefore("\n}\n")
         // HaloDetailRecovery board: the (i) is a 44 dp button over the wash, not the card's small InfoButton.
         assertTrue("the detail header's trailing is the (i)", Regex("""HaloPageHeader\([^{]*HeaderVariant\.Detail[^{]*\)\s*\{\s*HaloIconButton\(\s*AppIcons\.Info\b""").containsMatchIn(nav))
         DETAILS.forEach { path ->
             val code = sources.getValue(path)
-            assertTrue("$path builds its own header", !Regex("""\bHaloPageHeader\(""").containsMatchIn(code) || path == "glow/GlowMetricDetail.kt")
+            assertTrue("$path builds its own header", !Regex("""\bHaloPageHeader\(""").containsMatchIn(code) || path == "glow/DetailTemplate.kt")
         }
     }
 
@@ -104,7 +89,9 @@ class DetailRulesTest {
 
     private companion object {
         /** The detail screens in the metric detail template (spec 6.1). */
-        val DETAILS = listOf("glow/GlowMetricDetail.kt", "glow/ScoreDetail.kt", "glow/SleepDetail.kt", "glow/ActivityDetail.kt")
+        val DETAILS = listOf(
+            "glow/GlowMetricDetail.kt", "glow/DetailTemplate.kt", "glow/DayNumber.kt", "glow/MetricDetailCharts.kt", "glow/MetricDetailWords.kt",
+            "glow/RelatedRows.kt", "glow/ScoreDetail.kt", "glow/SleepDetail.kt", "glow/ActivityDetail.kt")
 
         /** Workout pages that still draw their own back arrow, until step 9 moves them to PageHeader. */
         // The search page puts its back arrow beside the search field in place of a title, so it sets its own HaloIconButton.

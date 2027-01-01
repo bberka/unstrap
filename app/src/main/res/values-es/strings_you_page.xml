@@ -65,6 +65,10 @@
     <string name="you_profile_units_imperial">Imperial</string>
     <string name="you_profile_units_covers">Distancias, ritmo, peso y estatura.</string>
     <string name="you_profile_weight">Peso</string>
+    <string name="you_profile_weight_whole">Número entero</string>
+    <string name="you_profile_weight_tenths">Décimas</string>
+    <string name="you_profile_unit_lb">lb</string>
+    <string name="you_profile_unit_kg">kg</string>
     <string name="you_profile_height">Altura</string>
     <string name="you_profile_unit_cm">cm</string>
     <string name="you_profile_activity_note">unstrap lo usa para estimar el VO2 max.</string>
@@ -72,6 +76,7 @@
     <string name="you_profile_pregnant">Embarazada</string>
     <string name="you_unit_h">h</string>
     <string name="you_unit_min">min</string>
+    <string name="you_unit_s">s</string>
     <string name="you_sleep_goal_title">Meta de sueño</string>
     <string name="you_sleep_goal_need">Necesidad de sueño %1$s</string>
     <string name="you_sleep_goal_need_profile">Según tu perfil</string>
@@ -141,6 +146,7 @@
     <string name="you_section_about">Acerca de</string>
     <string name="you_row_version">Versión</string>
     <string name="you_version_value">unstrap %1$s</string>
+    <string name="you_data_footnote">Tus datos se quedan en este teléfono. unstrap no tiene cuenta ni rastreo. Solo se conecta a internet para buscar en GitHub una versión nueva, para cargar mapas y datos de carreteras de OpenFreeMap cuando abres una ruta, y para llegar a Zepp cuando inicias sesión o compruebas el firmware.</string>
     <string name="you_updates_ready">unstrap %1$s está listo</string>
     <string name="you_updates_install">Instalar</string>
     <string name="you_strap_group_on_strap">En la banda</string>
@@ -166,4 +172,13 @@
     <string name="you_updates_footnote_ahead">%1$s. Tienes unstrap %2$s, que es más reciente que la última versión publicada, %3$s.</string>
     <string name="you_stamp_yesterday">Ayer %1$s</string>
     <string name="you_stamp_dated">%1$s, %2$s</string>
+
+    <!-- #102 App icon shortcuts -->
+    <string name="app_shortcuts_title">Accesos directos del icono</string>
+    <string name="app_shortcuts_count">%1$d de %2$d</string>
+    <string name="app_shortcuts_note">Mantén pulsado el icono de unstrap en tu pantalla de inicio para verlos. Algunos teléfonos muestran menos.</string>
+    <string name="app_shortcuts_empty">Sin accesos directos. Añade uno para verlo al mantener pulsado el icono de unstrap.</string>
+    <string name="app_shortcuts_add">Añadir un acceso directo</string>
+    <string name="app_shortcuts_full">Cuatro es el máximo. Quita uno para añadir otro.</string>
+    <string name="app_shortcuts_remove">Quitar %1$s</string>
 </resources>

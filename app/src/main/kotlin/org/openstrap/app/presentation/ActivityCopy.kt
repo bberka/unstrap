@@ -232,9 +232,9 @@ internal object ActivityCopy {
     ): String =
         strings.format(R.string.core_activity_ended, DayWords.inSentence(date, today, locale), clock)
 
-    /** The sentence under the hours to go: which workout they count from. */
-    fun recover(sport: String, ended: String, strings: Strings = Strings.app): String =
-        strings.format(R.string.core_activity_recover, sport.lowercase(), ended)
+    /** The sentence under the hours to go: which workout they count from, by the [name] you gave it when it has one. */
+    fun recover(sport: String, ended: String, name: String? = null, strings: Strings = Strings.app): String =
+        strings.format(R.string.core_activity_recover, name ?: sport.lowercase(), ended)
 
     /* ---------------------------------------------- Calories -------------------------------------------- */
 

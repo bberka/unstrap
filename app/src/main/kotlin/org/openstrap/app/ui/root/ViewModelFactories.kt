@@ -11,6 +11,9 @@ import org.openstrap.app.data.Today
 import org.openstrap.app.data.WorkoutAnalysis
 import org.openstrap.app.export.AutoBackup
 import org.openstrap.app.ui.alarms.AlarmsViewModel
+import org.openstrap.app.device.PhoneInstalledApps
+import org.openstrap.app.ui.alarms.AppBuzzViewModel
+import org.openstrap.app.ui.alarms.BedtimeBuzzViewModel
 import org.openstrap.app.ui.alarms.PhoneAlertsViewModel
 import org.openstrap.app.ui.dashboard.DayViewModel
 import org.openstrap.app.ui.device.DeviceViewModel
@@ -36,23 +39,12 @@ internal object ViewModelFactories {
         initializer { WorkoutsViewModel(c.workouts, dateChanges = Today.changes(c.app)) }
     }
 
-    /** The Weight page: your logged weights, Health Connect import, and the profile that says which unit they are shown in. */
-    fun weight(c: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-        initializer {
-            org.openstrap.app.ui.device.WeightViewModel(
-                c.bodyWeight,
-                c.settings.profile,
-                Today.changes(c.app),
-                importFromHealthConnect = { c.healthConnect.importWeights() },
-            )
-        }
-    }
-
     /** [workouts] is the workouts view model's list: both live as long as the activity, so the list is worked out once. */
     fun root(c: AppContainer, workouts: StateFlow<List<WorkoutAnalysis>>): ViewModelProvider.Factory = viewModelFactory {
         initializer {
             AppRootViewModel(
-                c.settings, c.health, c.database.healthDao(), c.strap, c.workout, c.rewards, c.healthConnect, c.updater, workouts,
+                c.settings, c.health, c.database.healthDao(), c.strap, c.workout, c.rewards, c.healthConnect, c.updater, c.weightLog,
+                workouts,
             )
         }
     }
@@ -62,7 +54,7 @@ internal object ViewModelFactories {
             DeviceViewModel(
                 c.settings, c.strap, c.companion, c.scanner::scan, c.backups,
                 AutoBackup(c.app, c.settings, c.workout.restored, c.workout.state, c.backups),
-                c.healthConnect, c.autoHealthConnect,
+                c.healthConnect, c.autoHealthConnect, c.healthConnectWeight,
                 { SampleData.load(c.database.healthDao()) },
             )
         }
@@ -74,6 +66,14 @@ internal object ViewModelFactories {
 
     fun phoneAlerts(c: AppContainer): ViewModelProvider.Factory = viewModelFactory {
         initializer { PhoneAlertsViewModel(c.phoneAlerts, c.settings) }
+    }
+
+    fun appBuzz(c: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+        initializer { AppBuzzViewModel(c.phoneAlerts, c.settings, PhoneInstalledApps(c.app)) }
+    }
+
+    fun bedtimeBuzz(c: AppContainer): ViewModelProvider.Factory = viewModelFactory {
+        initializer { BedtimeBuzzViewModel(c.settings, c.bedtimeBuzz.plan, c.phoneAlerts::preview) }
     }
 
     fun alarms(c: AppContainer): ViewModelProvider.Factory = viewModelFactory { initializer { AlarmsViewModel(c.strap) } }

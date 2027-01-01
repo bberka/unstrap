@@ -1,6 +1,5 @@
 package org.openstrap.app.ui.glow
 
-import org.openstrap.app.ui.theme.IconSize
 import org.openstrap.app.ui.theme.Corner
 import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.ui.theme.Greys
@@ -13,8 +12,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,9 +30,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -49,12 +43,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
@@ -65,7 +57,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -140,7 +131,7 @@ private fun choosePageMotion(): ContentTransform =
     ContentTransform(fadeIn(tween(Motion.SWIFT, easing = Motion.easing)), fadeOut(tween(Motion.QUICK)), sizeTransform = null)
 
 /** Choose itself. [modifier] goes on its search box, which glides into the search page. */
-@Suppress("LongParameterList", "ModifierNotUsedAtRoot", "UnstableCollections", "ComposeUnstableCollections")
+@Suppress("LongParameterList", "ModifierNotUsedAtRoot")
 @Composable
 private fun ChooseBody(
     usual: ChooseSport?,
@@ -309,13 +300,6 @@ internal fun SportTile(
     }
 }
 
-/** The sport list on its own, for saving a stretch nobody started. */
-@Composable
-fun GlowSportPickerScreen(
-    contentPadding: PaddingValues, onPick: (Int) -> Unit, onBack: () -> Unit,
-    recentSports: List<Int> = emptyList(), sides: Map<Int, Boolean> = emptyMap(),
-) = SportPicker(-1, recentSports, contentPadding, { onPick(pickedType(it, sides)) }, onBack)
-
 /* ------------------------------------------- Choose a sport ------------------------------------------ */
 
 /**
@@ -326,14 +310,19 @@ fun GlowSportPickerScreen(
  * for none, drawn as a stronger tile with a white ring. Choose has the same parts.
  */
 @Composable
-internal fun SportPicker(selected: Int, recent: List<Int>, contentPadding: PaddingValues, onPick: (Int) -> Unit, onBack: () -> Unit) {
+internal fun SportPicker(
+    selected: Int, recent: List<Int>, contentPadding: PaddingValues, onPick: (Int) -> Unit, onBack: () -> Unit,
+    /** The page's title when it isn't Choose's own, and a part before the search field (the app icon shortcuts' Sync now). */
+    title: String? = null, top: (@Composable () -> Unit)? = null,
+) {
     var query by rememberSaveable { mutableStateOf("") }
     val chosen = Workouts.tileType(selected)
     HaloPageList(contentPadding, variant = PageVariant.Workout) {
-        item { HaloPageHeader(stringResource(if (selected >= 0) R.string.glow_choose_change_title else
+        item { HaloPageHeader(title ?: stringResource(if (selected >= 0) R.string.glow_choose_change_title else
             R.string.glow_choose_pick_title), onBack) }
         if (selected >= 0) item(key = "now") { NowCard(selected) }
-        item { SearchField(query, stringResource(R.string.glow_choose_search)) { query = it } }
+        if (top != null) item(key = "top") { top() }
+        item { HaloSearchField(query, stringResource(R.string.glow_choose_search), { query = it }) }
         if (query.isNotBlank()) {
             item(key = "found") { SearchResults(query, onPick) }
             return@HaloPageList
@@ -411,7 +400,6 @@ internal fun sportColor(type: Int): Color {
 }
 
 /** The sections of sport tiles, four to a row, each under its family's title (board HaloChooseSport). */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 private fun SportSections(sections: List<SportSection>, isSelected: (Int) -> Boolean, onPick: (Int) -> Unit) {
     sections.forEach { section ->
@@ -535,7 +523,7 @@ private fun SearchPage(contentPadding: PaddingValues, onPick: (Int) -> Unit, onB
                 HaloIconButton(AppIcons.ArrowLeft, stringResource(R.string.glow_back), onBack)
                 Spacer(Modifier.width(Space.S12))
                 Box(Modifier.weight(1f).then(modifier)) {
-                    SearchField(query, stringResource(R.string.glow_choose_search_all), Modifier.focusRequester(focus)) { query = it }
+                    HaloSearchField(query, stringResource(R.string.glow_choose_search_all), { query = it }, Modifier.focusRequester(focus))
                 }
             }
         }
@@ -564,36 +552,4 @@ private fun SearchPage(contentPadding: PaddingValues, onPick: (Int) -> Unit, onB
             } else item { FoundRows(found, pick) }
         }
     }
-}
-
-/** The search on Choose and the picker: a 48 dp field on the Control surface with 16 dp corners and the search icon (spec 6.3). */
-@Composable
-private fun SearchField(query: String, hint: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
-    val keyboard = LocalSoftwareKeyboardController.current
-    BasicTextField(
-        query, onChange, modifier.fillMaxWidth(), singleLine = true,
-        textStyle = GlowType.body.copy(color = Color.White),
-        cursorBrush = SolidColor(Color.White),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-        decorationBox = { field ->
-            Row(
-                Modifier.fillMaxWidth().height(48.dp).clip(GlowLayout.TileShape).background(Greys.Control).padding(horizontal = Space.S16),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(SportIcons.Search, null, tint = Ink.Secondary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(Space.S8))
-                Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text(hint, color = Ink.Secondary,
-                        style = GlowType.body, maxLines = 1)
-                    field()
-                }
-                if (query.isNotEmpty()) Icon(
-                    AppIcons.X, stringResource(R.string.glow_choose_clear), tint = Ink.Secondary,
-                    // 48 dp to tap, the mark drawn 16 dp as before, and moved out so it stays where it was.
-                    modifier = Modifier.offset(x = 10.dp).size(48.dp).clip(CircleShape).clickable { onChange("") }.padding(Space.S16),
-                )
-            }
-        },
-    )
 }

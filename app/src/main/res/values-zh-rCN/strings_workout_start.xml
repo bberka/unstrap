@@ -81,7 +81,6 @@
     <string name="workout_start_zone_note">轻点一个区间，或两个设定范围</string>
     <string name="workout_start_intervals_note_distance">每组 %1$s 振动一次，共 %2$s</string>
     <string name="workout_start_intervals_note_time">每组 %1$s 振动一次，共 %2$s</string>
-    <string name="workout_start_ask_to_end_note">静止 8 分钟后振动</string>
     <string name="workout_start_turn_on_location">开启定位</string>
     <string name="workout_ready_connected">手环已连接</string>
     <string name="workout_ready_live">手环实时传输中</string>
@@ -92,4 +91,5 @@
     <string name="workout_ready_not_paired">未配对手环</string>
     <string name="workout_ready_not_connected">手环未连接</string>
     <string name="workout_ready_anyway">你也可以直接开始</string>
+    <string name="workout_start_ask_to_end_note">静止 8 分钟后振动</string>
 </resources>

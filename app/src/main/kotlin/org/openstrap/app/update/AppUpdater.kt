@@ -36,11 +36,11 @@ import org.openstrap.app.BuildConfig
 import org.openstrap.app.OpenStrapApp
 import org.openstrap.app.data.catching
 import org.openstrap.app.data.settings.SettingsStore
+import org.openstrap.app.net.Http
+import org.openstrap.protocol.toHex
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
@@ -322,11 +322,8 @@ class AppUpdater(
         if (file.exists() && checksumFailure(expected, sha256(file)) == null) return@withContext file
 
         val tmp = File(dir, "${apk.name}.part")
-        val conn = URL(apk.url).openConnection() as HttpURLConnection
+        val conn = Http.open(apk.url, 30_000, mapOf("User-Agent" to "unstrap/$installed"))
         try {
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 30_000
-            conn.setRequestProperty("User-Agent", "unstrap/$installed")
             if (conn.responseCode !in 200..299) throw IOException("Download returned HTTP ${conn.responseCode}")
             val total = conn.contentLengthLong.takeIf { it > 0 } ?: apk.size
             val digest = MessageDigest.getInstance("SHA-256")
@@ -350,7 +347,7 @@ class AppUpdater(
                     }
                 }
             }
-            checksumFailure(expected, hex(digest.digest()))?.let {
+            checksumFailure(expected, digest.digest().toHex())?.let {
                 tmp.delete()
                 throw Stop(it)
             }
@@ -371,7 +368,8 @@ class AppUpdater(
     }
 
     private fun signers(info: PackageInfo): Set<String> =
-        info.signingInfo?.apkContentsSigners.orEmpty().mapTo(HashSet()) { hex(MessageDigest.getInstance("SHA-256").digest(it.toByteArray())) }
+        info.signingInfo?.apkContentsSigners.orEmpty()
+            .mapTo(HashSet()) { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).toHex() }
 
     /**
      * One package installer session for [file], which Android reports on to [UpdateReceiver]. A session that fails before its
@@ -410,18 +408,15 @@ class AppUpdater(
 
     /** A small text file (SHA256SUMS.txt) or GitHub's API reply. */
     private suspend fun get(url: String, github: Boolean = false): String = withContext(Dispatchers.IO) {
-        val conn = URL(url).openConnection() as HttpURLConnection
+        val conn = Http.open(url, 20_000, mapOf("User-Agent" to "unstrap/$installed"))
+        if (github) {
+            conn.setRequestProperty("Accept", "application/vnd.github+json")
+            conn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+        }
         try {
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 20_000
-            conn.setRequestProperty("User-Agent", "unstrap/$installed")
-            if (github) {
-                conn.setRequestProperty("Accept", "application/vnd.github+json")
-                conn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            }
             val code = conn.responseCode
             if (code !in 200..299) throw IOException("HTTP $code from $url")
-            conn.inputStream.bufferedReader().use { it.readText() }
+            conn.inputStream.use { Http.readText(it) }
         } finally {
             conn.disconnect()
         }
@@ -456,10 +451,8 @@ class AppUpdater(
                     digest.update(buf, 0, n)
                 }
             }
-            return hex(digest.digest())
+            return digest.digest().toHex()
         }
-
-        private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
         /** A download address OpenStrap fetches from: HTTPS with a host, nothing else. Null when [url] is one. */
         internal fun urlFailure(url: String): InstallFailure? {

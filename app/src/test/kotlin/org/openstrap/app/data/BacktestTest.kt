@@ -59,7 +59,14 @@ class BacktestTest {
         val d = db.healthDao()
         val day10 = first.plusDays(10)
         val at10 = day10.atStartOfDay(zone).toEpochSecond()
-        d.insertStrapReadiness(listOf(StrapReadinessRow(day10, at10, 88, 80, 75, 100, 100, 50, 54, "4.3")))
+        // Day 11's score is one Zepp's phone code wrote back to the strap.
+        val day11 = day10.plusDays(1)
+        d.insertStrapReadiness(
+            listOf(
+                StrapReadinessRow(day10, at10, 88, 80, 75, 100, 100, 50, 54, "4.3"),
+                StrapReadinessRow(day11, at10 + 86_400, 84, 80, 75, 100, 100, 50, 54, "4.4"),
+            ),
+        )
         d.insertCheckIns(listOf(CheckInRow(day10, 4, at10)))
         d.insertDayTags(listOf(DayTagRow(day10, "alcohol"), DayTagRow(day10, "travel")))
 
@@ -84,7 +91,14 @@ class BacktestTest {
         assertEquals("4", line[header.indexOf("check_in")])
         assertEquals("alcohol;travel", line[header.indexOf("tags")])
         // Both fusions side by side, then the strap's own score for the same day.
-        assertEquals(listOf("date", "readiness", "readiness_soft_min", "strap_score"), header.take(4))
+        assertEquals(listOf("date", "readiness", "readiness_soft_min", "strap_score", "strap_algorithm_version"), header.take(5))
+        assertEquals(listOf("4.3", "4.4", ""), (11..13).map { csv[it].split(',')[header.indexOf("strap_algorithm_version")] })
+        // The fusion uses the k of the version that made that day's strap score.
+        for ((i, k) in listOf(10 to Recovery.SOFT_MIN_K_STRAP, 11 to Recovery.SOFT_MIN_K_ZEPP, 12 to Recovery.SOFT_MIN_K_STRAP)) {
+            val day = rows[i].result.readiness
+            val soft = Recovery.softScore(day.contributors, day.strainAlert, k)
+            assertEquals("day $i", soft.toString(), csv[i + 1].split(',')[header.indexOf("readiness_soft_min")])
+        }
         val scored = rows.indexOfFirst { it.result.readiness.score != null }
         assertTrue("no scored day", scored >= 0)
         val r = rows[scored].result.readiness
@@ -114,7 +128,11 @@ class BacktestTest {
                 .addMigrations(*org.openstrap.app.data.db.OpenStrapDatabase.MIGRATIONS).allowMainThreadQueries().build()
         }
         val profile = System.getProperty("openstrap.backtestProfile")?.split(',')?.let { p ->
-            UserProfile(birthYear = p.getOrNull(0)?.toIntOrNull(), sex = p.getOrNull(1)?.let { s -> UserProfile.Sex.entries.firstOrNull { it.name.equals(s, true) } })
+            UserProfile(
+                birthYear = p.getOrNull(0)?.toIntOrNull(),
+                sex = p.getOrNull(1)?.let { s -> UserProfile.Sex.entries.firstOrNull { it.name.equals(s, true) } },
+                sleepNeedMinutes = p.getOrNull(2)?.toIntOrNull(),
+            )
         } ?: UserProfile()
         val dao = target.healthDao()
         val sleeps = dao.sleepSessionsOnce(0, Long.MAX_VALUE / 2)

@@ -19,7 +19,7 @@ import org.openstrap.app.ui.glow.packGrid
 enum class Tier { Glow, Picture, List, Strip, Plain }
 
 /** The colour a card's picture is drawn in: its metric's, or [Neutral] for cards about no one metric. */
-enum class Hue { Recovery, Charge, Sleep, Heart, Steps, Load, Stress, SkinTemp, HabitAge, Neutral, /** The evening hero's violet: a moment, not a metric. */ Evening }
+enum class Hue { Recovery, Charge, Sleep, Heart, Steps, Load, Stress, SkinTemp, HabitAge, Weight, Neutral, /** The evening hero's violet: a moment, not a metric. */ Evening }
 
 /**
  * A card's shape where it counts for its design (spec 2.4, 2.5): a [Small], a [Tall] and a [Strip] each read as a
@@ -96,8 +96,8 @@ enum class PictureKind {
     ZoneBar,
     /** Energy, as a glow: its curve so far. */
     Curve,
-    /** Body weight: the 30-day trend line. */
-    WeightTrend,
+    /** Weight: the last 30 days' weigh-ins as a line with a dot each. */
+    WeightLine,
     /** Words alone. */
     None,
 }

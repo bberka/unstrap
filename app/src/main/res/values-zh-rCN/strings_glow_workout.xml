@@ -6,14 +6,24 @@
     <string name="glow_workout_zone_under">低于 %1$d bpm</string>
     <string name="glow_workout_zone_range">%1$s bpm</string>
     <string name="glow_workout_suggestion_title">看起来像一次运动</string>
-    <string name="glow_workout_suggestion_text">%1$s，%2$s，多在 %3$d 区，平均 %4$d bpm</string>
-    <string name="glow_workout_suggestion_save">保存为运动</string>
     <string name="glow_workout_suggestion_dismiss">不是运动</string>
+    <string name="glow_workout_suggestion_text">%1$s，多在 %2$d 区</string>
+    <string name="glow_workout_suggestion_text_day">%1$s，%2$s，多在 %3$d 区</string>
+    <string name="glow_workout_suggestion_see">查看</string>
+    <string name="glow_workout_suggestion_figures">%1$d 分钟，平均 %2$d，最高 %3$d bpm</string>
+    <string name="glow_workout_suggestion_hint">拖动滑块调整起止时间。</string>
+    <string name="glow_workout_handle_start">时段开始</string>
+    <string name="glow_workout_handle_end">时段结束</string>
+    <string name="glow_workout_handle_earlier">提前一分钟</string>
+    <string name="glow_workout_handle_later">推后一分钟</string>
+    <string name="glow_workout_suggestion_zone">%1$d 区，%2$s</string>
+    <string name="glow_workout_suggestion_choose">选择</string>
+    <string name="glow_workout_add_taken">这段时间已有一次运动。请将滑块移开后再保存。</string>
     <string name="glow_workout_add_title">添加运动</string>
     <string name="glow_workout_add_no_heart">手环尚未同步当天的心率数据。请先同步，然后再试。</string>
     <string name="glow_workout_add_when">运动时间是？</string>
     <string name="glow_workout_add_hint">拖动滑块调整运动的起止时间。心率数据取自手环的分钟级记录。</string>
-    <string name="glow_workout_delete">删除此运动</string>
+    <string name="glow_workout_delete">删除运动</string>
     <string name="glow_workout_delete_confirm">要删除此运动吗？</string>
     <string name="glow_workout_delete_phone">其心率和时间记录将从 unstrap 中删除，手环自带的历史记录仍会保留。</string>
     <string name="glow_workout_delete_strap">其心率和时间记录将从 unstrap 中删除，下次同步也不会恢复。手环自带的历史记录仍会保留。</string>
@@ -25,7 +35,6 @@
     <string name="glow_workout_trim_car">于 %1$s 结束。已排除 %2$s 的乘车时间。</string>
     <string name="glow_workout_trim_auto">于 %1$s（即停止运动时）结束，已排除之后的 %2$s。</string>
     <string name="glow_workout_trim_range">已裁剪，现为 %1$s。未删除任何内容。</string>
-    <string name="glow_workout_heart_by_zone">按区间着色</string>
     <string name="glow_workout_heart_at">于 %1$s</string>
     <string name="glow_workout_heart_at_after">于 %1$s（运动结束后）</string>
     <string name="glow_workout_unit_bpm_average">平均 bpm</string>
@@ -50,4 +59,8 @@
     <string name="glow_workout_add_day">日期</string>
     <string name="glow_workout_add_range_length">%1$d 分钟</string>
     <string name="glow_workout_add_range_note">%1$d 分钟，平均 %2$d bpm</string>
+    <string name="glow_name_title">为此次训练命名</string>
+    <string name="glow_name_used">用过的名称</string>
+    <string name="glow_name_empty">留空则重新显示“%1$s”。</string>
+    <string name="glow_name_subtitle">%1$s，%2$s</string>
 </resources>

@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -31,8 +32,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * A past phone workout's trim lives on its heart rate card (the user's choice, 2026-11-04): Trim in the title row opens
- * the trimmer in a sheet, Save trims and closes it, and a trimmed workout says so on the card with Undo as a button.
+ * A past phone workout's trim lives in its header's menu: Trim start and end opens the trimmer in a sheet, Save trims and
+ * closes it, and a trimmed workout says so on its heart rate card with Undo as a button.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -69,12 +70,13 @@ class WorkoutTrimCardTest {
         }
     }
 
-    @Test fun `Trim on the heart rate card opens the sheet, and Save trims and closes it`() {
+    @Test fun `Trim in the menu opens the sheet, and Save trims and closes it`() {
         var trimmed: Pair<Long, Long>? = null
         show(summary(), onTrim = { f, t -> trimmed = f to t })
         compose.compose.onNodeWithText(SHEET_TITLE).assertDoesNotExist()
 
-        compose.compose.onNodeWithText("Trim").performScrollTo().performClick()
+        compose.compose.onNodeWithContentDescription("More options").performClick()
+        compose.compose.onNodeWithText("Trim start and end").performClick()
         compose.compose.onNodeWithText(SHEET_TITLE).assertExists()
         // The handles start on the workout's times, so Save keeps them.
         compose.compose.onNodeWithText("Save").performScrollTo().performClick()

@@ -223,17 +223,13 @@ fun ghostLineGeometry(today: List<Float?>, usual: List<Float>?, max: Float, widt
 /* Hypnogram                                                                                         */
 /* ------------------------------------------------------------------------------------------------ */
 
-/** One stage on a hypnogram: its round band's top left and size, and the white it takes without stage colours. */
+/** One stage on a hypnogram: its round band's top left and size. */
 @Immutable
-class HypnogramBand(val stage: GlowStage, val topLeft: Offset, val size: Size, val corner: Float, val whiteAlpha: Float)
-
-/** A thin line joining two stages on different rows, for the white hypnogram. */
-@Immutable
-class HypnogramJoin(val from: Offset, val to: Offset)
+class HypnogramBand(val stage: GlowStage, val topLeft: Offset, val size: Size, val corner: Float)
 
 /**
  * A night laid out as a hypnogram: a hairline per row from [gridX0] across, the stages as round bands on them, deepest
- * row last, and the joins between rows for the white version. [plotBottom] is the foot of the rows, over any axis.
+ * row last. [plotBottom] is the foot of the rows, over any axis.
  */
 @Immutable
 class HypnogramGeometry(
@@ -242,7 +238,6 @@ class HypnogramGeometry(
     val gridX0: Float,
     val plotBottom: Float,
     val bands: List<HypnogramBand>,
-    val joins: List<HypnogramJoin>,
     private val nameWidth: Float,
     private val plotWidth: Float,
 ) {
@@ -258,8 +253,6 @@ object HypnogramLook {
     /** A band's height as a share of its row. */
     const val BAND_SHARE = 0.46f
     const val AXIS_DP = 18f
-    /** The joins of the white hypnogram, white at 30%. */
-    const val JOIN_ALPHA = 0.3f
 }
 
 /**
@@ -276,22 +269,15 @@ fun hypnogramGeometry(stages: List<GlowStage>, rows: Int, width: Float, height: 
     fun yOf(row: Int) = rowH * row + rowH / 2
     fun xOf(f: Float) = nameWidth + f * w
     val sorted = stages.sortedBy { it.from }
-    val joins = (1 until sorted.size).mapNotNull { i ->
-        val a = sorted[i - 1]
-        val b = sorted[i]
-        if (a.row != b.row) HypnogramJoin(Offset(xOf(b.from), yOf(a.row)), Offset(xOf(b.from), yOf(b.row))) else null
-    }
     val bands = sorted.map { s ->
         HypnogramBand(
             stage = s,
             topLeft = Offset(xOf(s.from), yOf(s.row) - pillH / 2),
             size = Size((xOf(s.to) - xOf(s.from)).coerceAtLeast(pillH), pillH),
             corner = pillH / 2,
-            // Deeper rows brighter, so deep sleep stands out on the dark core.
-            whiteAlpha = 0.55f + 0.45f * s.row / (rows - 1).coerceAtLeast(1),
         )
     }
-    return HypnogramGeometry(width, (0 until rows).map(::yOf), nameWidth, h, bands, joins, nameWidth, w)
+    return HypnogramGeometry(width, (0 until rows).map(::yOf), nameWidth, h, bands, nameWidth, w)
 }
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -343,9 +329,6 @@ fun stageBarSegments(totals: List<Pair<Int, Long>>, width: Int, gap: Int): List<
 /* ------------------------------------------------------------------------------------------------ */
 /* Pill bars                                                                                         */
 /* ------------------------------------------------------------------------------------------------ */
-
-/** The widest a bar gets (spec 2.7, pill bars), dp: a wide card spaces its bars out but keeps them thin. */
-const val BAR_MAX_WIDTH_DP = 6f
 
 /** A pill bar: its top left, size and corner. */
 @Immutable
@@ -406,32 +389,6 @@ fun weekBars(values: List<Float?>, density: Float, column: Float = WeekBarsLook.
             PillBar(Offset(pill.topLeft.x, height - h), Size(pill.size.width, h), corner)
         }
     }
-}
-
-/** The hour pills' bars, lit or not, and the baseline under them. */
-@Immutable
-class HourPillsGeometry(val baselineY: Float, val bars: List<Pair<PillBar, Boolean>>)
-
-/** How hour pills are drawn: the latest (or picked) hour white, the rest white at 45%. */
-object HourPillsLook {
-    const val DIM_ALPHA = 0.45f
-}
-
-/**
- * A day's steps as 24 pills (spec 2.7, hourly pill bars) in [width] by [height] px at [density]: as high as the hour's
- * share of the busiest, the [picked] hour, or else the latest with steps, lit. Hours with none aren't drawn, only the
- * hairline baseline under the bars.
- */
-fun hourPills(hourly: List<Float>, picked: Int?, width: Float, height: Float, density: Float): HourPillsGeometry? {
-    if (hourly.isEmpty()) return null
-    val top = hourly.maxOrNull()?.takeIf { it > 0f } ?: 1f
-    val last = picked ?: hourly.indexOfLast { it > 0f }
-    val slot = width / hourly.size
-    val maxW = BAR_MAX_WIDTH_DP * density
-    val bars = hourly.mapIndexedNotNull { i, v ->
-        if (v <= 0f) null else pillBar(slot * i, slot, height, height * v / top, maxW) to (i == last)
-    }
-    return HourPillsGeometry(height - 0.5f * density, bars)
 }
 
 /* ------------------------------------------------------------------------------------------------ */

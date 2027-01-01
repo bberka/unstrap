@@ -1,6 +1,5 @@
 package org.openstrap.app.ui.glow.draw
 
-import org.openstrap.app.ui.theme.Greys
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.BlurMaskFilter
@@ -9,7 +8,6 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import androidx.compose.ui.graphics.Color
@@ -172,26 +170,6 @@ private val grainBitmap: Bitmap by lazy {
 }
 
 /* ------------------------------------------------------------------------------------------------ */
-/* Edge light                                                                                        */
-/* ------------------------------------------------------------------------------------------------ */
-
-/** An edge card's background on [canvas]: the surface, the light, the hairline. */
-fun drawEdge(canvas: Canvas, paint: EdgePaint) {
-    val w = paint.width
-    val h = paint.height
-    val r = paint.radius
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    canvas.drawRoundRect(0f, 0f, w, h, r, r, fill.apply { color = paint.surface.toArgb() })
-    canvas.drawRoundRect(0f, 0f, w, h, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = paint.glow.shader() })
-    val s = paint.hairlineWidth
-    canvas.drawRoundRect(s / 2, s / 2, w - s / 2, h - s / 2, r - s / 2, r - s / 2, stroke(paint.hairline, s))
-}
-
-/* ------------------------------------------------------------------------------------------------ */
-/* Picture card                                                                                      */
-/* ------------------------------------------------------------------------------------------------ */
-
-/* ------------------------------------------------------------------------------------------------ */
 /* Dots                                                                                              */
 /* ------------------------------------------------------------------------------------------------ */
 
@@ -253,17 +231,6 @@ fun drawStageStrip(canvas: Canvas, spans: List<org.openstrap.app.presentation.St
     }
 }
 
-/** Pill bars: the baseline hairline, then each bar, lit in white or white at 45%. */
-fun drawHourPills(canvas: Canvas, g: HourPillsGeometry, width: Float, density: Float) {
-    canvas.drawLine(0f, g.baselineY, width, g.baselineY, stroke(ChartInk.Grid, ChartInk.HAIRLINE_DP * density))
-    g.bars.forEach { (bar, lit) -> drawPillBar(canvas, bar, if (lit) Color.White else Color.White.copy(alpha = HourPillsLook.DIM_ALPHA)) }
-}
-
-/** The week's rings: stroke, dp; the share of a column they span; the track; a part ring's dim; the least arc shown. */
-object WeekRingsLook {
-    const val DIM_ALPHA = 0.55f
-}
-
 /**
  * A week of dots through your band, as the app's Recovery card draws it (spec 2.7), for the widgets: [values] oldest
  * first, one per [column] px wide column with [gap] px between, in [height] px. [usual] is a band of the ink at 12%;
@@ -305,11 +272,6 @@ private const val WEEK_DOTS_LATEST_R = 5f / 28f
 private const val WEEK_DOTS_BAND_ALPHA = 0.12f
 private const val WEEK_DOTS_DIM_ALPHA = 0.55f
 private const val WEEK_DOTS_ROOM = 0.15f
-
-/** One pill bar in [color]. */
-fun drawPillBar(canvas: Canvas, bar: PillBar, color: Color) {
-    canvas.drawRoundRect(bar.topLeft.x, bar.topLeft.y, bar.topLeft.x + bar.size.width, bar.topLeft.y + bar.size.height, bar.corner, bar.corner, fill(color))
-}
 
 /* ------------------------------------------------------------------------------------------------ */
 /* Icons                                                                                             */

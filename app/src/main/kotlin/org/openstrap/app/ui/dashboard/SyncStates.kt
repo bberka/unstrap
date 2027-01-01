@@ -9,7 +9,6 @@ import org.openstrap.app.device.SyncRecord
 import org.openstrap.app.device.SyncState
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.presentation.ClockSetting
-import org.openstrap.app.presentation.StrapBands
 import org.openstrap.app.presentation.TimeOfDay
 
 /*
@@ -20,10 +19,10 @@ import org.openstrap.app.presentation.TimeOfDay
  */
 
 /**
- * Data older than this, while syncing has stopped, is stale: the one threshold the widgets use too
- * ([StrapBands.STALE_AFTER_S]), so one missed sync in normal wear doesn't mark the cards.
+ * Data older than this, while syncing has stopped, is stale. Shorter than the widgets' limit
+ * ([org.openstrap.app.presentation.StrapBands.STALE_AFTER_S]), which also counts while syncing works.
  */
-const val STALE_AFTER_S = StrapBands.STALE_AFTER_S
+const val STALE_AFTER_S = 3 * 3600L
 
 /** A sync still failing after this long takes Today's hero (spec 4.3). To be tuned on hardware (spec 9). */
 const val STUCK_AFTER_S = 3 * 3600L

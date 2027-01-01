@@ -40,7 +40,6 @@ import org.openstrap.app.ui.dashboard.Detail
 import org.openstrap.app.ui.dashboard.InfoCopy
 import org.openstrap.app.ui.dashboard.Score
 import org.openstrap.app.ui.dashboard.DayViewModel
-import org.openstrap.app.ui.dashboard.LocalGoals
 import org.openstrap.app.presentation.DayWords
 import org.openstrap.app.presentation.DetailCopy
 import org.openstrap.app.presentation.Metric
@@ -54,15 +53,11 @@ import org.openstrap.app.ui.dashboard.bedtimeOffStatus
 import org.openstrap.app.ui.dashboard.breathingOffStatus
 import org.openstrap.app.ui.dashboard.napDaySpan
 import org.openstrap.app.ui.dashboard.offTag
-import org.openstrap.app.ui.components.cardNumber
-import org.openstrap.app.ui.glow.draw.DotSize
 import org.openstrap.app.ui.glow.pictures.BedWakeBars
 import org.openstrap.app.ui.glow.pictures.Nap
 import org.openstrap.app.ui.glow.pictures.NapDay
 import org.openstrap.app.ui.glow.pictures.PictureSize
 import org.openstrap.app.ui.glow.pictures.WeekOfDots
-import org.openstrap.app.ui.glow.pictures.bedWakeRim
-import org.openstrap.app.ui.glow.pictures.weekOfDotsRim
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextOverflow
 import org.openstrap.app.presentation.TabCopy
@@ -284,22 +279,22 @@ private fun VitalsList(state: DayUiState, firstNights: Boolean, onOpen: (Metric)
 @Composable
 private fun RegularityCard(state: DayUiState, reg: org.openstrap.app.data.SleepRegularity.Result?, firstNights: Boolean, onOpen: () -> Unit) {
     val zone = ZoneId.systemDefault()
-    val w = sleepWeek(state, LocalGoals.current.sleepSeconds, reg, zone)
+    val w = sleepWeek(state, reg, zone)
     val week = w?.let { bedWakeWeek(it, zone) }
     val tag = if (w == null) null else offTag(OffWords.Timing, bedtimeOffStatus(state, zone))
     HaloCard(size = HaloCardSize.Wide, onClick = onOpen) {
         HaloTitle(stringResource(R.string.glow_sleep_regularity_title), note = stringResource(R.string.glow_sleep_last_7_nights))
         // Waiting for the first night it keeps its shape with the dim dash (spec 4.3).
-        SleepNumber(reg?.sri?.roundToInt()?.toString(), null, tag, Modifier.padding(top = Space.S12), waiting = firstNights && w == null)
+        val sri = reg?.sri?.roundToInt()?.toString()
+        if (sri != null || (firstNights && w == null)) CardNumber(sri, null, tag, Modifier.padding(top = Space.S12))
         val status = when {
             w == null -> if (firstNights) AFTER_FIRST_NIGHT else stringResource(R.string.glow_sleep_regularity_none)
             tag != null -> null
             else -> TabCopy.regularity(reg)
         }
-        status?.let { SleepStatus(it, Modifier.padding(top = Space.S8)) }
+        status?.let { CardStatus(it, Space.S8, 1) }
         w?.usual?.let { u ->
-            SleepStatus(TabCopy.usualTimes(SleepHistory.clockMinutes(u.bedtime), SleepHistory.clockMinutes(u.wake)),
-                Modifier.padding(top = Space.S4))
+            CardStatus(TabCopy.usualTimes(SleepHistory.clockMinutes(u.bedtime), SleepHistory.clockMinutes(u.wake)), Space.S4, 1)
         }
         if (week != null) {
             Spacer(Modifier.height(Space.S12))
@@ -327,7 +322,7 @@ private val BreathingDotsHeight = 48.dp
  * Breathing disturbances (spec 5.2): the strap's dips in blood oxygen an hour asleep, a week of dots through the band
  * of your usual, the night's count in dots and "Usual 2.1, early estimate". No severity words: those are apnea bands,
  * and this is a wellness estimate, marked early until checked on hardware. Only more than usual is news, so only that
- * tags and lights the rim beside the latest dot. A Small beside the naps, else a Wide. The app keeps the count and your
+ * tags. A Small beside the naps, else a Wide. The app keeps the count and your
  * usual, no detail, so tapping opens its info sheet ([onInfo]). Before the first night it waits with the dim dash.
  */
 @Composable
@@ -336,9 +331,8 @@ private fun BreathingCard(rec: org.openstrap.app.data.RecoveryResult?, size: Pic
     val values = rec?.disturbancesWeek?.map { it.second }.orEmpty()
     val usual = rec?.disturbancesUsual?.let { it.low..it.high }
     val tag = if (b == null) null else offTag(OffWords.MoreOnly, breathingOffStatus(rec))
-    val rim = if (tag != null) weekOfDotsRim(values, usual, size) else null
     SleepPictureCard(
-        MetricColors.sleepLight, stringResource(R.string.glow_sleep_breathing_title), rim, onInfo, modifier = modifier,
+        stringResource(R.string.glow_sleep_breathing_title), onInfo, modifier = modifier,
         value = b?.let { dotFormat("%.1f", it.perHour) }, unit = stringResource(R.string.glow_sleep_an_hour), tag = tag,
         status = if (b == null) stringResource(R.string.glow_sleep_after_a_night) else TabCopy.breathingShort(b),
         picture = if (values.none { it != null }) null else ({ m -> WeekOfDots(values, usual, MetricColors.sleepLight, size, m) }),
@@ -348,7 +342,7 @@ private fun BreathingCard(rec: org.openstrap.app.data.RecoveryResult?, size: Pic
 
 /**
  * The day's naps (spec 5.2): the day as a hairline with each nap as its stage strip at its time, the time napped in dots
- * and when ("At 14:10"). Naps have no usual: no tag, no rim. A Small beside breathing disturbances, else a Wide.
+ * and when ("At 14:10"). Naps have no usual: no tag. A Small beside breathing disturbances, else a Wide.
  * Tapping opens the naps' detail ([onOpen]), with each nap's heart rate.
  */
 @Composable
@@ -358,7 +352,7 @@ private fun NapsCard(state: DayUiState, size: PictureSize, modifier: Modifier, o
     val span = napDaySpan(state.date, naps, ZoneId.systemDefault())
     val pictured = naps.map { Nap(it.start, it.end, state.napStages[it.start].orEmpty()) }
     SleepPictureCard(
-        MetricColors.sleepDeep, TabCopy.napsTitle(naps.size), null, onOpen, modifier = modifier,
+        TabCopy.napsTitle(naps.size), onOpen, modifier = modifier,
         value = clockDuration(naps.sumOf { it.end - it.start }), unit = null, tag = null,
         status = TabCopy.naps(naps.size, clock(naps.first().start)),
         picture = { m -> NapDay(pictured, span.first, span.last, MetricColors.sleepDeep, size, m) },
@@ -366,15 +360,13 @@ private fun NapsCard(state: DayUiState, size: PictureSize, modifier: Modifier, o
 }
 
 /**
- * A Sleep picture card at the size its row gives it (spec 2.5, Picture card): the title, the [picture] in the ink
+ * A Sleep picture card at the size its row gives it (spec 2.5, Picture card): the title, the [picture]
  * filling what's left, the number in white dots with its [tag], then the [status] in Secondary. With no [value] the
  * dim dash waits in its place.
  */
-// The ink and the rim stay so the screens placing it compile: a Halo card has no coloured rim (Halo System board).
-@Suppress("UnusedParameter")
 @Composable
 internal fun SleepPictureCard(
-    ink: Color, title: String, rim: Rim?, onClick: (() -> Unit)?,
+    title: String, onClick: (() -> Unit)?,
     value: String?, unit: String?, tag: NewsTag?, status: String?,
     picture: (@Composable (Modifier) -> Unit)?,
     modifier: Modifier = Modifier,
@@ -390,8 +382,8 @@ internal fun SleepPictureCard(
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.S12)) {
                 Column(Modifier.weight(1f)) {
-                    SleepNumber(value, unit, tag)
-                    status?.let { SleepStatus(it, Modifier.padding(top = Space.S4)) }
+                    CardNumber(value, unit, tag)
+                    status?.let { CardStatus(it, Space.S4, 1) }
                 }
                 picture(Modifier.weight(1f).height(pictureHeight))
             }
@@ -402,29 +394,7 @@ internal fun SleepPictureCard(
             picture(Modifier.fillMaxWidth().weight(1f))
             Spacer(Modifier.height(Space.S8))
         } else Spacer(Modifier.weight(1f))
-        SleepNumber(value, unit, tag)
-        status?.let { SleepStatus(it, Modifier.padding(top = Space.S4)) }
+        CardNumber(value, unit, tag)
+        status?.let { CardStatus(it, Space.S4, 1) }
     }
 }
-
-/** A Sleep card's number in white dots with its unit and news tag ([NumberWithTag]); the dim dash while [waiting]. */
-@Composable
-private fun SleepNumber(value: String?, unit: String?, tag: NewsTag?, modifier: Modifier = Modifier, waiting: Boolean = true) {
-    if (value == null && !waiting) return
-    NumberWithTag(if (value == null) null else tag, modifier) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            if (value != null) HaloBigNumber(value, cardNumberSize(DotSize.Edge), Modifier.cardNumber(value))
-            else WaitingDash(Modifier.padding(vertical = Space.S8), onTile = true)
-            if (unit != null && value != null) {
-                Text(unit, color = Ink.Secondary, style = GlowType.secondary, modifier = Modifier.padding(start = Space.S8))
-            }
-        }
-    }
-}
-
-/** A Sleep card's status line, always Secondary (spec 2.2): colour never says how it's going. */
-@Composable
-private fun SleepStatus(text: String, modifier: Modifier = Modifier) = Text(
-    text, modifier, color = Ink.Secondary, style = GlowType.secondary,
-    maxLines = 1, overflow = TextOverflow.Ellipsis,
-)

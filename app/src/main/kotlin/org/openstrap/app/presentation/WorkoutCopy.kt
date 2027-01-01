@@ -77,15 +77,14 @@ object WorkoutCopy {
             strings.format(R.string.core_workout_rest_rule_below, belowBpm)
         }
 
-    /** A set done, as the live screen lists it: "10 × 60 kg, 51 s, peak 148", or without the log "51 s, peak 148". */
-    fun setLine(s: org.openstrap.app.data.db.AppWorkoutSet, peak: Int?, strings: Strings = Strings.app): String = listOfNotNull(
-        s.reps?.let { r ->
-            s.weightKg?.let { strings.format(R.string.core_workout_set_weight, r, org.openstrap.app.data.Strength.kgText(it)) }
-                ?: strings.plural(R.plurals.core_workout_set_reps, r, r)
-        },
-        s.end?.let { Units.length(it - s.start) },
-        peak?.let { strings.format(R.string.core_workout_set_peak, it) },
-    ).reduceOrNull { a, b -> strings.format(R.string.core_workout_list, a, b) }.orEmpty()
+    /** What a set lifted: "10 × 60 kg", "10 reps", or nothing without the log. */
+    fun setLoad(s: org.openstrap.app.data.db.AppWorkoutSet, strings: Strings = Strings.app): String = s.reps?.let { r ->
+        s.weightKg?.let { strings.format(R.string.core_workout_set_weight, r, org.openstrap.app.data.Strength.kgText(it)) }
+            ?: strings.plural(R.plurals.core_workout_set_reps, r, r)
+    }.orEmpty()
+
+    /** "peak 148". */
+    fun setPeak(bpm: Int, strings: Strings = Strings.app): String = strings.format(R.string.core_workout_set_peak, bpm)
 
     /** The Today hero's way back to the live screen, naming the sport: "Open run", "Open workout" for Other. */
     fun openLabel(sportType: Int, strings: Strings = Strings.app): String =

@@ -35,7 +35,6 @@ private const val NAME_MAX = 40
  * Save intervals, which names [reps] in a sheet and hands the name to [onSave], and Saved when there are any
  * ([saved], the sport's), which lists them and opens the one picked ([onReps]).
  */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun SavedIntervals(reps: Structure.Reps, saved: List<SavedWorkout>, onReps: (Structure.Reps) -> Unit, onSave: (String) -> Unit) {
     var sheet by rememberSaveable { mutableIntStateOf(SHEET_NONE) }

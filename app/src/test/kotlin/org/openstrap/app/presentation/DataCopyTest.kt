@@ -94,13 +94,13 @@ class DataCopyTest {
     @Test fun `every recovery contributor line, in German and English`() {
         val all = listOf(
             Recovery.Detail.Hrv(52, -8), Recovery.Detail.RestingHr(54, 1.6f), Recovery.Detail.Asleep(460),
-            Recovery.Detail.SleepDebt(0), Recovery.Detail.SleepDebt(75), Recovery.Detail.LowestHeartRate(95),
+            Recovery.Detail.SleepShortfall(0), Recovery.Detail.SleepShortfall(75), Recovery.Detail.LowestHeartRate(95),
             Recovery.Detail.Temperature(-0.04f), Recovery.Detail.Breathing(0.4f), Recovery.Detail.BloodOxygen(96.25f, -1.2f),
             Recovery.Detail.Load(140, 95),
         )
         assertEquals(
             listOf(
-                "52 ms, −8% vs normal", "54 bpm, +2 vs normal", "7 h 40 asleep", "No sleep debt", "1 h 15 of sleep debt",
+                "52 ms, −8% vs normal", "54 bpm, +2 vs normal", "7 h 40 asleep", "As much as you need", "1 h 15 short a night on average",
                 "Lowest heart rate 1 h 35 before waking", "±0,0 °C vs normal", "+0,4/min vs normal", "96%, −1,2 vs normal",
                 "Load 140, usual 95",
             ),

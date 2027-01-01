@@ -25,13 +25,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.openstrap.app.data.catching
+import org.openstrap.app.data.settings.AppBuzzes
 import org.openstrap.app.data.settings.BuzzPattern
 import org.openstrap.app.data.settings.CallBuzz
 import org.openstrap.app.data.settings.CallBuzzLength
@@ -42,7 +45,7 @@ import org.openstrap.app.data.settings.SettingsStore
  * Buzzes the strap for phone calls and notifications. The strap has no notification module (Zepp leaves the
  * feature off for it), so a ringing call uses its find-device buzz for the user's length or until the call is
  * answered or ends, and a
- * notification plays a short motor pattern (docs/protocol/01 §5.8). Both follow Do Not Disturb, and the user's quiet
+ * notification plays a short motor pattern (docs/protocol.md, "Buzzing"). Both follow Do Not Disturb, and the user's quiet
  * hours hold notifications back (calls too, when they chose so). Calls from apps
  * (WhatsApp, Telegram, Teams) never reach the call state, so their incoming call notification and the phone's
  * ringtone audio mode count as ringing too, while notification access is on. A ringing call wins:
@@ -62,8 +65,9 @@ class PhoneAlerts(
     @Volatile var notificationsOn = false
         private set
     @Volatile private var pattern = BuzzPattern.TWO_SHORT
+    @Volatile private var apps = AppBuzzes()
     @Volatile private var callStyle = CallBuzz.STEADY
-    @Volatile private var callLength = CallBuzzLength.TEN
+    @Volatile private var callLength = CallBuzzLength.DEFAULT
     @Volatile private var quiet = QuietHours()
 
     /** Re-checked by [refresh]; the screen calls it on resume, after the user may have granted access. */
@@ -87,6 +91,7 @@ class PhoneAlerts(
             }
         }
         scope.launch { settings.notificationPattern.collect { pattern = it } }
+        scope.launch { settings.appBuzzes.collect { apps = it } }
         scope.launch { settings.callBuzzStyle.collect { callStyle = it } }
         scope.launch { settings.callBuzzLength.collect { callLength = it } }
         scope.launch { settings.quietHours.collect { quiet = it } }
@@ -106,21 +111,25 @@ class PhoneAlerts(
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
     }
 
+    /** Whether the strap is there to try a buzz on. */
+    val connected: Flow<Boolean> = strap.connection.map { it is ConnectionState.Connected }
+
     /** Plays [p] once, so the pattern picker can be felt. */
     suspend fun preview(p: BuzzPattern) = strap.buzz(p.millis)
 
     private val previews = AtomicInteger()
 
     /**
-     * Plays the call buzz [style] for a few seconds, so steady and pulsed can be compared. Not while a call rings.
-     * Picking the other one meanwhile takes over: only the latest preview sends the stop.
+     * Plays the call buzz [style] for [length] as a call would, but no longer than [callPreviewMillis] allows. Not while
+     * a call rings.
+     * Picking another one meanwhile takes over: only the latest preview sends the stop.
      */
-    suspend fun previewCall(style: CallBuzz) {
+    suspend fun previewCall(style: CallBuzz, length: CallBuzzLength) {
         if (callRinging) return
         val mine = previews.incrementAndGet()
         try {
-            strap.startCallBuzz(style == CallBuzz.PULSED)
-            delay(CALL_PREVIEW_MS)
+            strap.startCallBuzz(style)
+            delay(callPreviewMillis(length, pulsed = style != CallBuzz.STEADY))
         } finally {
             if (!callRinging && previews.get() == mine) {
                 withContext(NonCancellable) { catching { strap.stopCallBuzz() }.onFailure { log("call buzz preview not stopped: $it") } }
@@ -241,14 +250,15 @@ class PhoneAlerts(
                 withTimeoutOrNull(CONNECT_WAIT_MS) { strap.connection.first { it is ConnectionState.Connected } }
                     ?: run { log("call ringing: the strap didn't connect in time"); return@launch }
             }
-            catching { strap.startCallBuzz(callStyle == CallBuzz.PULSED) }
+            val style = callStyle
+            catching { strap.startCallBuzz(style) }
                 .onFailure { log("call buzz failed: ${it.message}"); return@launch }
             // The user's length: the buzz stops, but the call still counts as ringing, so other buzzes stay held back
             // and a second source of the same call doesn't start it again.
-            val length = callLength.millis
-            if (length != null && length < MAX_RING_MS) {
+            val length = callBuzzMillis(callLength, pulsed = style != CallBuzz.STEADY)
+            if (length != null) {
                 delay(length)
-                log("call ringing: buzzed ${length / 1000} s, stopped")
+                log("call ringing: buzzed $length ms, stopped")
                 catching { strap.stopCallBuzz() }.onFailure { log("call buzz not stopped: $it") }
                 delay(MAX_RING_MS - length)
             } else {
@@ -325,11 +335,13 @@ class PhoneAlerts(
         if (callRinging || now - callNoticeAt < CALL_NOTICE_HOLD_MS) return
         if (!notificationsOn || !shouldBuzz(sbn, ranking, update)) return
         if (quietNow()) return
+        // Before the gap below, so an app that stays silent doesn't hold the next one's buzz back.
+        val play = apps.patternFor(sbn.packageName, pattern) ?: return
         synchronized(this) {
             if (now - lastBuzz < MIN_GAP_MS) return
             lastBuzz = now
         }
-        scope.launch { catching { strap.buzz(pattern.millis) }.onFailure { log("notification buzz not played: $it") } }
+        scope.launch { catching { strap.buzz(play.millis) }.onFailure { log("notification buzz not played: $it") } }
     }
 
     private fun quietNow(): Boolean = LocalTime.now().let { quiet.covers(it.hour * 60 + it.minute) }
@@ -365,15 +377,34 @@ class PhoneAlerts(
     }
 
     private companion object {
-        const val MAX_RING_MS = 60_000L
+        const val MAX_RING_MS = CallBuzzLength.LIMIT_SECONDS * 1000L
         /** How long a call waits for a reconnecting strap. */
         const val CONNECT_WAIT_MS = 15_000L
         /** Other notifications stay quiet this long after a call notification, until the ringing state arrives. */
         const val CALL_NOTICE_HOLD_MS = 3_000L
-        const val CALL_PREVIEW_MS = 4_000L
         const val SOURCE_PHONE = "phone"
         const val SOURCE_AUDIO = "audio"
         /** A burst of notifications (a group chat) buzzes once. */
         const val MIN_GAP_MS = 5_000L
     }
 }
+
+/**
+ * How long a call's buzz runs before it is stopped, or null to leave it on until the call ends. Pulses start once a
+ * second and rest at the end of it, so a [pulsed] buzz stops within the last rest: stopped on the second, one more
+ * pulse could get in first.
+ */
+internal fun callBuzzMillis(length: CallBuzzLength, pulsed: Boolean): Long? =
+    length.seconds?.let { it * MS_PER_SECOND - if (pulsed) PULSE_REST_MS else 0 }
+
+/** How long the same buzz is played to try it: [length], up to 10 s, and 4 s when it has no end of its own. */
+internal fun callPreviewMillis(length: CallBuzzLength, pulsed: Boolean): Long {
+    val seconds = length.seconds?.coerceAtMost(PREVIEW_MAX_SECONDS) ?: PREVIEW_UNTIL_SECONDS
+    return checkNotNull(callBuzzMillis(CallBuzzLength(seconds), pulsed))
+}
+
+private const val PREVIEW_MAX_SECONDS = 10
+private const val PREVIEW_UNTIL_SECONDS = 4
+private const val MS_PER_SECOND = 1000L
+/** Half of the 400 ms between two pulses. */
+private const val PULSE_REST_MS = 200L

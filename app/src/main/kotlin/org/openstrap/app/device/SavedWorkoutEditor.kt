@@ -18,8 +18,8 @@ import org.openstrap.app.data.settings.SettingsStore
  * under [WorkoutSession]'s [lock], so it can't interleave with the end of a recording. Their days' calories rows follow
  * every change ([refreshDays]), and [onSaved] tells auto sync.
  */
-// Built once, by WorkoutSession, from what that was built with.
-@Suppress("LongParameterList")
+// Built once, by WorkoutSession, from what that was built with; one function per change a saved workout can have.
+@Suppress("LongParameterList", "TooManyFunctions")
 internal class SavedWorkoutEditor(
     private val dao: HealthDao,
     private val settings: SettingsStore,
@@ -57,12 +57,12 @@ internal class SavedWorkoutEditor(
 
     /**
      * Saves a stretch nobody started as a workout ("Save as workout", or added after the fact), built from the
-     * strap's history. A stretch over a workout already saved is refused.
+     * strap's history. A stretch over a workout already saved is refused, one that only touches it isn't.
      */
     fun saveFromHistory(from: Long, to: Long, sportType: Int) {
         scope.launch {
             lock.withLock {
-                if (to - from < MIN_LENGTH_S || dao.appWorkoutsOnce(from, to).isNotEmpty()) return@withLock
+                if (to - from < MIN_LENGTH_S || dao.appWorkoutsOnce(from + 1, to - 1).isNotEmpty()) return@withLock
                 val w = AppWorkout(
                     start = from, end = to, sportType = sportType, source = AppWorkout.SOURCE_SUGGESTED, endReason = AppWorkout.END_USER,
                 )
@@ -92,6 +92,19 @@ internal class SavedWorkoutEditor(
             recordedEnd = recorded.takeIf { it > end },
             endReason = AppWorkout.END_USER,
         )
+    }
+
+    /** Calls the free training [start] [name]; a blank one gives it its sport's name back. Nothing else of it changes. */
+    fun rename(start: Long, name: String) {
+        val kept = name.trim().take(AppWorkout.NAME_LENGTH).trim().ifEmpty { null }
+        scope.launch {
+            lock.withLock {
+                val w = catching { dao.appWorkoutOnce(start) }.getOrNull()?.takeIf { it.end != null && it.name != kept } ?: return@withLock
+                catching { dao.upsertAppWorkout(w.copy(name = kept)) }.onFailure { log("workout not named: ${it.message}") }
+                    .getOrElse { return@withLock }
+                onSaved(start)
+            }
+        }
     }
 
     private fun editSaved(start: Long, change: (AppWorkout) -> AppWorkout) {

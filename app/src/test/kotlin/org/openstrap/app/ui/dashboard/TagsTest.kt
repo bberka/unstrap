@@ -2,9 +2,7 @@ package org.openstrap.app.ui.dashboard
 
 import java.util.Locale
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.openstrap.app.presentation.Metric
 import org.openstrap.app.testing.FileStrings
@@ -64,12 +62,6 @@ class TagsTest {
         assertNull(t(OffWords.MoreOnly, OffStatus.Below))
         assertEquals("Down", t(OffWords.Trend, OffStatus.Below))
         for (w in OffWords.entries) assertNull(t(w, OffStatus.Usual))
-    }
-
-    @Test fun `the rim lights only when the off tag is news`() {
-        assertTrue(rimLit(OffWords.Normal, OffStatus.Below))
-        assertFalse(rimLit(OffWords.LowOnly, OffStatus.Above))
-        assertFalse(rimLit(OffWords.Usual, OffStatus.Usual))
     }
 
     @Test fun `one tag per number, the goal first`() {

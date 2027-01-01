@@ -38,8 +38,10 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- Only to see when a call rings, so the strap can buzz. No numbers or call log are read. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Sets the bedtime buzz's alarm again after a restart (device/BedtimeBuzz.kt). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- A home screen widget's moment changes on time when "Alarms and reminders" allows it, else up to 5 minutes
-         late (widgets spec 7). Never USE_EXACT_ALARM, which is for clocks and calendars. -->
+         late (widgets spec 7), and the bedtime buzz up to 10. Never USE_EXACT_ALARM, which is for clocks and calendars. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <!-- Companion device association with the paired strap (no watch profile): lets unstrap run and reconnect
@@ -73,10 +75,17 @@
     <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
-    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
+    <!-- Only for "Use weight from Health Connect", which is off until switched on: a scale's app writes it there. -->
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
 
     <queries>
+        <!-- The phone's apps, to choose how each one buzzes on Apps that buzz. Only those with an icon on the home
+             screen, so unstrap never asks to see every package. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <package android:name="com.google.android.apps.healthdata" />
         <!-- Open Health Connect on the You page: its screen for unstrap's data, on Android 14 and up and before. -->
         <intent>
@@ -109,8 +118,6 @@
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
-            <!-- Long-press the icon: "Start run", "Start strength". -->
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- Health Connect permission rationale (Android 14+). -->
@@ -213,6 +220,17 @@
         <receiver
             android:name=".widget.WidgetAlarmReceiver"
             android:exported="false" />
+
+        <!-- The bedtime buzz's alarm, and what sets it again: a restart, a new time or time zone (device/BedtimeBuzz.kt). -->
+        <receiver
+            android:name=".device.BedtimeBuzzReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".device.StrapPresenceService"

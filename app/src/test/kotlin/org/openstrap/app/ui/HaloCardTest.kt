@@ -22,7 +22,7 @@ import org.openstrap.app.ui.theme.Inset
 import org.openstrap.app.ui.theme.Space
 
 /**
- * The card, the title, the banner and the page frame (docs/design/halo/components-audit.md, 3.1 to 3.4 and 3.15): their
+ * The card, the title, the banner and the page frame (docs/design/halo/components.md): their
  * measurements come from [CardSpec], [TitleSpec], [BannerSpec] and [PageSpec], and the old composables are gone, so every
  * card shares one corner, one smoothing and one inset, and every page one gutter and one header.
  */

@@ -1,38 +1,18 @@
 package org.openstrap.app.ui.dashboard
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.openstrap.app.R
-import org.openstrap.app.data.DayStat
 import org.openstrap.app.data.History
 import org.openstrap.app.data.SleepHistory
 import org.openstrap.app.data.SleepRegularity
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.presentation.TimeOfDay
-import org.openstrap.app.presentation.Units
-import org.openstrap.app.ui.theme.Ink
 import org.openstrap.app.ui.theme.MetricColors
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import org.openstrap.app.ui.glow.pictures.BedWake
 import java.time.ZoneId
-import java.time.format.TextStyle as DayStyle
-import java.util.Locale
 import kotlin.math.roundToInt
 import org.openstrap.app.presentation.AFTER_FIRST_NIGHT
 import org.openstrap.app.presentation.DetailCopy
@@ -106,8 +86,8 @@ internal fun nightVitals(state: DayUiState, firstNights: Boolean = false, string
 }
 
 /**
- * The last seven nights: when each sleep started and ended on a shared clock, with time asleep over each bar,
- * then the week's averages and how regular it was. Regularity is the Sleep Regularity Index from RecoveryResult
+ * The last seven nights: when each sleep started and ended on a shared clock, your usual times and how regular the
+ * week was. Regularity is the Sleep Regularity Index from RecoveryResult
  * (SleepRegularity.Result.sri), banded at the UK Biobank quintile cuts; null [regularity] means it is still loading.
  */
 internal class SleepWeek(
@@ -115,8 +95,6 @@ internal class SleepWeek(
     val slept: Int,
     val usual: SleepHistory.UsualTimes?,
     val regularity: SleepRegularity.Result?,
-    val averageAsleep: String,
-    val goalNights: Int,
 ) {
     /** The SRI shown as "Regularity", or null when withheld or loading. Its method is in its info sheet ([InfoCopy.regularityNotes]). */
     val sri: Float? get() = regularity?.sri
@@ -125,21 +103,69 @@ internal class SleepWeek(
 
 /** The last seven nights' facts, or null when none of them has sleep. [regularity] comes from the selected day's recovery. */
 internal fun sleepWeek(
-    state: DayUiState, goalSeconds: Long, regularity: SleepRegularity.Result?, zone: ZoneId = ZoneId.systemDefault(),
+    state: DayUiState, regularity: SleepRegularity.Result?, zone: ZoneId = ZoneId.systemDefault(),
 ): SleepWeek? {
     val week = state.nights.takeLast(SleepHistory.WEEK_NIGHTS)
     val slept = week.filter { it.session != null }
     if (slept.isEmpty()) return null
-    val asleep = slept.mapNotNull { it.asleepSeconds }
     return SleepWeek(
         nights = week,
         slept = slept.size,
         usual = SleepHistory.usualTimes(state.nights.mapNotNull { n -> n.session?.let { n.date to it } }.toMap(), state.date, zone),
         regularity = regularity,
-        averageAsleep = Units.duration(asleep.average().toLong()),
-        goalNights = asleep.count { it >= goalSeconds },
     )
 }
+
+/**
+ * The Sleep score detail's Week (board HaloDetailSleepWeek): how long you slept each of the last 7 nights against your
+ * goal of [goalSeconds]. [nights] are oldest first, the night shown last, with null for a night with no sleep, which
+ * the averages and counts leave out.
+ */
+internal class SleepHours(val nights: List<Pair<LocalDate, Long?>>, val goalSeconds: Long, val weekBefore: Long?, val averageScore: Int?) {
+    private val slept = nights.mapNotNull { it.second }
+
+    /** Nights with sleep. */
+    val count: Int get() = slept.size
+
+    /** Nights that reached the goal. */
+    val reached: Int = slept.count { it >= goalSeconds }
+    val average: Long = SleepHistory.averageAsleep(slept) ?: 0L
+    val longest: Long = slept.max()
+
+    /** Whether there are nights enough ([MIN_TO_COMPARE]) to set the week against the goal and rank its nights. */
+    val compares: Boolean get() = count >= MIN_TO_COMPARE
+
+    /** Whether the night shown is the week's shortest or longest on its own; false for both unless the week [compares]. */
+    val lastIsShortest: Boolean get() = ranked { others, last -> last < others.min() }
+    val lastIsLongest: Boolean get() = ranked { others, last -> last > others.max() }
+
+    private fun ranked(test: (List<Long>, Long) -> Boolean): Boolean {
+        val last = nights.last().second ?: return false
+        return compares && test(slept.dropLast(1), last)
+    }
+
+    private companion object {
+        const val MIN_TO_COMPARE = 3
+    }
+}
+
+/** The week's [SleepHours] in whole minutes, as they are shown; null when none of its nights has sleep. */
+internal fun sleepHours(state: DayUiState, goalSeconds: Long): SleepHours? {
+    // The night shown goes by the day's own figures, so Day and Week say the same length and score for it.
+    fun asleep(n: SleepNight) =
+        (if (n.date == state.date) state.asleepSeconds else n.asleepSeconds)?.let { it / MINUTE_SECONDS * MINUTE_SECONDS }
+    fun score(n: SleepNight) = if (n.date == state.date) state.sleep?.score else n.session?.score
+    val week = state.nights.takeLast(SleepHistory.WEEK_NIGHTS)
+    if (week.all { asleep(it) == null }) return null
+    val before = state.nights.dropLast(SleepHistory.WEEK_NIGHTS).takeLast(SleepHistory.WEEK_NIGHTS).mapNotNull(::asleep)
+    return SleepHours(
+        week.map { it.date to asleep(it) }, goalSeconds,
+        weekBefore = SleepHistory.averageAsleep(before),
+        averageScore = week.mapNotNull(::score).takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
+    )
+}
+
+private const val MINUTE_SECONDS = 60L
 
 /**
  * The week's nights as Sleep regularity's bed and wake bars ([org.openstrap.app.ui.glow.pictures.BedWakeBars]): each

@@ -10,7 +10,7 @@ import java.security.SecureRandom
  * Field elements are polynomials stored as BigInteger bit sets. Performance is irrelevant here:
  * one key generation and one shared-secret computation per connection.
  *
- * Wire format (docs/protocol/01 §3.2): scalars and coordinates are 24-byte little-endian.
+ * Wire format (docs/protocol.md, "Login"): scalars and coordinates are 24-byte little-endian.
  * Public key = X || Y (48 bytes, no prefix); shared secret = X coordinate (24 bytes).
  */
 object B163 {
@@ -129,6 +129,8 @@ object B163 {
         require(bytes.size == PUBLIC_KEY_BYTES) { "Public key must be $PUBLIC_KEY_BYTES bytes" }
         val p = Point(fromLe(bytes.copyOfRange(0, 24)), fromLe(bytes.copyOfRange(24, 48)))
         require(isOnCurve(p)) { "Device public key is not on B-163" }
+        // The cofactor is 2: the order-2 point (0, sqrt(b)) is on the curve and would make the shared X coordinate 0.
+        require(multiply(N, p).isInfinity) { "Device public key is not in the B-163 subgroup of order N" }
         return p
     }
 

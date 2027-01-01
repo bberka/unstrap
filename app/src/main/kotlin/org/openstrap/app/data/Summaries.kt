@@ -7,6 +7,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** Pure aggregation helpers for the dashboard; kept free of Android types so they're unit-testable. */
+@Suppress("TooManyFunctions")
 object Summaries {
     /** The day's steps from its [minutes], each counted by [steps]. */
     fun totalSteps(minutes: List<ActivityMinute>): Int = minutes.sumOf(::steps)
@@ -102,6 +103,13 @@ object Summaries {
         }
         return best?.let { Math.round(it).toInt() }
     }
+
+    /** Minutes of heart-rate data a day needs before we estimate its resting HR ourselves. */
+    const val MIN_MINUTES_FOR_ESTIMATE = 6 * 60
+
+    /** Our own resting HR for a day's [series], or null when the day has too little data to mean anything. */
+    fun restingHrFallback(series: List<Pair<Long, Int>>): Int? =
+        if (series.size >= MIN_MINUTES_FOR_ESTIMATE) estimateRestingHr(series) else null
 
     data class SleepBreakdown(
         val asleepSeconds: Long,

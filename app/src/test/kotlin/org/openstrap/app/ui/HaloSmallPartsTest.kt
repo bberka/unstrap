@@ -33,7 +33,7 @@ import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.ui.theme.stepUp
 
 /**
- * The small parts (docs/design/halo/components-audit.md, 3.6, 3.8 to 3.13 and 3.17 to 3.22): chips, tags, segments,
+ * The small parts (docs/design/halo/components.md): chips, tags, segments,
  * steppers, notes, figures, progress, tiles, tokens and the big number take their measurements from their specs, one ring
  * width marks every picked state, every grey steps up from the surface it sits on, and the old composables are gone.
  */
@@ -62,7 +62,7 @@ class HaloSmallPartsTest {
     @Test fun `segments are 44 or 36 on a track padded 4, the detail range Compact`() {
         assertEquals(listOf(44.dp, 36.dp), SegmentSize.entries.map { it.height })
         assertEquals(Space.S4, SegmentSpec.Pad)
-        val detail = ui.code("glow/GlowMetricDetail.kt")
+        val detail = ui.code("glow/DetailTemplate.kt")
         assertTrue("the detail's range is Compact 36", "size = SegmentSize.Compact" in detail)
         assertEquals("one segmented control", 1, ui.find(Regex("""fun GlowSegments\(""")).size)
     }

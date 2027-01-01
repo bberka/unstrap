@@ -13,7 +13,8 @@ import org.openstrap.app.data.db.SleepStage
  * into the day's starting point instead, and sleep refills a share of what is missing ([Recovery.SLEEP_K]), so the
  * shorter night, starting lower, refills faster. Over the whole night the trimmed one still recharges less, and the
  * cut hours themselves add only Relax's slight recharge. Both nights get the same night resting heart rate, as the
- * engine takes it from the strap's own night ([ChargeEditedNightTest]).
+ * engine takes it from the strap's own night ([ChargeEditedNightTest]). The shorter night's own slower recharge
+ * ([Recovery.sleepLengths]) is left out until the end, where it leaves the trimmed night lower still.
  */
 class ChargeTrimmedNightTest {
     // Minute 0 is 8:00 PM the evening before.
@@ -52,7 +53,8 @@ class ChargeTrimmedNightTest {
         // And the day's Recharged is larger, the phone's +30 to +36, while what drained is about the same.
         assertTrue("recharged ${wholeDay.recharged} vs ${trimmedDay.recharged}", trimmedDay.recharged > wholeDay.recharged + 2f)
         val drained = { c: Recovery.ChargeDay -> c.drainedExercise + c.drainedStress + c.drainedLiving }
-        assertEquals(drained(wholeDay), drained(trimmedDay), 2f)
+        // (Rest drains in proportion to Energy, so the lower day drains a little less.)
+        assertEquals(drained(wholeDay), drained(trimmedDay), 3f)
         // Yet the trimmed night ends lower, and so does the day.
         assertTrue(trimmedDay.at(wake) < wholeDay.at(wake) - 3f)
         assertTrue(trimmedDay.latest!! < wholeDay.latest!!)
@@ -64,5 +66,13 @@ class ChargeTrimmedNightTest {
         assertTrue("cut hours ${cut.recharged}", cut.recharged < 2.5f)
         assertTrue(run(whole, bedtime, trimmedStart).recharged > 15f)
         assertTrue(cut.points.all { it.state == Recovery.State.Relax })
+
+        // The 5 h 16 min kept are short of a 7-hour need, so with the night's length counted it ends lower again.
+        val kept = Recovery.SleepSpan(trimmedStart * 60L, wake * 60L, wake - trimmedStart, main = true)
+        val short = Recovery.charge(
+            trimmed, params.copy(sleepLengths = Recovery.sleepLengths(listOf(kept), 420)), midnight * 60L until end * 60L,
+            start = 52.5f, sampleSeconds = 60, requireAnchor = false,
+        )
+        assertTrue(short.at(wake) < trimmedDay.at(wake) - 3f)
     }
 }

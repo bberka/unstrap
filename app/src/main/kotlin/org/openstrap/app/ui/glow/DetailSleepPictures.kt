@@ -1,7 +1,8 @@
-@file:Suppress("MagicNumber", "UnstableCollections", "ComposeUnstableCollections")
+@file:Suppress("MagicNumber")
 
 package org.openstrap.app.ui.glow
 
+import org.openstrap.app.presentation.DayWords
 import org.openstrap.app.ui.theme.Space
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,8 +34,6 @@ import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.TextStyle as DayStyle
-import java.util.Locale
 import org.openstrap.app.data.SleepHistory
 import org.openstrap.app.data.SleepNight
 import org.openstrap.app.data.Summaries
@@ -156,9 +155,9 @@ internal fun DetailSleepWindows(
     val m = rememberTextMeasurer()
     // Minutes since the noon before each night, so a night never wraps.
     fun sinceNoon(epoch: Long, wake: Boolean): Int {
+        if (!wake) return SleepHistory.minutesAfterNoon(epoch, zone)
         val t = Instant.ofEpochSecond(epoch).atZone(zone).toLocalTime()
-        val min = t.hour * 60 + t.minute
-        return if (wake) min + 12 * 60 else Math.floorMod(min - 12 * 60, 24 * 60)
+        return t.hour * 60 + t.minute + 12 * 60
     }
     val spans = remember(week, zone) {
         week.map { n ->
@@ -191,7 +190,7 @@ internal fun DetailSleepWindows(
         week.forEachIndexed { i, n ->
             val cx = slot * i + slot / 2
             val on = if (selected != null) n.date == selected else i == week.lastIndex
-            val name = n.date.dayOfWeek.getDisplayName(DayStyle.NARROW, Locale.getDefault())
+            val name = DayWords.weekdayNarrow(n.date)
             val label = m.measure(name, GlowType.caption.copy(color = if (on) Color.White else DetailAxisInk))
             drawText(label, topLeft = Offset(cx - label.size.width / 2, chartBottom + 6.dp.toPx()))
             val span = spans[i] ?: return@forEachIndexed

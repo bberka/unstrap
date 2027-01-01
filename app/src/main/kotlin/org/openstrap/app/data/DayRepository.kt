@@ -8,9 +8,6 @@ import org.openstrap.app.data.db.DailyPai
 import org.openstrap.app.data.db.HealthAlertRow
 import org.openstrap.app.data.db.HeartRateSample
 import org.openstrap.app.data.db.HrvSample
-import org.openstrap.app.data.db.HrvSdnnSample
-import org.openstrap.app.data.db.OsaEventRow
-import org.openstrap.app.data.db.OsaResultRow
 import org.openstrap.app.data.db.PaiSample
 import org.openstrap.app.data.db.SkinTemperature
 import org.openstrap.app.data.db.SleepSession
@@ -21,7 +18,7 @@ import org.openstrap.app.data.settings.UserProfile
 import java.time.LocalDate
 
 /**
- * Everything one day shows, read and resolved: which sleep is the main one, the naps, the baselines, the week's trends
+ * Everything one day shows, read and resolved: which sleep is the main one, the naps, the week's trends
  * and the nights. The screens turn it into what they draw, so nothing here knows about charts.
  */
 // One function for each thing a day reads or changes, as the screens use them, rather than a few that take a mode.
@@ -137,7 +134,6 @@ data class DayData(
     val restingTrend: List<DayValue> = emptyList(),
     /** For each of [restingTrend], whether it's our own estimate. */
     val restingEstimated: List<Boolean> = emptyList(),
-    val hrvTrend: List<DayValue> = emptyList(),
     val sleep: SleepDay = SleepDay(),
     /** The [SleepHistory.NIGHTS] nights ending on [date], oldest first. */
     val nights: List<SleepNight> = emptyList(),
@@ -152,14 +148,9 @@ data class DayData(
     val skin: List<SkinTemperature> = emptyList(),
     val breath: List<BreathRate> = emptyList(),
     val pai: PaiSample? = null,
-    val baselines: Baselines = Baselines(),
     /** Blood oxygen over the night, from the all-day readings ([spo2]'s table), for the night's chart. */
     val sleepSpo2: List<Spo2Sample> = emptyList(),
-    val hrvSdnn: List<HrvSdnnSample> = emptyList(),
-    val osaResult: OsaResultRow? = null,
-    val osaEvents: List<OsaEventRow> = emptyList(),
     val dailyMaxHeartRate: Int? = null,
     val distanceMeters: Int? = null,
-    val activeCalories: Int? = null,
     val alerts: List<HealthAlertRow> = emptyList(),
 )

@@ -22,8 +22,8 @@ object RecoveryCopy {
         is Recovery.Detail.RestingHr ->
             strings.format(R.string.core_data_recovery_resting_hr, whole(d.bpm, locale), Signed.of(d.vsUsual, 0, locale))
         is Recovery.Detail.Asleep -> strings.format(R.string.core_data_recovery_asleep, minutes(d.minutes, locale))
-        is Recovery.Detail.SleepDebt -> if (d.minutes == 0) strings.get(R.string.core_data_recovery_no_debt)
-        else strings.format(R.string.core_data_recovery_debt, minutes(d.minutes, locale))
+        is Recovery.Detail.SleepShortfall -> if (d.minutes == 0) strings.get(R.string.core_data_recovery_no_shortfall)
+        else strings.format(R.string.core_data_recovery_shortfall, minutes(d.minutes, locale))
         is Recovery.Detail.LowestHeartRate ->
             strings.format(R.string.core_data_recovery_lowest_hr, minutes(d.minutesBeforeWaking, locale))
         is Recovery.Detail.Temperature -> strings.format(R.string.core_data_recovery_temperature, Signed.of(d.vsUsual, 1, locale))

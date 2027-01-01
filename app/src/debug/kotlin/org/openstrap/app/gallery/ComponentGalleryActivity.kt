@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,16 +32,11 @@ import org.openstrap.app.ui.glow.CardSize
 import org.openstrap.app.ui.glow.draw.CoreShape
 import org.openstrap.app.ui.glow.DotMatrixText
 import org.openstrap.app.ui.glow.draw.DotSize
-import org.openstrap.app.ui.glow.Rim
 import org.openstrap.app.ui.glow.GlowGrid
-import org.openstrap.app.ui.glow.GlowLayout
-import org.openstrap.app.ui.glow.GlowGridRow
 import org.openstrap.app.ui.glow.draw.GlowMood
 import org.openstrap.app.ui.glow.draw.GlowMotion
 import org.openstrap.app.ui.glow.draw.GlowStyle
 import org.openstrap.app.ui.glow.GlowType
-import org.openstrap.app.ui.glow.GridCard
-import org.openstrap.app.ui.glow.packGrid
 import org.openstrap.app.ui.glow.draw.LightAngle
 import org.openstrap.app.ui.glow.ListPanel
 import org.openstrap.app.ui.glow.MetricRow
@@ -50,7 +44,6 @@ import org.openstrap.app.ui.glow.LocalGlowMood
 import org.openstrap.app.ui.theme.Ink
 import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.ui.theme.OpenStrapTheme
-import androidx.compose.foundation.layout.Box
 import org.openstrap.app.data.Phase
 import org.openstrap.app.data.db.AppWorkout
 import org.openstrap.app.device.WorkoutState
@@ -61,7 +54,7 @@ import org.openstrap.app.ui.glow.PlainLine
 import org.openstrap.app.ui.glow.StatusDot
 import org.openstrap.app.ui.glow.TrendBad
 import org.openstrap.app.ui.glow.TrendGood
-import org.openstrap.app.ui.glow.live.EffortBar
+import org.openstrap.app.ui.glow.live.LiveBpmRow
 import org.openstrap.app.ui.glow.live.RoundBar
 import org.openstrap.app.ui.glow.live.WorkoutHeartCard
 import org.openstrap.app.ui.glow.live.ZoneTimeBar
@@ -170,20 +163,20 @@ private fun Gallery(liveOnly: Boolean, picturesOnly: Boolean = false) {
 
         Heading("Edge light cards")
         Row(horizontalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
-            Edge("Resting heart rate", "52", "Usual", MetricColors.heart, null, Modifier.weight(1f))
-            Edge("Skin temperature", "34.6", "Above your normal", MetricColors.temperature, Rim.End, Modifier.weight(1f))
+            Edge("Resting heart rate", "52", "Usual", MetricColors.heart, Modifier.weight(1f))
+            Edge("Skin temperature", "34.6", "Above your normal", MetricColors.temperature, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
-            Edge("HRV", "41", "Below your normal", MetricColors.hrv, Rim.End, Modifier.weight(1f))
-            Edge("Steps", "6,420", "80% of your goal", MetricColors.steps, null, Modifier.weight(1f))
+            Edge("HRV", "41", "Below your normal", MetricColors.hrv, Modifier.weight(1f))
+            Edge("Steps", "6,420", "80% of your goal", MetricColors.steps, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
-            Edge("Heart rate", "71", "Now", MetricColors.heart, null, Modifier.weight(1f))
-            Edge("Recovery", "78", "This morning", MetricColors.readiness, null, Modifier.weight(1f))
+            Edge("Heart rate", "71", "Now", MetricColors.heart, Modifier.weight(1f))
+            Edge("Recovery", "78", "This morning", MetricColors.readiness, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
-            Edge("Last night", "7:40", "Asleep", MetricColors.sleepDeep, null, Modifier.weight(1f))
-            Edge("Load", "64", "Above your normal", MetricColors.load, Rim.End, Modifier.weight(1f))
+            Edge("Last night", "7:40", "Asleep", MetricColors.sleepDeep, Modifier.weight(1f))
+            Edge("Load", "64", "Above your normal", MetricColors.load, Modifier.weight(1f))
         }
 
         Heading("Grouped list")
@@ -197,31 +190,6 @@ private fun Gallery(liveOnly: Boolean, picturesOnly: Boolean = false) {
             MetricRow("Breathing rate", MetricColors.sleepLight, null, "After your first night")
         }
 
-        Heading("Grid rows")
-        GlowGridColumn(
-            listOf(
-                GridCard(CardSize.Large) { m -> HaloCard(
-                    m, tone = CardTone.lit(glow(MetricColors.readiness, LightAngle.LowerLeft)),
-                ) { GlowText("Large", "78", "The hero of the moment") } },
-                GridCard(CardSize.Small) { m -> HaloCard(m) { CardText("Small", "52", "Usual") } },
-                GridCard(CardSize.Small) { m -> HaloCard(m) { CardText("Small", "41", "Below your normal") } },
-                GridCard(CardSize.Tall) { m -> HaloCard(
-                    m, tone = CardTone.lit(Charge.copy(lightLevel = 0.55f, second = true)),
-                ) { GlowText("Tall", "55", "Charge") } },
-                GridCard(CardSize.Small) { m -> HaloCard(m) { CardText("Small", "97%", "Usual") } },
-                GridCard(CardSize.Small) { m -> HaloCard(m) { CardText("Small", "28", "Usual") } },
-                GridCard(CardSize.Wide) { m -> HaloCard(m) { CardText("Wide", "7:40", "Last night") } },
-                GridCard(CardSize.Strip) { m -> HaloCard(m) { StripText("Strip", "Start a workout") } },
-                GridCard(CardSize.Small) { m -> HaloCard(m) { CardText("A lone small, now wide", "38", "Habit Age") } },
-                GridCard(CardSize.List) { m ->
-                    ListPanel(m, title = "List") {
-                        MetricRow("Time to recover", MetricColors.load, "14", "Hours")
-                        MetricRow("Energy", MetricColors.temperature, "2,140", "Calories so far")
-                    }
-                },
-            ),
-        )
-
         GlowMood.entries.forEach { mood ->
             Heading("Mood: ${mood.name}")
             CompositionLocalProvider(LocalGlowMood provides mood) {
@@ -232,13 +200,13 @@ private fun Gallery(liveOnly: Boolean, picturesOnly: Boolean = false) {
                     ) {
                         GlowText("Recovery", "78", "Lower left")
                     }
-                    Edge("Last night", "7:40", "Asleep", MetricColors.sleepDeep, null, Modifier.weight(1f))
+                    Edge("Last night", "7:40", "Asleep", MetricColors.sleepDeep, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
                     HaloCard(Modifier.weight(1f).height(GlowGrid.UnitHeight), tone = CardTone.lit(Charge.copy(lightLevel = 0.4f))) {
                         GlowText("Charge", "40", "Level")
                     }
-                    Edge("HRV", "41", "Below your normal", MetricColors.hrv, Rim.End, Modifier.weight(1f))
+                    Edge("HRV", "41", "Below your normal", MetricColors.hrv, Modifier.weight(1f))
                 }
             }
         }
@@ -278,20 +246,16 @@ private fun LiveParts(modifier: Modifier = Modifier) {
         Label("Today, during a walk")
         org.openstrap.app.ui.glow.LiveHero(walk, org.openstrap.app.data.SportTypes.WALK, walk.clock, {}, {}, Modifier.fillMaxWidth())
         Label("Heart line")
-        org.openstrap.app.ui.glow.live.LiveCard { org.openstrap.app.ui.glow.live.HeartLine(112, 190, false) }
+        org.openstrap.app.ui.glow.live.LiveCard { LiveBpmRow(112, 190, connected = true, seconds = LiveZones) }
         Label("Floating bar")
         org.openstrap.app.ui.glow.WorkoutCapsule(walk.copy(line1 = "Walk, 24:12", line2 = "2.31 km", bpm = 112), {}, {})
-        Label("Live heart card, with the zone time bar")
-        WorkoutHeartCard(
-            LiveRun, 148, LiveZones, connected = true, active = { LIVE_ACTIVE }, Modifier.fillMaxWidth(), zoneBar = true,
-        )
+        Label("Live heart card")
+        WorkoutHeartCard(LiveRun, 148, LiveZones, connected = true, Modifier.fillMaxWidth())
         Label("Live heart card, paused")
         val paused = LiveRun.copy(workout = LiveRun.workout.copy(pausedAt = LIVE_START + LIVE_ACTIVE))
-        WorkoutHeartCard(paused, 148, LiveZones, connected = true, active = { LIVE_ACTIVE }, Modifier.fillMaxWidth())
+        WorkoutHeartCard(paused, 148, LiveZones, connected = true, Modifier.fillMaxWidth())
         Label("Zone time bar, in zone 3")
         ZoneTimeBar(LiveZones, current = 2)
-        Label("Effort bar, a game at 3 of 5")
-        EffortBar(3)
         Label("Round bar, round 3 of 8 under way")
         RoundBar(IntervalMoment(Phase.Work(round = 3, start = 0, endsAt = 20), round = 3, rounds = 8, left = 8))
         Label("Peak bars, five rounds of eight")
@@ -318,16 +282,6 @@ private fun Label(text: String) {
     )
 }
 
-/** Packs [cards] with [packGrid] and lays the rows out one under the other, [GlowGrid.Gap] apart. */
-// The gallery builds its card lists once and never changes them in place.
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
-@Composable
-private fun GlowGridColumn(cards: List<GridCard>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
-        packGrid(cards.map { it.size to it }).forEach { GlowGridRow(it) }
-    }
-}
-
 @Composable
 private fun Heading(text: String) {
     Text(text, color = Color.White, fontSize = 20.sp, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
@@ -340,7 +294,7 @@ private fun AngleCard(title: String, note: String, color: Color, angle: Float, m
     }
 }
 
-// The colour and rim stay for the gallery's calls: a Halo grey card has no rim.
+// The colour stays for the gallery's calls: a Halo grey card has no coloured rim.
 @Suppress("UnusedParameter")
 @Composable
 private fun Edge(
@@ -348,7 +302,6 @@ private fun Edge(
     value: String,
     status: String,
     color: Color,
-    rim: Rim?,
     modifier: Modifier,
 ) {
     HaloCard(modifier.height(GlowGrid.UnitHeight)) {
@@ -369,12 +322,4 @@ private fun ColumnScope.CardText(title: String, value: String, status: String, v
 @Composable
 private fun GlowText(title: String, value: String, status: String) {
     Column(Modifier.fillMaxSize()) { CardText(title, value, status) }
-}
-
-@Composable
-private fun ColumnScope.StripText(title: String, action: String) {
-    Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = Color.White, style = GlowType.cardTitle, modifier = Modifier.weight(1f))
-        Text(action, color = Ink.Secondary, style = GlowType.secondary)
-    }
 }

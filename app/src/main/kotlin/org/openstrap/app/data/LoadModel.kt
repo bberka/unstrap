@@ -187,17 +187,6 @@ fun Recovery.dailyLoad(
 }
 
 /**
- * [minutes] (one HR a minute) with each workout minute taken from the workout's own recording, as Zepp does: the
- * mean of a workout's samples in that minute, only those inside its time range (so not the strap's recovery
- * recording after it), the higher one where two workouts overlap. A workout minute with no sample of its own
- * keeps the all-day value. [workouts] is (time range, samples as epoch second to bpm).
- */
-fun Recovery.withWorkoutHeartRate(
-    minutes: List<Pair<Long, Int>>,
-    workouts: List<Pair<LongRange, List<Pair<Long, Int>>>>,
-): List<Pair<Long, Int>> = withWorkoutMinutes(minutes, workouts.map { (range, samples) -> workoutMinutes(range, samples) })
-
-/**
  * One workout's own heart rate per minute (minute start to bpm), for [withWorkoutMinutes]: the rounded mean of its
  * valid [samples] inside [range]. Reduced as each workout is read, so months of per-second samples aren't held.
  */
@@ -206,7 +195,11 @@ fun Recovery.workoutMinutes(range: LongRange, samples: List<Pair<Long, Int>>): M
         .groupBy { it.first / 60 * 60 }
         .mapValues { (_, v) -> Math.round(v.map { it.second }.average()).toInt() }
 
-/** [withWorkoutHeartRate] on workouts already reduced by [workoutMinutes]. */
+/**
+ * [minutes] (one HR a minute) with each workout minute taken from the workout's own recording, as Zepp does: the
+ * higher one where two workouts overlap. A workout minute with no sample of its own keeps the all-day value.
+ * [workouts] are already reduced by [workoutMinutes].
+ */
 @Suppress("ReturnCount") // Each early return hands the minutes back unchanged.
 fun Recovery.withWorkoutMinutes(minutes: List<Pair<Long, Int>>, workouts: List<Map<Long, Int>>): List<Pair<Long, Int>> {
     if (workouts.isEmpty()) return minutes

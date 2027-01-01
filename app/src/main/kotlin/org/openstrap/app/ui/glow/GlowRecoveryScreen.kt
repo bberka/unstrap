@@ -2,17 +2,12 @@ package org.openstrap.app.ui.glow
 
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.foundation.layout.Arrangement
-import org.openstrap.app.ui.theme.Corner
 import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.R
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.style.TextOverflow
 import kotlin.math.roundToInt
 import org.openstrap.app.presentation.StressLevel
 import org.openstrap.app.presentation.Units
@@ -29,7 +24,6 @@ import org.openstrap.app.ui.glow.pictures.PictureSize
 import org.openstrap.app.ui.glow.pictures.RangeFill
 import org.openstrap.app.ui.glow.pictures.SplitBar
 import org.openstrap.app.ui.glow.pictures.TempDial
-import org.openstrap.app.ui.glow.pictures.tempDialRim
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -352,8 +346,8 @@ private fun ChargeTall(
                 when {
                     failed -> FAILED_SHORT
                     c == null || !c.anchored -> AFTER_FIRST_NIGHT
+                    now == null -> NO_READING
                     atWake == null -> stringResource(R.string.glow_recovery_now)
-                    c.strapOffOvernight -> stringResource(R.string.glow_recovery_charge_at_start, atWake)
                     else -> stringResource(R.string.glow_recovery_charge_at_waking, atWake)
                 },
                 big = true, dot = DotSize.Second, labelLines = 2,
@@ -387,7 +381,7 @@ private fun ChargeSmall(c: Recovery.ChargeDay?, recharged: Boolean, modifier: Mo
     val parts = c?.takeIf { ready && !recharged }?.let { listOf(it.drainedExercise, it.drainedStress, it.drainedLiving) }
     val status = when {
         failed -> FAILED_SHORT
-        !ready -> AFTER_FIRST_NIGHT
+        !ready -> if (c?.anchored == true) NO_READING else AFTER_FIRST_NIGHT
         night != null -> stringResource(R.string.glow_recovery_overnight, night.first.roundToInt(), night.second.roundToInt())
         recharged -> TabCopy.RECHARGED
         else -> TabCopy.drainedMostly(c.drainedExercise, c.drainedStress, c.drainedLiving)
@@ -409,9 +403,7 @@ private fun ChargeSmall(c: Recovery.ChargeDay?, recharged: Boolean, modifier: Mo
         // A plain number, not dots: it breaks down the battery beside it.
         if (value != null) Text(value, Modifier.cardNumber(value), color = Color.White, style = GlowType.smallValue, maxLines = 1)
         else WaitingDash(Modifier.padding(vertical = Space.S8), onTile = true)
-        Text(
-            status, color = Ink.Secondary, style = GlowType.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
+        CardStatus(status, 0.dp, 2)
     }
 }
 
@@ -424,7 +416,7 @@ private val ChargeDeep = MetricColors.chargeDrained
 
 /* ------------------------------------------ Skin temperature ------------------------------------------ */
 
-/** The share of a Wide's width the dial's box takes at the right, after the number, so it centres where [tempDialRim] lights. */
+/** The share of a Wide's width the dial's box takes at the right, after the number, so the dial sits in a square-ish box. */
 private const val DIAL_SHARE = 0.44f
 
 /**
@@ -453,28 +445,14 @@ private fun SkinTempCard(
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 // Last night's average, as the Sleep tab shows it; the change from your normal is read in the dial.
-                NumberWithTag(tag) {
-                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.Bottom) {
-                        val shown = today?.let { Metric.SkinTemperature.format(it, Units.DOT_LOCALE) }
-                        if (shown != null) HaloBigNumber(shown, cardNumberSize(DotSize.Edge), Modifier.cardNumber(shown))
-                        else WaitingDash(Modifier.padding(vertical = Space.S8), onTile = true)
-                        if (shown != null) Text(
-                            Metric.SkinTemperature.unit, color = Ink.Secondary, style = GlowType.secondary,
-                            modifier = Modifier.padding(start = Space.S8),
-                        )
-                    }
-                }
+                CardNumber(today?.let { Metric.SkinTemperature.format(it, Units.DOT_LOCALE) }, Metric.SkinTemperature.unit, tag)
                 // Under the number: the change from your normal, or why there's none yet (board HaloRecovery).
                 val line = when {
                     today == null -> waiting
                     normal == null || deviation == null -> learning ?: TodayCopy.normalWord(null)
                     else -> stringResource(R.string.glow_recovery_temp_change, DetailCopy.changeWithUnit(Metric.SkinTemperature, deviation))
                 }
-                if (line != null) Text(
-                    line,
-                    color = Ink.Secondary, style = GlowType.secondary,
-                    modifier = Modifier.padding(top = Space.S8), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+                if (line != null) CardStatus(line, Space.S8, 2)
             }
             TempDial(
                 deviation, band, MetricColors.temperature, PictureSize.Wide, Modifier.fillMaxWidth(DIAL_SHARE).height(84.dp),

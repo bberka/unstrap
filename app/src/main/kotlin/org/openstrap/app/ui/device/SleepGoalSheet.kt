@@ -4,14 +4,8 @@ import org.openstrap.app.ui.glow.HaloNote
 import org.openstrap.app.ui.glow.HaloCard
 import org.openstrap.app.ui.glow.ButtonPair
 import org.openstrap.app.ui.theme.Space
-import org.openstrap.app.ui.theme.Greys
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,14 +17,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.openstrap.app.R
 import org.openstrap.app.data.settings.Goals
 import org.openstrap.app.presentation.Units
 import org.openstrap.app.ui.alarms.Wheel
-import org.openstrap.app.ui.glow.GlowLayout
+import org.openstrap.app.ui.alarms.WheelBand
 import org.openstrap.app.ui.glow.GlowType
 import org.openstrap.app.ui.glow.HaloSheet
 import java.util.concurrent.TimeUnit.MINUTES
@@ -65,20 +58,17 @@ fun SleepGoalSheet(
             )
         },
     ) {
-        Box(modifier.fillMaxWidth().padding(vertical = Space.S4), contentAlignment = Alignment.Center) {
-            Box(Modifier.fillMaxWidth().height(64.dp).clip(GlowLayout.TileShape).background(Greys.Control))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Wheel(
-                    (Goals.SLEEP_MINUTES.first / MINUTES_PER_HOUR..Goals.SLEEP_MINUTES.last / MINUTES_PER_HOUR).toList(), hours,
-                    { hours = it }, { it.toString() }, Modifier.weight(1f),
-                )
-                Unit(stringResource(R.string.you_unit_h))
-                Wheel(
-                    (0 until MINUTES_PER_HOUR step minuteStep).toList(), minutes,
-                    { minutes = it }, { it.toString() }, Modifier.weight(1f),
-                )
-                Unit(stringResource(R.string.you_unit_min))
-            }
+        WheelBand(modifier) {
+            Wheel(
+                (Goals.SLEEP_MINUTES.first / MINUTES_PER_HOUR..Goals.SLEEP_MINUTES.last / MINUTES_PER_HOUR).toList(), hours,
+                { hours = it }, { it.toString() }, Modifier.weight(1f),
+            )
+            Unit(stringResource(R.string.you_unit_h))
+            Wheel(
+                (0 until MINUTES_PER_HOUR step minuteStep).toList(), minutes,
+                { minutes = it }, { it.toString() }, Modifier.weight(1f),
+            )
+            Unit(stringResource(R.string.you_unit_min))
         }
         HaloCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.S8)) {

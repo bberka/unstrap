@@ -47,19 +47,28 @@ class AppContainer(val app: Application) {
     /** The max heart rate every zone goes by: `maxHeartRates.current` to follow it, `maxHeartRates.now()` to read it once. */
     val maxHeartRates = org.openstrap.app.data.MaxHeartRates(database.healthDao(), settings.profile)
     val rewards = org.openstrap.app.data.RewardsKeeper(database.healthDao(), settings, maxHeartRates)
+    /** Every weigh-in, and the only way to change one: your weight in the profile follows it. */
+    val weightLog = org.openstrap.app.data.WeightLog(database.healthDao(), settings, appScope)
     val scanner = BleScanner(app)
     val csv = CsvExporter(database.healthDao())
     val healthConnect = HealthConnectExporter(app, database.healthDao())
     val strap: StrapController = StrapManager(app, settings, database.healthDao(), scope = appScope)
     val companion = CompanionLink(app, settings)
     val phoneAlerts = PhoneAlerts(app, settings, strap)
-    val autoHealthConnect = org.openstrap.app.health.HealthConnectAutoSync(app, settings, healthConnect, strap, scope = appScope)
-    /** Automatic backup after each strap sync, while the backup's frequency is On sync. */
-    val autoBackupOnSync = org.openstrap.app.export.BackupOnSync(app, settings, strap, scope = appScope)
-    /** The user's logged body weight, and the profile's weight kept in step with it; each change goes to Health Connect. */
-    val bodyWeight = org.openstrap.app.data.BodyWeightRepository(
-        database.healthDao(), settings, onSaved = autoHealthConnect::weightSaved, onDeleted = autoHealthConnect::weightDeleted,
+    val autoHealthConnect = org.openstrap.app.health.HealthConnectAutoSync(
+        app, settings, healthConnect, strap, weightLog, scope = appScope,
     )
+    /** Weigh-ins other apps wrote to Health Connect, read while the user has that on. */
+    val healthConnectWeight =
+        org.openstrap.app.health.HealthConnectWeight(
+            healthConnect.weightSource, settings, weightLog, scope = appScope, self = app.packageName,
+        )
+
+    init {
+        org.openstrap.app.export.BackupAfterSync(app, settings, strap.syncEnded, appScope)
+        // Health Connect's own sync writes only the recent days; one put right can be older.
+        appScope.launch { strap.workoutsCorrected.collect(autoHealthConnect::workoutSaved) }
+    }
     val workout = org.openstrap.app.device.WorkoutSession(
         app, database.healthDao(), settings, strap, maxHeartRates, callRinging = { phoneAlerts.callRinging }, onSaved = autoHealthConnect::workoutSaved,
         onRemoved = autoHealthConnect::workoutDiscarded,
@@ -68,6 +77,10 @@ class AppContainer(val app: Application) {
     /** Saved and the Keep recording notice, from the session's state, on the app scope (audit S10). */
     val workoutNotifier = org.openstrap.app.device.WorkoutNotifier(
         app, workout.state, { database.healthDao().appWorkoutOnce(it) }, appScope,
+    )
+    /** The buzz before bed (issue #87). */
+    val bedtimeBuzz = org.openstrap.app.device.BedtimeBuzz(
+        app, appScope, settings, strap, health, recording = { workout.state.value is org.openstrap.app.device.WorkoutState.Recording },
     )
     val updater = org.openstrap.app.update.AppUpdater(
         app, settings, recording = { workout.state.value is org.openstrap.app.device.WorkoutState.Recording }, scope = appScope,
@@ -80,7 +93,7 @@ class AppContainer(val app: Application) {
     }
     /** Save a copy, Restore and automatic backup's zip. What a restore couldn't do goes to Diagnostics. */
     val backups: org.openstrap.app.data.BackupRepository by lazy {
-        org.openstrap.app.export.CsvBackups(app, database, settings, csv, log = { (strap as? StrapManager)?.log(it) })
+        org.openstrap.app.export.CsvBackups(app, database, settings, csv, weightLog, log = { (strap as? StrapManager)?.log(it) })
     }
     /**
      * Today's steps with the strap's live counter on top: one anchor, so Today and the widgets count alike (audit A5).
@@ -94,6 +107,8 @@ class AppContainer(val app: Application) {
         org.openstrap.app.data.RoomWorkoutRepository(database.healthDao(), settings.profile, maxHeartRates, settings.heartZones)
 
     init {
+        // The weight kept before there was a log becomes its first entry.
+        appScope.launch { org.openstrap.app.data.WeightLog.begin(database.healthDao(), settings) }
         // The Recovery cache follows the data from here on.
         health.start(appScope, HealthRepository.recoveryInputs(database))
     }
@@ -168,6 +183,10 @@ class OpenStrapApp : Application(), androidx.work.Configuration.Provider {
         // The widgets watch what they show from now on, turn the day over at midnight (alarms don't survive a reboot or
         // an update, so it's set on each start) and, on Android 15 and later, give the picker their previews (spec 6.4).
         container.widgets.start()
+        // The buzz before bed: its alarm doesn't outlive a restart either.
+        container.bedtimeBuzz.start(org.openstrap.app.data.Today.changes(this))
+        // The app icon's long-press shortcuts: the person's own, set now and again on each change (issue #102).
+        org.openstrap.app.shortcuts.AppShortcutPublisher.follow(this, container.settings, container.appScope)
         // The daily check for a new OpenStrap, unless it was turned off on the Updates page.
         container.updater.start()
         container.appScope.launch {

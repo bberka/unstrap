@@ -12,6 +12,7 @@ import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -57,7 +58,10 @@ class GattClient(
     private val opLock = Mutex()
     @Volatile private var pending: Pending? = null
 
-    /** The op waiting for its callback. A callback of another kind, or for another characteristic, isn't its answer. */
+    /**
+     * The op waiting for its callback. A callback of another kind, or for another characteristic, isn't its answer. It
+     * stays here when its caller is cancelled: Android is still on it, and refuses the next op until its callback came.
+     */
     private class Pending(val kind: Op, val uuid: UUID?, val result: CompletableDeferred<Any?> = CompletableDeferred())
 
     private enum class Op { CONNECT, DISCOVER, MTU, WRITE, READ, DESCRIPTOR }
@@ -168,8 +172,11 @@ class GattClient(
     // A dead binder comes as a plain RuntimeException, so that is what it catches. Anything else is thrown on as it came.
     @Suppress("TooGenericExceptionCaught")
     private suspend fun <T> op(kind: Op, uuid: UUID? = null, timeoutMs: Long = 10_000, start: () -> Boolean): T = opLock.withLock {
+        // A cancelled op still under way: wait for its callback, or until it would have timed out.
+        pending?.let { cancelled -> withTimeoutOrNull(timeoutMs) { cancelled.result.join() } }
         val p = Pending(kind, uuid)
         pending = p
+        var unanswered = false
         try {
             val started = try {
                 start()
@@ -183,12 +190,19 @@ class GattClient(
                 throw GattException("Bluetooth restarted on the phone")
             }
             if (!started) throw GattException("GATT operation could not be started")
-            val result = withTimeoutOrNull(timeoutMs) { p.result.await() }
-                ?: throw GattTimeoutException("No answer to ${kind.name.lowercase()}${uuid?.let { " of $it" }.orEmpty()} in $timeoutMs ms")
+            val result = try {
+                withTimeoutOrNull(timeoutMs) { p.result.await() }
+            } catch (e: CancellationException) {
+                unanswered = !p.result.isCompleted
+                throw e
+            }
+            if (result == null) {
+                throw GattTimeoutException("No answer to ${kind.name.lowercase()}${uuid?.let { " of $it" }.orEmpty()} in $timeoutMs ms")
+            }
             @Suppress("UNCHECKED_CAST")
             result as T
         } finally {
-            pending = null
+            if (!unanswered) pending = null
         }
     }
 

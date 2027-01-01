@@ -9,7 +9,6 @@ import org.openstrap.app.ui.glow.HaloPageHeader
 import org.openstrap.app.ui.glow.HaloPageList
 import org.openstrap.app.ui.glow.HaloTitle
 import org.openstrap.app.ui.glow.PageVariant
-import org.openstrap.app.ui.theme.IconSize
 import org.openstrap.app.ui.theme.Space
 import android.app.Activity
 import android.view.WindowManager
@@ -50,11 +49,8 @@ import org.openstrap.app.device.ConnectionState
 import org.openstrap.app.firmware.UpdateCheck
 import org.openstrap.app.presentation.Units
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 import org.openstrap.app.ui.glow.ButtonPair
 import org.openstrap.app.ui.glow.HaloButton
-import org.openstrap.app.ui.glow.HaloButtonVariant
-import org.openstrap.app.ui.glow.GlowLayout
 import org.openstrap.app.ui.glow.GlowType
 import org.openstrap.app.ui.glow.ActionRow
 import org.openstrap.app.ui.glow.PageGroup

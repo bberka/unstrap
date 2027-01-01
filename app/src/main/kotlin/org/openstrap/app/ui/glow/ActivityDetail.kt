@@ -1,5 +1,6 @@
 package org.openstrap.app.ui.glow
 
+import org.openstrap.app.presentation.DayClock
 import org.openstrap.app.ui.theme.Space
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -9,9 +10,7 @@ import org.openstrap.app.presentation.LoadBand
 import org.openstrap.app.presentation.Vo2maxCopy
 import org.openstrap.app.presentation.TimeOfDay
 import org.openstrap.app.presentation.DayWords
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,8 +34,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -49,7 +45,6 @@ import org.openstrap.app.i18n.Strings
 import org.openstrap.app.data.DailyMetric
 import org.openstrap.app.data.RecoveryResult
 import org.openstrap.app.data.WorkoutAnalysis
-import org.openstrap.app.ui.components.rememberScrubHaptics
 import org.openstrap.app.ui.components.scrub
 import org.openstrap.app.presentation.ActivityCopy
 import org.openstrap.app.ui.dashboard.ActivityHistory
@@ -567,7 +562,9 @@ private fun RecoverDetail(ctx: ActivityDetailContext) {
         )
         shown?.first == null -> DetailHeadline.none(
             stringResource(R.string.glow_activity_recovered),
-            stringResource(R.string.glow_activity_recovered_after, (source ?: last).sportName.lowercase(), ended.toString()),
+            (source ?: last).let {
+                stringResource(R.string.glow_activity_recovered_after, it.name ?: it.sportName.lowercase(), ended.toString())
+            },
         )
         else -> DetailHeadline(
             shown.first!!, pluralStringResource(R.plurals.glow_activity_hours_to_go, shown.first!!.toIntOrNull() ?: 0), shown.second,
@@ -593,7 +590,9 @@ private fun RecoverDetail(ctx: ActivityDetailContext) {
         } else null,
     ) {
         // Recovered says which workout under the word already.
-        if (source != null && shown?.first != null && ended != null) item { DetailSentence(ActivityCopy.recover(source.sportName, ended)) }
+        if (source != null && shown?.first != null && ended != null) {
+            item { DetailSentence(ActivityCopy.recover(source.sportName, ended, source.name)) }
+        }
         if (rated.isNotEmpty()) item {
             DetailPanel(Modifier.padding(top = Space.S8), title = stringResource(R.string.glow_activity_recent_workouts)) {
                 rated.take(5).forEachIndexed { i, w ->
@@ -783,7 +782,7 @@ private fun HourlyKcal(e: org.openstrap.app.data.EnergyExpenditure.Day, color: C
         HaloTitle(stringResource(R.string.glow_activity_by_the_hour), variant = TitleVariant.OutOfCard, note = CaloriesCopy.peak(h.total))
         val colors = listOf(color, WalkingKcal, EverydayKcal)
         StackedBars(
-            stacks, { _, k -> colors[k] }, goal = null, labels = listOf("00", "06", "12", "18", "24"), spread = true,
+            stacks, { _, k -> colors[k] }, goal = null, labels = DayClock.HOUR_LABELS, spread = true,
             Modifier.padding(top = Space.S16), height = 140.dp, onPick = onPick,
         )
         Legend(
@@ -895,6 +894,9 @@ private fun StackedBars(
 
 /* ---------------------------------------------- Distance -------------------------------------------- */
 
+/** The day's distance in metres: [ours] from your steps and height, or the strap's own figure ([strapMeters]) without it. */
+internal fun dayDistance(ours: Float?, strapMeters: Int?): Float? = ours ?: strapMeters?.toFloat()
+
 /** Distance: the day's kilometres from your steps and height, or the strap's own figure. */
 @Composable
 private fun DistanceDetail(ctx: ActivityDetailContext) {
@@ -902,7 +904,7 @@ private fun DistanceDetail(ctx: ActivityDetailContext) {
     var info by rememberSaveable { mutableStateOf(false) }
     // TODO(step 6): Week and longer need each day's distance, which the engine works out only for the day shown.
     val ours = ctx.r?.activity?.distanceMeters
-    val meters = ours ?: ctx.state.distanceMeters?.toFloat()
+    val meters = dayDistance(ours, ctx.state.distanceMeters)
     val km = meters?.let { Units.major(it, Units.Precision.Day, Units.DOT_LOCALE) }
     val headline = if (km != null) DetailHeadline(km, ActivityCopy.distanceSource(ours != null), null)
     else DetailHeadline.none(stringResource(R.string.glow_no_reading_yet), DetailCopy.noValue(Metric.Steps, Range.Day, ctx.isToday))

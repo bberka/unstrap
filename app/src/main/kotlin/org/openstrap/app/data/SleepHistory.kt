@@ -3,6 +3,7 @@ package org.openstrap.app.data
 import org.openstrap.app.data.db.SleepSession
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
@@ -87,6 +88,12 @@ object SleepHistory {
     fun asleepSeconds(s: SleepSession): Long = RecoveryEngine.asleepMinutes(s) * 60L
 
     /**
+     * The average of [asleep], the seconds asleep of the nights with a main sleep, or null with none. Each night counts
+     * in whole minutes, as it is shown. The one sum behind Sleep's Week view and the Activity week page.
+     */
+    fun averageAsleep(asleep: List<Long>): Long? = asleep.takeIf { it.isNotEmpty() }?.map { it / 60 * 60 }?.average()?.toLong()
+
+    /**
      * The average fall-asleep and wake-up time over the nights up to [end]. [bedtime] and [wake] are average minutes
      * past midnight (bedtime can be past 24 times 60 when it's after midnight, and [clockMinutes] prints it).
      */
@@ -109,7 +116,13 @@ object SleepHistory {
 
     private fun minutesFrom(epochSeconds: Long, zone: ZoneId, noon: Boolean): Double {
         val t = Instant.ofEpochSecond(epochSeconds).atZone(zone).toLocalTime()
-        val m = t.hour * 60 + t.minute
-        return (if (noon) Math.floorMod(m - 12 * 60, 24 * 60) else m).toDouble()
+        return (if (noon) minutesAfterNoon(t) else t.hour * 60 + t.minute).toDouble()
     }
+
+    /** Minutes since noon of [t], so a night never wraps at midnight: 12:00 is 0, 04:00 the next morning is 960. */
+    fun minutesAfterNoon(t: LocalTime): Int = Math.floorMod(t.hour * 60 + t.minute - 12 * 60, 24 * 60)
+
+    /** [minutesAfterNoon] of [epochSeconds] on the clock of [zone]. */
+    fun minutesAfterNoon(epochSeconds: Long, zone: ZoneId): Int =
+        minutesAfterNoon(Instant.ofEpochSecond(epochSeconds).atZone(zone).toLocalTime())
 }

@@ -1,10 +1,8 @@
 package org.openstrap.app.export
 
 import org.openstrap.app.data.settings.BackupFailure
-import org.openstrap.app.data.settings.BackupKeep
 import java.io.IOException
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 
 /**
  * The names automatic backup writes into the folder the user chose, and which of them it may delete. A backup is
@@ -13,45 +11,49 @@ import java.time.format.DateTimeFormatter
  */
 object BackupFiles {
     // Before the app was renamed unstrap its backups were "OpenStrap-backup-<date>". Both stay ours, so old backups are
-    // still found, kept in the count and deleted in turn. Backups from before the time was in the name are date-only.
-    private val BACKUP = Regex("""^(?:unstrap|OpenStrap)-backup-(\d{4}-\d{2}-\d{2})(?:-(\d{6}))?\.zip$""")
-    private val TEMP = Regex("""^(?:unstrap|OpenStrap)-backup-\d{4}-\d{2}-\d{2}(?:-\d{6})?(?:-previous)?\.part$""")
-    private val STAMP = DateTimeFormatter.ofPattern("uuuu-MM-dd-HHmmss")
+    // still found, kept in the count and deleted in turn.
+    private val BACKUP = Regex("""^(?:unstrap|OpenStrap)-backup-(\d{4}-\d{2}-\d{2})\.zip$""")
+    private val ASIDE = Regex("""^((?:unstrap|OpenStrap)-backup-\d{4}-\d{2}-\d{2})-previous\.part$""")
+    private val TEMP = Regex("""^(?:unstrap|OpenStrap)-backup-\d{4}-\d{2}-\d{2}(?:-previous)?\.part$""")
 
-    /**
-     * "unstrap-backup-2026-10-29-031200.zip": the day and the second it was taken, so several backups a day, even a
-     * "Back up now" beside a timed one, are separate files.
-     */
-    fun name(at: LocalDateTime): String = "unstrap-backup-${at.format(STAMP)}.zip"
+    /** "unstrap-backup-2026-10-29.zip". */
+    fun name(date: LocalDate): String = "unstrap-backup-$date.zip"
 
     /** The name a backup is written under until it is complete. Not .zip, so no provider adds an extension to it. */
-    fun tempName(at: LocalDateTime): String = "unstrap-backup-${at.format(STAMP)}.part"
+    fun tempName(date: LocalDate): String = "unstrap-backup-$date.part"
 
-    /** The name the earlier backup of the same second waits under while its replacement is put in place. Counts as a temp. */
-    fun asideName(at: LocalDateTime): String = "unstrap-backup-${at.format(STAMP)}-previous.part"
+    /** The name the earlier backup of the same day waits under while its replacement is put in place. Counts as a temp. */
+    fun asideName(date: LocalDate): String = "unstrap-backup-$date-previous.part"
 
-    /** When [name] was taken, or null when it isn't one of ours. A date-only backup counts as taken at midnight. */
-    fun whenOf(name: String): LocalDateTime? {
-        val (date, time) = BACKUP.matchEntire(name)?.destructured ?: return null
-        return runCatching { LocalDateTime.parse("$date-${time.ifEmpty { "000000" }}", STAMP) }.getOrNull()
-    }
+    /** The day a backup file was made, or null when [name] isn't one of ours. */
+    fun dateOf(name: String): LocalDate? =
+        BACKUP.matchEntire(name)?.groupValues?.get(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     /** A half-written backup left by a run that died part way. */
     fun isTemp(name: String): Boolean = TEMP.matches(name)
 
+    /** The name a "-previous" temp was moved aside from, or null when [name] isn't one. */
+    fun asideOf(name: String): String? = ASIDE.matchEntire(name)?.let { "${it.groupValues[1]}.zip" }
+
     /**
-     * Of the names in the folder, the backups cleanup deletes: every one of ours but the [keep] newest, by when each was
-     * taken. A backup is never deleted, not even when the phone's clock was set back, so [justWritten], the one just
-     * made, always stays and counts among the [keep]. Nothing else is ever returned, temp files included.
+     * Of the names in the folder, the backups to delete once [written] is in place: every one of ours but it and the
+     * newest, [keep] in all. Null [keep] is everything. [written] stays even when the folder holds files dated later.
      */
-    fun toDelete(names: List<String>, keep: Int = BackupKeep.DEFAULT, justWritten: String? = null): List<String> {
-        val ranked = names.mapNotNull { n -> whenOf(n)?.let { n to it } }
-            .sortedWith(compareByDescending<Pair<String, LocalDateTime>> { it.second }.thenBy { it.first })
-            .map { it.first }
-        val newest = justWritten?.takeIf { it in ranked }
-        val room = if (newest == null) keep else keep - 1
-        val kept = ranked.filter { it != newest }.take(room.coerceAtLeast(0)).toSet() + listOfNotNull(newest)
-        return ranked.filter { it !in kept }
+    fun toDelete(names: List<String>, keep: Int?, written: String): List<String> {
+        if (keep == null) return emptyList()
+        val others = names.filter { it != written }.mapNotNull { n -> dateOf(n)?.let { n to it } }
+        return others.sortedByDescending { it.second }.drop((keep - 1).coerceAtLeast(0)).map { it.first }
+    }
+
+    /**
+     * How many of the folder's backups go after the next one, for [keep]. The next one replaces today's file only when
+     * backup follows each sync and [today]'s is already there; else it's one more.
+     */
+    fun goingNext(names: List<String>, keep: Int?, today: LocalDate, replacesToday: Boolean): Int {
+        if (keep == null) return 0
+        val ours = names.mapNotNull(::dateOf)
+        val after = ours.size + if (replacesToday && today in ours) 0 else 1
+        return (after - keep).coerceAtLeast(0)
     }
 
     /** What an exception thrown while writing means for the user. */

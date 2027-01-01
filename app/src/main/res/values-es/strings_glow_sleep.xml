@@ -11,12 +11,10 @@
     <string name="glow_sleep_regularity_none">Sin sueño registrado</string>
     <string name="glow_sleep_an_hour">una hora</string>
     <string name="glow_sleep_scrubbed">%1$s %2$s</string>
-    <string name="glow_sleep_week_average">Promedio de los últimos 7 días</string>
-    <string name="glow_sleep_no_scores">Sin puntuaciones</string>
+    <string name="glow_sleep_week_average">Promedio de las últimas 7 noches</string>
     <string name="glow_sleep_in_last_7_nights">En las últimas 7 noches</string>
     <string name="glow_sleep_no_score">Sin puntuación</string>
     <string name="glow_sleep_what_shaped">Qué influyó en la puntuación</string>
-    <string name="glow_sleep_no_scores_week">Aún no hay puntuaciones de sueño en las últimas 7 noches.</string>
     <string name="glow_sleep_adjust_times">Ajustar horarios</string>
     <string name="glow_sleep_delete_text">%1$s. %2$s</string>
     <string name="glow_sleep_undo">Deshacer</string>
@@ -35,4 +33,18 @@
     <string name="glow_sleep_use_strap_times">Usar los horarios de la banda</string>
     <string name="glow_sleep_naps_none">Ninguno este día</string>
     <string name="glow_sleep_after_a_night">Tras una noche</string>
+    <string name="glow_sleep_hours_asleep">Horas de sueño</string>
+    <string name="glow_sleep_goal_line">La línea es tu objetivo, %1$s</string>
+    <string name="glow_sleep_a_night">por noche</string>
+    <plurals name="glow_sleep_week_nights_so_far">
+        <item quantity="one">%d noche por ahora</item>
+        <item quantity="many">%d noches por ahora</item>
+        <item quantity="other">%d noches por ahora</item>
+    </plurals>
+    <string name="glow_sleep_week_night_asleep">%1$s, %2$s dormidas</string>
+    <string name="glow_sleep_week_night_none">%1$s, sin sueño</string>
+    <string name="glow_sleep_week_spoken">%1$d h %2$d min</string>
+    <string name="glow_sleep_week_before">Semana anterior</string>
+    <string name="glow_sleep_average_score">Puntuación media</string>
+    <string name="glow_sleep_longest">La más larga</string>
 </resources>

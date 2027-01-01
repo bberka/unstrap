@@ -18,13 +18,12 @@ class ProfileKeyTest {
     @Test fun `the key is a fixed number, not one that changes with the process`() {
         // An enum's hashCode is the object's identity, so a key built from it differed after every restart.
         val p = UserProfile(sex = UserProfile.Sex.Male, weightKg = 70f, heightCm = 180, maxHeartRate = 190)
-        assertEquals(1_799_101_530L, key(p))
+        assertEquals(-1_037_919_301L, key(p))
     }
 
     @Test fun `the key changes with each field that moves a day's energy`() {
         val base = profile(maxHeartRate = 190)
         val changed = listOf(
-            profile(maxHeartRate = 190, weightKg = 71f),
             profile(maxHeartRate = 190, heightCm = 176),
             profile(maxHeartRate = 190, birthYear = 1991),
             profile(maxHeartRate = 190, sex = UserProfile.Sex.Female),
@@ -35,5 +34,7 @@ class ProfileKeyTest {
         for (p in changed) assertNotEquals(p.toString(), key(base), key(p))
         // Other fields don't move it.
         assertEquals(key(base), key(base.copy(sleepNeedMinutes = 480, imperial = true)))
+        // Nor does the weight, which every day has its own of.
+        assertEquals(key(base), key(base.copy(weightKg = 71f)))
     }
 }

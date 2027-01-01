@@ -117,7 +117,7 @@
     <string name="day_info_energy_meaning">Your energy right now, from 0 to 100. Sleep fills it and the day uses it.</string>
     <string name="day_info_energy_how">Think of it as a battery that runs all day. Sleep fills it, deep sleep most of all, and a calm, steady night fills it faster. Being awake uses a little every hour. Exercise and stress use it faster, while quiet, relaxed moments slow the drain. It\'s calculated on this phone from your heart rate, minute by minute, as a guide to plan your day, not medical advice.</string>
     <string name="day_info_energy_moves">A long, calm night fills it more. Workouts, a stressful day and a late night use it up.</string>
-    <string name="day_info_energy_off">Energy starts after your first night. With the strap off overnight there\'s no sleep to fill it from, so the day starts from your usual Energy at waking, an estimate.</string>
+    <string name="day_info_energy_off">With the strap off overnight, or for about 6 and a half hours in all since you woke up, there\'s no Energy until you\'ve slept a full night with it on.</string>
 
     <!-- The Sleep score's sheet. REM is rapid eye movement sleep. -->
     <string name="day_info_sleep_meaning">How well you slept, from 0 to 100, scored by the strap from the night.</string>
@@ -277,6 +277,4 @@
     <!-- A note under Recovery's sheet: the nights of the last 7 with HRV. -->
     <string name="day_info_recovery_note_week_thin">The week\'s HRV rests on <xliff:g id="nights" example="4">%1$d</xliff:g> of 7 nights, so it\'s less sure than usual.</string>
 
-    <!-- A note under Energy's sheet. -->
-    <string name="day_info_charge_note_estimated">The strap was off overnight, so today started from an estimate.</string>
 </resources>

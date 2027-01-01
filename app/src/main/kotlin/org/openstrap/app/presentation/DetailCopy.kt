@@ -431,7 +431,6 @@ internal object DetailCopy {
         return place.coerceIn(0f, 1f)
     }
 
-    private const val SECONDS_PER_MINUTE = 60L
     private const val HRV_SPAN_PERCENT = 50f
     private const val RESTING_SPAN_BPM = 10f
     private const val SLEEP_NEED_MINUTES = 8 * 60f

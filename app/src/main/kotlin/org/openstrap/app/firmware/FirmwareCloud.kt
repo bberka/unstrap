@@ -5,13 +5,13 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.openstrap.app.R
 import org.openstrap.app.i18n.Strings
+import org.openstrap.app.net.Http
 import org.openstrap.protocol.firmware.FirmwareType
 import org.openstrap.protocol.services.SettingsCodec
 import org.openstrap.protocol.services.SettingsGroup
+import org.openstrap.protocol.toHex
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.Locale
@@ -32,7 +32,7 @@ data class StrapIdentity(
     val resources: StrapResources = StrapResources(),
     /** From the cloud device list; Zepp sends `-1` when it has none (codemap 07 §1.4). */
     val productionSource: Int = -1,
-    /** The strap has no GPS, so Zepp's value stays unset (docs/protocol/03 §1.1). */
+    /** The strap has no GPS, so Zepp's value stays unset. */
     val gpsVersion: String? = null,
 ) {
     companion object {
@@ -84,7 +84,7 @@ data class StrapResources(
     }
 }
 
-/** One downloadable part of an update (docs/protocol/03 §1.2). */
+/** One downloadable part of an update. */
 data class FirmwarePart(
     val prefix: String,
     val url: String,
@@ -154,24 +154,24 @@ class FirmwareCloud(private val cacheDir: File) {
             val params = queryParams(strap, userId, locale, TimeZone.getDefault().id, android.os.Build.VERSION.SDK_INT)
             val query = params.entries.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
 
-            val conn = URL("${base}devices/ALL/hasNewVersion?$query").openConnection() as HttpURLConnection
+            val headers = linkedMapOf(
+                "apptoken" to appToken.trim(),
+                "appname" to "com.huami.midong",
+                "appplatform" to "android_phone",
+                "channel" to "play",
+                "cv" to "${APP_VERSION_CODE}_$APP_VERSION_NAME",
+                "v" to "2.0",
+                "lang" to "${locale.language}_${locale.country}",
+                "country" to locale.country,
+                "timezone" to TimeZone.getDefault().id,
+                "hm-privacy-diagnostics" to "false",
+                "hm-privacy-ceip" to "false",
+                "X-Request-Id" to UUID.randomUUID().toString(),
+            )
+            val conn = Http.open("${base}devices/ALL/hasNewVersion?$query", 20_000, headers)
             try {
-                conn.connectTimeout = 15_000
-                conn.readTimeout = 20_000
-                conn.setRequestProperty("apptoken", appToken.trim())
-                conn.setRequestProperty("appname", "com.huami.midong")
-                conn.setRequestProperty("appplatform", "android_phone")
-                conn.setRequestProperty("channel", "play")
-                conn.setRequestProperty("cv", "${APP_VERSION_CODE}_$APP_VERSION_NAME")
-                conn.setRequestProperty("v", "2.0")
-                conn.setRequestProperty("lang", "${locale.language}_${locale.country}")
-                conn.setRequestProperty("country", locale.country)
-                conn.setRequestProperty("timezone", TimeZone.getDefault().id)
-                conn.setRequestProperty("hm-privacy-diagnostics", "false")
-                conn.setRequestProperty("hm-privacy-ceip", "false")
-                conn.setRequestProperty("X-Request-Id", UUID.randomUUID().toString())
                 val code = conn.responseCode
-                val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val body = Http.replyText(conn, code)
                 when (code) {
                     in 200..299 -> parse(body)
                     401, 403 -> throw FirmwareCloudException(
@@ -192,10 +192,8 @@ class FirmwareCloud(private val cacheDir: File) {
         if (file.exists() && md5(file.readBytes()).equals(part.md5, ignoreCase = true)) return@withContext file.readBytes()
 
         repeat(2) { attempt ->
-            val conn = URL(part.url).openConnection() as HttpURLConnection
+            val conn = Http.open(part.url, 30_000)
             try {
-                conn.connectTimeout = 15_000
-                conn.readTimeout = 30_000
                 if (conn.responseCode !in 200..299) {
                     throw FirmwareCloudException("Download failed (HTTP ${conn.responseCode})", FirmwareCloudException.Kind.Download)
                 }
@@ -238,7 +236,7 @@ class FirmwareCloud(private val cacheDir: File) {
 
         private val PREFIXES = listOf("firmware", "resource", "baseResource", "extResource", "font", "gps")
 
-        /** The `hasNewVersion` query, in Zepp's order (docs/protocol/03 §1.1, codemap 08 §3). */
+        /** The `hasNewVersion` query, in Zepp's order (codemap 08 §3). */
         fun queryParams(strap: StrapIdentity, userId: String, locale: Locale, timezone: String, sdkInt: Int): LinkedHashMap<String, String> {
             val r = strap.resources
             val params = linkedMapOf(
@@ -280,7 +278,7 @@ class FirmwareCloud(private val cacheDir: File) {
         }
 
         fun md5(bytes: ByteArray): String =
-            MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
+            MessageDigest.getInstance("MD5").digest(bytes).toHex()
 
         /** Parses the §1.2 response. Parts with only some fields set make the whole answer invalid. */
         fun parse(body: String): UpdateCheck {

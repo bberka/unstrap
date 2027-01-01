@@ -1,20 +1,15 @@
 package org.openstrap.app.ui.glow.draw
 
-import org.openstrap.app.ui.theme.Greys
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.abs
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import kotlin.math.exp
 import org.openstrap.app.ui.glow.GlowLayout
 /*
- * The light of the glow and edge cards as plain numbers: where each gradient runs, its colours and stops, the rim
+ * The light of the glow cards as plain numbers: where each gradient runs, its colours and stops, the rim
  * shadows, the core and the hairline. Nothing here draws. A card in the app and a widget's bitmap both read these, so
- * the two can't drift apart (widgets spec 6.2): GlowCard and EdgeCard paint them in Compose, CanvasDraw paints them on
+ * the two can't drift apart (widgets spec 6.2): GlowCard paints them in Compose, CanvasDraw paints them on
  * an android.graphics.Canvas. Sizes are in px, from a [density] in px per dp, worked out the way the cards always did.
  */
 
@@ -27,10 +22,7 @@ data class LinearGradientSpec(
     val y1: Float,
     val colors: List<Color>,
     val stops: List<Float>?,
-) {
-    /** The stops as Compose colour stops, for `Brush.linearGradient`. */
-    fun colorStops(): Array<Pair<Float, Color>> = colors.indices.map { i -> (stops?.get(i) ?: 0f) to colors[i] }.toTypedArray()
-}
+)
 
 /**
  * The equivalent of CSS `box-shadow: inset [dx] [dy] [blur] [spread] [color]`: everything outside the card's shape
@@ -244,111 +236,3 @@ private fun glowFill(light: org.openstrap.app.ui.glow.draw.GlowLight, p: GlowPal
     val half = (abs(w * vx) + abs(h * vy)) / 2f
     return LinearGradientSpec(w / 2 + vx * half, h / 2 + vy * half, w / 2 - vx * half, h / 2 - vy * half, colors, stops)
 }
-
-/* ------------------------------------------------------------------------------------------------ */
-/* Edge light                                                                                        */
-/* ------------------------------------------------------------------------------------------------ */
-
-
-/** A level edge card's lowest light, so an empty one still shows where it fills from. */
-const val EDGE_MIN_LEVEL = 0.04f
-
-/** How far a level edge card's light reaches for [progress], 0..1, or null for a card that isn't a level. */
-fun edgeLevel(progress: Float?): Float? = progress?.coerceIn(EDGE_MIN_LEVEL, 1f)
-
-private const val LEVEL_FADE_STEPS = 6
-
-/** An edge card's light, everything it's drawn with, for a card [width] by [height] px. */
-@Immutable
-data class EdgePaint(
-    val width: Float,
-    val height: Float,
-    val surface: Color,
-    /** The light coming in from the edge, or filling across to a level. */
-    val glow: LinearGradientSpec,
-    /** The card's corner, px. */
-    val radius: Float,
-    val hairline: Color,
-    val hairlineWidth: Float,
-)
-
-/**
- * How an edge card lit by [light] in [tint] is drawn on a card [w] by [h] px at [density], softened by [mood]. A
- * [level] (from [edgeLevel]) fills the light from the left across to it in place of the edge's glow.
- */
-fun edgePaint(light: EdgeLight, tint: Color, level: Float?, mood: GlowMood, w: Float, h: Float, density: Float): EdgePaint {
-    val glow = if (light.strong) StrongGlow else SoftGlow
-    val gradient = if (level == null) {
-        val depth = glow.depth.value * density
-        // From the lit edge inward, the colour falling off like the blurred edge of a CSS inset shadow.
-        val (from, to) = when (light.edge) {
-            Edge.Top -> Offset(0f, 0f) to Offset(0f, depth)
-            Edge.Bottom -> Offset(0f, h) to Offset(0f, h - depth)
-            Edge.Left -> Offset(0f, 0f) to Offset(depth, 0f)
-            Edge.Right -> Offset(w, 0f) to Offset(w - depth, 0f)
-        }
-        val stops = glow.stops(mood.edge)
-        LinearGradientSpec(from.x, from.y, to.x, to.y, stops.map { (_, alpha) -> tint.copy(alpha = alpha) }, stops.map { it.first })
-    } else {
-        // The light fills across to the level, 46% of the ink at the left and 30% at the value, then fades out over
-        // LevelFade past it on a smoothstep, so it never stops in a line (spec 2.1, Levels).
-        val end = w * level
-        val fade = LevelFade.value * density
-        val strength = mood.edge * (if (light.strong) 1.2f else 1f)
-        val atValue = 0.30f * strength
-        val past = List(LEVEL_FADE_STEPS) { i ->
-            val t = (i + 1) / LEVEL_FADE_STEPS.toFloat()
-            ((end + fade * t) / w).coerceIn(0f, 1f) to tint.copy(alpha = (atValue * (1f - t * t * (3f - 2f * t))).coerceIn(0f, 1f))
-        }
-        val stops = listOf(
-            0f to tint.copy(alpha = (0.46f * strength).coerceIn(0f, 1f)),
-            (end / w).coerceIn(0f, 1f) to tint.copy(alpha = atValue.coerceIn(0f, 1f)),
-        ) + past
-        LinearGradientSpec(0f, 0f, w, 0f, stops.map { it.second }, stops.map { it.first })
-    }
-    return EdgePaint(
-        width = w,
-        height = h,
-        surface = Greys.Card,
-        glow = gradient,
-        radius = GlowLayout.CardCorner.value * density,
-        hairline = Color.White.copy(alpha = GlowLayout.CardEdgeAlpha),
-        hairlineWidth = 1f * density,
-    )
-}
-
-/* ------------------------------------------------------------------------------------------------ */
-/* The widgets' edge glow. The app's cards dropped it on 2026-11-04 (spec 2.10); the home screen     */
-/* widgets keep it until they're redrawn as a step of their own.                                     */
-/* ------------------------------------------------------------------------------------------------ */
-
-/** How far past its level a level widget's light fades out. */
-internal val LevelFade = 40.dp
-
-/**
- * An edge glow, after the CSS `box-shadow: inset` it was designed with: [alpha] of the colour, its hard edge [shift]
- * in from the card's edge, blurred with a standard deviation of [sigma].
- */
-internal class EdgeGlow(val alpha: Float, val shift: Dp, val sigma: Dp) {
-    /** How far in the glow reaches before it's gone. */
-    val depth: Dp get() = shift + sigma * 2.5f
-
-    /** Colour stops along [depth] (position 0..1 to alpha), scaled by the mood's [strength]. */
-    fun stops(strength: Float): List<Pair<Float, Float>> = List(STEPS + 1) { i ->
-        val at = i / STEPS.toFloat()
-        val x = depth.value * at
-        at to (alpha * strength * cover(x) / cover(0f) * (1f - at)).coerceIn(0f, 1f)
-    }
-
-    private fun cover(x: Float) = 1f / (1f + exp(-1.702f * (shift.value - x) / sigma.value))
-
-    private companion object {
-        const val STEPS = 8
-    }
-}
-
-/** A usual widget: the ink at 70% at the edge, reaching 48 dp in. */
-internal val SoftGlow = EdgeGlow(alpha = 0.70f, shift = 10.5.dp, sigma = 15.dp)
-
-/** Off your normal: the ink at 90% at the edge, reaching 72 dp in. */
-internal val StrongGlow = EdgeGlow(alpha = 0.90f, shift = 19.5.dp, sigma = 21.dp)

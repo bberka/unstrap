@@ -75,10 +75,10 @@ object MomentResolver {
         val wake = sleepEnd ?: local.toLocalDate().atTime(WAKE_FALLBACK).atZone(zone).toEpochSecond()
         if (t >= wake && !wakingOver(t, wake)) return Moment.Waking
         // Evening and night are read on a clock that starts at noon, so night runs on past midnight to 04:00.
-        val bed = afterNoon(usualBedtime ?: BEDTIME_FALLBACK)
-        val nightEnds = afterNoon(NIGHT_ENDS)
+        val bed = SleepHistory.minutesAfterNoon(usualBedtime ?: BEDTIME_FALLBACK)
+        val nightEnds = SleepHistory.minutesAfterNoon(NIGHT_ENDS)
         val nightStarts = (bed - NIGHT_LEAD_MINUTES).coerceAtLeast(0)
-        val m = afterNoon(clock)
+        val m = SleepHistory.minutesAfterNoon(clock)
         if (m in nightStarts until nightEnds) return Moment.Night
         if (m in eveningStarts(bed) until minOf(nightStarts, nightEnds)) return Moment.Evening
         return Moment.Midday
@@ -147,9 +147,9 @@ object MomentResolver {
         val usuals = (listOf(from) + midnights + dropouts)
             .mapNotNull { usualWorkoutTime(workoutStarts, Instant.ofEpochSecond(it), zone) }.toSet()
         // Clock minutes where evening, night, the window and the fallback morning start or end.
-        val bed = afterNoon(usualBedtime ?: BEDTIME_FALLBACK)
+        val bed = SleepHistory.minutesAfterNoon(usualBedtime ?: BEDTIME_FALLBACK)
         val minutes = buildSet {
-            listOf(0, eveningStarts(bed), bed - NIGHT_LEAD_MINUTES, afterNoon(NIGHT_ENDS))
+            listOf(0, eveningStarts(bed), bed - NIGHT_LEAD_MINUTES, SleepHistory.minutesAfterNoon(NIGHT_ENDS))
                 .forEach { add(Math.floorMod(it.coerceAtLeast(0) + 720, 1440)) }
             usuals.forEach { u ->
                 val m = u.toSecondOfDay() / 60
@@ -197,10 +197,7 @@ object MomentResolver {
     }
 
     /** Where evening starts on the noon clock for a [bed] on it: [EVENING_MINUTES] before it, [EVENING_LATEST] at the latest. */
-    private fun eveningStarts(bed: Int): Int = minOf(bed - EVENING_MINUTES, afterNoon(EVENING_LATEST)).coerceAtLeast(0)
-
-    /** Minutes since noon: 12:00 is 0, 04:00 the next morning is 960. */
-    private fun afterNoon(t: LocalTime): Int = Math.floorMod(t.toSecondOfDay() / 60 - 720, 1440)
+    private fun eveningStarts(bed: Int): Int = minOf(bed - EVENING_MINUTES, SleepHistory.minutesAfterNoon(EVENING_LATEST)).coerceAtLeast(0)
 }
 
 /**

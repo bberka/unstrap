@@ -82,6 +82,11 @@ class EditTodayRestoreTest {
         assertEquals(listOf(pinnable[1], pinnable[0]), restored?.pinned)
     }
 
+    @Test fun `edits left open while the app updated come back`() {
+        val from315 = listOf(arrayListOf("Workout", "NoLongerACard"), arrayListOf(pinnable[0].name))
+        assertEquals(TodayEdits(hidden = setOf(TodayCard.Workout), pinned = listOf(pinnable[0])), TodayEditsSaver.restore(from315))
+    }
+
     private fun androidx.compose.ui.test.SemanticsNodeInteractionCollection.assertCountEquals(n: Int) =
         assertEquals(n, fetchSemanticsNodes().size)
 

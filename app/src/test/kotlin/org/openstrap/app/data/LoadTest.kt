@@ -107,14 +107,6 @@ class LoadTest {
         val phone = 0L until 1800L
         val strap = 300L until 1500L
         assertEquals(30 * perMinute, Recovery.dailyLoad(ride, rest, max, workouts = listOf(phone, strap), steps = still).workout, 1e-3f)
-        // The workouts' own recordings replace the all-day minutes, once per minute, the higher where they disagree.
-        val phoneHr = (0 until 1800 step 5).map { it.toLong() to bpmAt(0.6f) }
-        val strapHr = (300 until 1500 step 1).map { it.toLong() to bpmAt(0.6f) + 2 } + (1500L until 1680L).map { it to 190 }
-        val merged = Recovery.withWorkoutHeartRate(ride, listOf(phone to phoneHr, strap to strapHr))
-        assertEquals(30, merged.size)
-        assertEquals(bpmAt(0.6f) + 2, merged.first { it.first == 600L }.second)
-        // The strap's recovery recording after its end is outside its range, so the phone's value stands.
-        assertEquals(bpmAt(0.6f), merged.first { it.first == 1560L }.second)
     }
 
     @Test fun `paused time inside a phone workout is not workout load`() {
@@ -218,19 +210,6 @@ class LoadTest {
         val index = Recovery.MinuteRanges(ranges)
         for (t in -120L..9000L step 15) assertEquals("t=$t", Recovery.inWorkout(t, ranges), index(t))
         assertEquals(false, Recovery.MinuteRanges(emptyList())(0L))
-    }
-
-    @Test fun `reducing a workout to minutes first gives the same merged series`() {
-        val ride = (0 until 30).map { it * 60L to bpmAt(0.6f) }
-        val phone = 0L until 1800L
-        val strap = 330L until 1500L
-        val phoneHr = (0 until 1800 step 7).map { it.toLong() to bpmAt(0.6f) + it % 3 }
-        val strapHr = (300 until 1700).map { it.toLong() to bpmAt(0.6f) + 2 + it % 5 } + listOf(400L to 10, 401L to 250)
-        val workouts = listOf(phone to phoneHr, strap to strapHr)
-        assertEquals(
-            Recovery.withWorkoutHeartRate(ride, workouts),
-            Recovery.withWorkoutMinutes(ride, workouts.map { (r, hr) -> Recovery.workoutMinutes(r, hr) }),
-        )
     }
 
     @Test fun `a run over 10 percent longer than the month's longest is named`() {

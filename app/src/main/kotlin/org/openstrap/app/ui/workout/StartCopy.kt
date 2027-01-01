@@ -319,8 +319,6 @@ object StartCopy {
 
     const val MAX_REPS = 30
 
-    val ASK_TO_END_NOTE: String get() = Strings.app.get(R.string.workout_start_ask_to_end_note)
-
     /** Ready's button when an outdoor sport's location is off. */
     val TURN_ON_LOCATION: String get() = Strings.app.get(R.string.workout_start_turn_on_location)
 }

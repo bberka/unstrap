@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,10 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import org.openstrap.app.device.WorkoutState
-import org.openstrap.app.ui.glow.BigNumber
-import org.openstrap.app.ui.glow.BigNumberText
 import org.openstrap.app.ui.glow.GlowType
 import org.openstrap.app.ui.glow.draw.heroStyle
 import org.openstrap.app.ui.theme.Ink
@@ -90,32 +85,3 @@ internal fun HeroLine(text: String, tint: Color) =
 @Composable
 internal fun LiveCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
     org.openstrap.app.ui.glow.HaloCard(modifier, content = content)
-
-/**
- * The heart rate as a row (board HaloLiveHiitWork): a white heart, the bpm in Display Light 20 and [unit] after it,
- * the zone's chip at the right (workout-rules.md, Colour). Put it in a [LiveCard].
- */
-@Composable
-internal fun HeartLine(bpm: Int?, maxHr: Int, paused: Boolean, modifier: Modifier = Modifier, unit: String? = null) {
-    val heartZones = org.openstrap.app.ui.dashboard.LocalHeartZones.current
-    val zone = org.openstrap.app.data.WorkoutRecorder.liveZone(bpm, maxHr, heartZones)
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (bpm == null) {
-            Text(org.openstrap.app.presentation.WorkoutCopy.noHeartRate(paused), color = GlowType.noteColor, style = GlowType.secondary)
-            return@Row
-        }
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.S8)) {
-            androidx.compose.material3.Icon(
-                org.openstrap.app.ui.theme.AppIcons.Heartbeat, null,
-                tint = Color.White,
-                modifier = Modifier.size(16.dp),
-            )
-            Text("$bpm", color = Color.White, style = GlowType.figureInline)
-            Text(
-                unit ?: androidx.compose.ui.res.stringResource(org.openstrap.app.R.string.workout_live_unit_bpm),
-                color = GlowType.noteColor, style = GlowType.secondary, maxLines = 1,
-            )
-        }
-        zone?.let { org.openstrap.app.ui.glow.ZoneChip(it) }
-    }
-}

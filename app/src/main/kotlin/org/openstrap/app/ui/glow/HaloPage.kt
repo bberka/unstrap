@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -67,7 +68,7 @@ import org.openstrap.app.ui.theme.Ink
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The page frame (docs/design/halo/components-audit.md, 3.1): every page is a column 16 from the screen's edges with
+ * The page frame (docs/design/halo/components.md): every page is a column 16 from the screen's edges with
  * one gap between its blocks, set by the family it belongs to, under a header with the same grid on every page.
  */
 
@@ -240,8 +241,9 @@ internal fun HaloPageHeader(
  * The header of a page or a detail (HaloProfile, HaloAlarms and HaloDetailRecovery boards): back at the left, the
  * [title] centred on the screen in Page title type whatever the caret or the trailing action (one line, ending in an
  * ellipsis when it is too long), over [subtitle] in Secondary. [onTitle] makes the title a button with a caret (a
- * detail's switcher). [titleSuffix] follows the title on its line (a workout's Indoor tag). [trailing] is last, so a
- * trailing lambda at a call site lands at the right edge: a detail's (i), Copy, or the Save pill while there are edits.
+ * detail's switcher), or with [titleIcon] and what it does in [titleLabel] (a pencil, to name a training).
+ * [titleSuffix] follows the title on its line (a workout's Indoor tag). [trailing] is last, so a trailing lambda at a
+ * call site lands at the right edge: a detail's (i), Copy, or the Save pill while there are edits.
  */
 @Composable
 internal fun HaloPageHeader(
@@ -252,10 +254,12 @@ internal fun HaloPageHeader(
     backEnabled: Boolean = true,
     subtitle: String? = null,
     onTitle: (() -> Unit)? = null,
+    titleIcon: ImageVector = AppIcons.CaretDown,
+    titleLabel: String? = null,
     titleSuffix: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val switchLabel = stringResource(R.string.glow_page_switch)
+    val switchLabel = titleLabel ?: stringResource(R.string.glow_page_switch)
     HaloPageHeader(
         modifier = modifier, variant = variant,
         start = {
@@ -277,7 +281,7 @@ internal fun HaloPageHeader(
                     FittedTitle(title, Modifier.weight(1f, fill = false))
                     if (onTitle != null) {
                         Spacer(Modifier.width(PageSpec.CaretGap))
-                        Icon(AppIcons.CaretDown, null, modifier = Modifier.size(PageSpec.Caret), tint = Ink.Secondary)
+                        Icon(titleIcon, null, modifier = Modifier.size(PageSpec.Caret), tint = Ink.Secondary)
                     }
                     if (titleSuffix != null) {
                         Spacer(Modifier.width(TagSpec.Gap))

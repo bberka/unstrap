@@ -8,8 +8,13 @@ class UnitsTest {
     fun weightRoundTrips() {
         assertEquals(165.3f, Units.kgToLb(75f), 0.1f)
         assertEquals(75f, Units.lbToKg(Units.kgToLb(75f)), 0.001f)
-        assertEquals("165 lb", Units.formatWeight(75f, imperial = true))
+        // The phone's own decimal mark: a comma in German.
+        val mark = Units.decimalMark()
+        assertEquals("165${mark}3 lb", Units.formatWeight(75f, imperial = true))
         assertEquals("75 kg", Units.formatWeight(75f, imperial = false))
+        assertEquals("80${mark}1 kg", Units.formatWeight(80.1f, imperial = false))
+        // Picked as 160 lb, kept in kilos, shown as 160 lb again.
+        assertEquals("160 lb", Units.formatWeight(Units.lbToKg(160f), imperial = true))
     }
 
     @Test

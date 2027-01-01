@@ -27,14 +27,6 @@
     <!-- The hero's line when the drop is near your usual one. -->
     <string name="workout_summary_drop_usual">Down <xliff:g id="bpm" example="28">%1$d</xliff:g> in the first minute. About usual for you.</string>
 
-    <!-- The Load card's line when this workout's Load is above your usual workout's. One line. -->
-    <string name="workout_summary_load_above">Above your usual of <xliff:g id="load" example="80">%1$d</xliff:g></string>
-    <!-- The Load card's line when it's below your usual. One line. -->
-    <string name="workout_summary_load_below">Below your usual of <xliff:g id="load" example="80">%1$d</xliff:g></string>
-    <!-- The Load card's line when it's near your usual. One line. -->
-    <string name="workout_summary_load_usual">About your usual</string>
-    <!-- The Load card's line before there are enough workouts to know your usual. One line. -->
-    <string name="workout_summary_load_learning">Learning your usual</string>
     <!-- The Load card's note, naming the sport: "From this run". -->
     <string name="workout_summary_load_title">From this <xliff:g id="sport" example="run">%1$s</xliff:g></string>
     <!-- The Load card's note for a sport with no short noun. -->
@@ -123,10 +115,6 @@
     <string name="workout_summary_settled">Your heart settled from <xliff:g id="from" example="96">%1$d</xliff:g> to <xliff:g id="to" example="66">%2$d</xliff:g>.</string>
     <!-- After a calm session when the heart rate stayed about the same, in bpm. -->
     <string name="workout_summary_held">Your heart held near <xliff:g id="bpm" example="72">%1$d</xliff:g>.</string>
-    <!-- The share card's short form of the line above. One line, about 24 characters. -->
-    <string name="workout_summary_settled_short">Heart settled <xliff:g id="from" example="96">%1$d</xliff:g> to <xliff:g id="to" example="66">%2$d</xliff:g></string>
-    <!-- The share card's short form of the line above. One line, about 24 characters. -->
-    <string name="workout_summary_held_short">Heart held near <xliff:g id="bpm" example="72">%1$d</xliff:g></string>
     <!-- How a game went: the effort dropped from some minutes in. -->
     <string name="workout_summary_game_faded">Your effort dropped a little after <xliff:g id="minutes" example="70">%1$d</xliff:g> min.</string>
     <!-- How a game went: harder at the end than at the start. -->
@@ -153,14 +141,4 @@
     <string name="workout_summary_versus_same">About the same average heart rate as <xliff:g id="day" example="Monday">%1$s</xliff:g>, over a similar time.</string>
     <!-- Under a game's Load figure. Short, about 12 characters. -->
     <string name="workout_summary_load_label">Load</string>
-    <!-- Under a game's Load figure, when it's above your usual. Short, about 18 characters. -->
-    <string name="workout_summary_load_label_hard">Load, above usual</string>
-    <!-- Under a game's Load figure, when it's below your usual. Short, about 18 characters. -->
-    <string name="workout_summary_load_label_light">Load, below usual</string>
-    <!-- A game's share card: its Load. One line. -->
-    <string name="workout_summary_load_line">Load <xliff:g id="load" example="80">%1$d</xliff:g></string>
-    <!-- A game's share card: its Load, above your usual. One line. -->
-    <string name="workout_summary_load_line_hard">Load <xliff:g id="load" example="130">%1$d</xliff:g>, above usual</string>
-    <!-- A game's share card: its Load, below your usual. One line. -->
-    <string name="workout_summary_load_line_light">Load <xliff:g id="load" example="60">%1$d</xliff:g>, below usual</string>
 </resources>

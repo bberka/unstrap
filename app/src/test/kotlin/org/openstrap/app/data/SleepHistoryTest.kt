@@ -87,4 +87,14 @@ class SleepHistoryTest {
         val either = (0L..5L).associate { end.minusDays(it) to night(it, if (it % 2 == 0L) -30 else 30, 7 * 60) }
         assertEquals(0, SleepHistory.clockMinutes(SleepHistory.usualTimes(either, end, zone)!!.bedtime))
     }
+
+    @Test
+    fun minutesAfterNoonCountsFromNoonAndNeverWrapsAtMidnight() {
+        val date = LocalDate.of(2026, 10, 17)
+        assertEquals(0, SleepHistory.minutesAfterNoon(date.atTime(12, 0).toEpochSecond(zone), zone))
+        assertEquals(11 * 60 + 30, SleepHistory.minutesAfterNoon(date.atTime(23, 30).toEpochSecond(zone), zone))
+        assertEquals(12 * 60 + 15, SleepHistory.minutesAfterNoon(date.atTime(0, 15).toEpochSecond(zone), zone))
+        assertEquals(23 * 60 + 59, SleepHistory.minutesAfterNoon(java.time.LocalTime.of(11, 59)))
+        assertEquals(16 * 60, SleepHistory.minutesAfterNoon(java.time.LocalTime.of(4, 0)))
+    }
 }

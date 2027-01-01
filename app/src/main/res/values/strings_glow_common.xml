@@ -18,8 +18,8 @@
     <string name="glow_continue">Continue</string>
     <!-- A button that opens the system's share sheet, or the Share page's title. One short word. -->
     <string name="glow_share">Share</string>
-    <!-- A small button with scissors that opens a workout's or a night's trimmer. One short word. -->
-    <string name="glow_trim">Trim</string>
+    <!-- Read aloud for the round three dot button in a page's header, which opens a small menu. -->
+    <string name="glow_more_options">More options</string>
 
     <!-- Stands in a figure's place while it is read from the database. -->
     <string name="glow_loading">Loading</string>

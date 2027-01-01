@@ -1,9 +1,11 @@
 package org.openstrap.app.device
 
 import androidx.annotation.StringRes
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.openstrap.app.data.db.HealthAlertRow
 import org.openstrap.app.data.db.WearEventRow
+import org.openstrap.app.data.settings.CallBuzz
 import org.openstrap.app.i18n.Strings
 import org.openstrap.protocol.services.Alarm
 import org.openstrap.protocol.services.AlarmCapabilities
@@ -19,16 +21,27 @@ sealed interface ConnectionState {
     data object BluetoothOff : ConnectionState
     data object Authenticating : ConnectionState
     data class Connected(val batteryPercent: Int?, val firmware: String?, val charging: Boolean = false) : ConnectionState
-    /** [keyRejected]: the strap refused the auth key, so retrying with the same key can't work. */
-    data class Failed(val reason: String, val keyRejected: Boolean = false) : ConnectionState
+    /**
+     * [keyRejected]: the strap refused the auth key, so retrying with the same key can't work. [retrying]: a reconnect
+     * is scheduled, so it tries again by itself.
+     */
+    data class Failed(val reason: String, val keyRejected: Boolean = false, val retrying: Boolean = false) : ConnectionState
 }
 
 sealed interface SyncState {
     data object Idle : SyncState
-    /** [progress] is the share of data types done (0 to 1), when known. */
-    data class Running(val step: String, val progress: Float? = null) : SyncState
+    /** [progress] is the share of data types done (0 to 1), when known. [quiet]: it doesn't open the header's gap. */
+    data class Running(val step: String, val progress: Float? = null, val quiet: Boolean = false) : SyncState
     data class Done(val atEpochSeconds: Long) : SyncState
     data class Failed(val reason: String) : SyncState
+}
+
+/** Why a sync the user asked for sent nothing. */
+enum class SyncSkip {
+    /** The last good sync was under 2 minutes ago. */
+    UpToDate,
+    /** The last sync started under a minute ago and didn't end well. */
+    JustTried,
 }
 
 /**
@@ -80,6 +93,8 @@ data class StrapInfo(
 interface StrapController {
     val connection: StateFlow<ConnectionState>
     val sync: StateFlow<SyncState>
+    /** A [syncNow] that sent nothing, and why. */
+    val syncSkipped: SharedFlow<SyncSkip>
 
     /** When syncs last ran and how they ended, kept while the app runs, in the background too. */
     val syncRecord: StateFlow<SyncRecord>
@@ -89,6 +104,10 @@ interface StrapController {
      * work that follows a sync ([org.openstrap.app.health.HealthConnectAutoSync]).
      */
     val syncEnded: kotlinx.coroutines.flow.SharedFlow<Unit>
+
+    /** The start of each saved phone workout whose heart rate a sync put right from the strap's own record. */
+    val workoutsCorrected: kotlinx.coroutines.flow.SharedFlow<Long>
+        get() = kotlinx.coroutines.flow.MutableSharedFlow()
 
     /** Latest live heart-rate reading in bpm, or null when live HR is off. */
     val liveHeartRate: StateFlow<Int?>
@@ -124,7 +143,8 @@ interface StrapController {
 
     /**
      * The user opened the app or tapped Retry: clears their Disconnect and connects to the paired strap if not already
-     * connected or trying; no-op when nothing is paired. Anything the user didn't ask for on screen is [backgroundConnect].
+     * connected or connecting, without waiting out a scheduled reconnect; no-op when nothing is paired. Anything the
+     * user didn't ask for on screen is [backgroundConnect].
      */
     fun autoConnect()
 
@@ -139,7 +159,7 @@ interface StrapController {
 
     /**
      * A sync the user asked for (pull-to-refresh, the widget, the notification, Sync now). As Zepp's user action, it
-     * runs only if more than 120 s have passed since the last good sync, else nothing happens.
+     * runs only if more than 120 s have passed since the last good sync, or one failed since, else [syncSkipped] says so.
      */
     fun syncNow()
 
@@ -170,7 +190,7 @@ interface StrapController {
     suspend fun checkCanRestart()
 
     /**
-     * Sends [file] to the strap and applies it (docs/protocol/03 §3.4). The strap reboots afterwards and the
+     * Sends [file] to the strap and applies it (docs/protocol.md, "Firmware update"). The strap reboots afterwards and the
      * app reconnects on its own. Throws [org.openstrap.protocol.firmware.DfuException] on any refusal.
      */
     suspend fun installFirmware(file: ByteArray, type: Int, onProgress: (org.openstrap.protocol.firmware.DfuProgress) -> Unit)
@@ -245,11 +265,21 @@ interface StrapController {
     val sportSessionPushes: kotlinx.coroutines.flow.SharedFlow<org.openstrap.protocol.services.SportSession.Push>
 
     /**
-     * Keeps the strap buzzing for a ringing call until [stopCallBuzz]: steady, or [pulsed] on the motor. Notification
-     * and workout buzzes ([buzz]) are dropped from now until the stop, so they can't cut it off.
+     * Keeps the strap buzzing for a ringing call until [stopCallBuzz], in the [style] chosen: steady, or on the motor
+     * once a second. Notification and workout buzzes ([buzz]) are dropped from now until the stop, so they can't cut it
+     * off.
      */
-    suspend fun startCallBuzz(pulsed: Boolean)
+    suspend fun startCallBuzz(style: CallBuzz)
     suspend fun stopCallBuzz()
+
+    /** Whether the strap is on the body, null while that isn't known (no link, or not reported). */
+    val worn: StateFlow<Boolean?> get() = NOT_KNOWN
+
+    /**
+     * Whether the wearer is asleep as the strap last said on this link, null until it does
+     * ([org.openstrap.protocol.services.SleepState]).
+     */
+    val asleep: StateFlow<Boolean?> get() = NOT_KNOWN
 
     /** True while Find strap is buzzing the strap. */
     val findingStrap: StateFlow<Boolean>
@@ -261,6 +291,9 @@ interface StrapController {
     suspend fun findStrap()
     suspend fun stopFindingStrap()
 }
+
+/** What a strap that never says is worth. */
+private val NOT_KNOWN: StateFlow<Boolean?> = kotlinx.coroutines.flow.MutableStateFlow(null)
 
 /** The strap couldn't be asked, or said no. [message] is fit to show. */
 class StrapCommandException(message: String) : Exception(message) {

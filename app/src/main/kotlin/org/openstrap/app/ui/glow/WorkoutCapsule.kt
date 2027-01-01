@@ -6,17 +6,11 @@ import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.R
 import androidx.compose.ui.res.stringResource
 import org.openstrap.app.presentation.WorkoutColors
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,16 +28,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.openstrap.app.data.WorkoutRecorder
 import org.openstrap.app.data.Workouts
-import org.openstrap.app.device.WorkoutState
 import org.openstrap.app.ui.components.pressClickable
 import org.openstrap.app.ui.theme.AppIcons
 import org.openstrap.app.presentation.WorkoutCopy
@@ -269,17 +260,11 @@ internal fun LiveHero(glance: LiveGlance, sportType: Int, clock: String, onOpen:
 /** A dot in [color] that beats at [bpm]; still without one. */
 @Composable
 fun PulseDot(color: Color, bpm: Int?, size: Dp) {
-    val beat = if (bpm != null) {
-        val period = (60_000 / bpm).coerceIn(250, 2000)
-        rememberInfiniteTransition(label = "beat").animateFloat(
-            1f, 1f,
-            infiniteRepeatable(keyframes { durationMillis = period; 1.5f at period * 15 / 100; 1f at period * 40 / 100 }, RepeatMode.Restart),
-            label = "dot",
-        )
-    } else null
-    // Read while drawing, so the beat doesn't compose the dot again every frame.
-    Canvas(Modifier.size(size).graphicsLayer { val s = beat?.value ?: 1f; scaleX = s; scaleY = s }) { drawCircle(color) }
+    val beat = rememberHeartBeat(bpm)
+    Canvas(Modifier.size(size).graphicsLayer { val s = 1f + DOT_SWELL * beat(); scaleX = s; scaleY = s }) { drawCircle(color) }
 }
+
+private const val DOT_SWELL = 0.5f
 
 /**
  * The live screen tucking away into its capsule above the tab bar, and back, in the app's screen motion: the screen

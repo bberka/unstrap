@@ -13,7 +13,6 @@
     <string name="glow_recovery_drivers_waiting">Aparece aquí cada mañana</string>
     <string name="glow_recovery_energy">Energía</string>
     <string name="glow_recovery_now">Ahora</string>
-    <string name="glow_recovery_charge_at_start">%1$d al empezar</string>
     <string name="glow_recovery_charge_at_waking">%1$d al despertar</string>
     <string name="glow_recovery_recharged">Recargado</string>
     <string name="glow_recovery_drained">Agotado</string>
@@ -32,11 +31,10 @@
     <string name="glow_recovery_none_week">Aún no hay puntuaciones de Recuperación en los últimos 7 días.</string>
     <string name="glow_recovery_waiting">Esperando</string>
     <string name="glow_recovery_after_first_night">Después de tu primera noche</string>
-    <string name="glow_recovery_needs_heart_rate">Necesita unas horas de frecuencia cardíaca</string>
+    <string name="glow_recovery_needs_night">Necesita una noche completa</string>
     <string name="glow_recovery_at_time">a las %1$s</string>
     <string name="glow_recovery_now_lower">ahora</string>
     <string name="glow_recovery_end_of_day">al final del día</string>
-    <string name="glow_recovery_at_start">Al inicio</string>
     <string name="glow_recovery_at_waking">Al despertar</string>
     <string name="glow_recovery_highest">Alta</string>
     <string name="glow_recovery_lowest">Baja</string>

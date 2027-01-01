@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -257,31 +256,14 @@ fun HistoryBadgesScreen(
     MomentPage(contentPadding, onClose = onContinue, bottom = { MomentButtons(null, onContinue) }, topGap = HISTORY_TOP_GAP) {
         Box(Modifier.momentGlow(RewardLime, HISTORY_GLOW)) { HaloBigNumber("${badges.size}", BigNumber.Feature) }
         MomentName(stringResource(R.string.glow_celebrate_history_title))
-        Column(
-            Modifier.fillMaxWidth().padding(start = Space.S8, end = Space.S8, top = Space.S12),
-            verticalArrangement = Arrangement.spacedBy(HISTORY_GAP),
-        ) {
-            badges.chunked(HISTORY_PER_ROW).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HISTORY_GAP)) {
-                    row.forEach { b ->
-                        Column(
-                            Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(Space.S8),
-                        ) {
-                            Medal(badgeLook(b, face(b)), 72.dp)
-                            Text(b.title, color = Color.White, style = GlowType.footnote, textAlign = TextAlign.Center, maxLines = 2)
-                        }
-                    }
-                    repeat(HISTORY_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
-                }
+        TokenGrid(badges, Modifier.padding(start = Space.S8, end = Space.S8, top = Space.S12)) { b, m ->
+            Column(m, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.S8)) {
+                Medal(badgeLook(b, face(b)), 72.dp)
+                Text(b.title, color = Color.White, style = GlowType.footnote, textAlign = TextAlign.Center, maxLines = 2)
             }
         }
     }
 }
-
-/** The badges history earned, three to a row, 16 apart. */
-private const val HISTORY_PER_ROW = 3
-private val HISTORY_GAP = 16.dp
 
 private val MOMENT_GLOW = 300.dp
 private val HISTORY_GLOW = 360.dp

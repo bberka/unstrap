@@ -45,7 +45,6 @@
     <string name="core_tab_charge_recharged">Recargada</string>
     <string name="core_tab_charge_drained">Agotado</string>
     <string name="core_tab_charge_first_night">La energía comienza después de tu primera noche. El sueño es lo que la recarga.</string>
-    <string name="core_tab_charge_waiting">La energía aparece una vez que la banda registra unas horas de frecuencia cardíaca.</string>
     <string name="core_tab_charge_now">Ahora</string>
     <string name="core_tab_charge_used" tools:ignore="PluralsCandidate">Gastaste %1$d desde que despertaste</string>
     <string name="core_tab_charge_up" tools:ignore="PluralsCandidate">Subió %1$d desde que despertaste</string>

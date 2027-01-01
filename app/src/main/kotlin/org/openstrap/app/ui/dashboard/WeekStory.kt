@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 import org.openstrap.app.R
+import org.openstrap.app.data.SleepHistory
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.presentation.Units
 import org.openstrap.app.presentation.Ranges
@@ -40,7 +41,7 @@ internal object WeekStory {
         stepsADay = days.mapNotNull { it.steps }.takeIf { it.isNotEmpty() }?.average()?.let(Math::round)?.toInt(),
         activeMinutes = days.mapNotNull { it.activeMinutes }.takeIf { it.isNotEmpty() }?.sum(),
         workouts = days.sumOf { it.workouts.size },
-        asleepANight = days.mapNotNull { it.asleepSeconds }.takeIf { it.isNotEmpty() }?.average()?.toLong(),
+        asleepANight = SleepHistory.averageAsleep(days.mapNotNull { it.asleepSeconds }),
     )
 
     /** A day's row under its steps: "42 active minutes, run, 7 h 40 asleep". Null when the day has nothing else. */

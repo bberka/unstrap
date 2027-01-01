@@ -1,21 +1,13 @@
 package org.openstrap.app.ui.glow.pictures
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The level and count pictures' geometry and where their rims light. */
+/** The level and count pictures' geometry. */
 class LevelPicturesTest {
     private val eps = 1e-4f
-
-    @Test fun cardFractionsStayInsideTheInset() {
-        assertEquals(insetShare(PictureSize.Small), cardX(0f, PictureSize.Small), eps)
-        assertEquals(1f - insetShare(PictureSize.Wide), cardX(1f, PictureSize.Wide), eps)
-        assertEquals(PICTURE_TOP, cardY(0f), eps)
-        assertEquals(PICTURE_BOTTOM, cardY(2f), eps)
-    }
 
     // Week of dots
 
@@ -38,22 +30,11 @@ class LevelPicturesTest {
         val g = weekDotsGeometry(listOf(5f, null, 6f), null)
         assertNull(g.ys[1])
         assertNull(g.bandTop)
-        assertNull(weekOfDotsRim(listOf(5f, null, 40f), null))
     }
 
     @Test fun flatWeekStillLaysOut() {
         val g = weekDotsGeometry(listOf(5f, 5f, 5f), null)
         assertTrue(g.ys.all { it!! in 0f..1f })
-    }
-
-    @Test fun weekDotsRimLightsAtTheLatestDotOnlyWhenItIsOff() {
-        assertNull(weekOfDotsRim(listOf(64f, 70f, 71f), 60f..74f))
-        assertNull(weekOfDotsRim(listOf(30f, 90f, null), 60f..74f))
-        val low = weekOfDotsRim(listOf(64f, 70f, 41f), 60f..74f)!!
-        val high = weekOfDotsRim(listOf(64f, 70f, 95f), 60f..74f)!!
-        assertEquals(1f, low.x, eps)
-        assertTrue("a low latest lights lower than a high one", low.y > high.y)
-        assertTrue(low.y in PICTURE_TOP..PICTURE_BOTTOM)
     }
 
     // Level fill
@@ -75,15 +56,6 @@ class LevelPicturesTest {
         val g = levelFillGeometry(0f, null)
         assertEquals(0f, g.value, eps)
         assertNull(g.bandStart)
-    }
-
-    @Test fun levelFillRimSitsAtTheValuesEnd() {
-        assertNull(levelFillRim(420f, 315f..525f))
-        assertNull(levelFillRim(420f, null))
-        val above = levelFillRim(700f, 315f..525f, PictureSize.Wide)!!
-        val below = levelFillRim(100f, 315f..525f, PictureSize.Wide)!!
-        assertEquals(cardX(levelFillGeometry(700f, 315f..525f).value, PictureSize.Wide), above.x, eps)
-        assertTrue(below.x < above.x)
     }
 
     // Countdown ring
@@ -185,17 +157,5 @@ class LevelPicturesTest {
         assertEquals(23f..45f, ageScaleSpan(38f, 43f, 30f))
         assertEquals(0.5f, ageScaleX(30f, 27f, 31f, 30f), eps)
         assertTrue(ageScaleX(27f, 27f, 31f, 30f) < ageScaleX(31f, 27f, 31f, 30f))
-    }
-
-    @Test fun ageScaleRimLightsTheBandsEndPastYourAge() {
-        assertNull(ageScaleRim(27f, 31f, 30f))
-        val older = ageScaleRim(32f, 36f, 31f)
-        val younger = ageScaleRim(24f, 28f, 31f)
-        assertNotNull(older)
-        assertNotNull(younger)
-        assertEquals(cardX(ageScaleX(36f, 32f, 36f, 31f), PictureSize.Wide), older!!.x, eps)
-        assertEquals(cardX(ageScaleX(24f, 24f, 28f, 31f), PictureSize.Wide), younger!!.x, eps)
-        assertTrue(older.x > 0.5f && younger.x < 0.5f)
-        assertEquals(1f, older.y, eps)
     }
 }

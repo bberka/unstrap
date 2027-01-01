@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -50,7 +49,7 @@ import org.openstrap.app.ui.theme.OnSurface
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The one row (docs/design/halo/components-audit.md, 3.5): a lead, a title, a line under it, a value, a trail, and a
+ * The one row (docs/design/halo/components.md): a lead, a title, a line under it, a value, a trail, and a
  * slot under the text. Every list in the app is this row with a different set of slots, so every list shares one
  * height, one padding, one side inset and one divider; only the data differs. The named helpers below (NavRow,
  * SwitchRow, MetricRow and the rest) are slot combinations of [HaloRow], not other layouts.

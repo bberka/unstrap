@@ -88,7 +88,6 @@
     <!-- A set done: the highest heart rate in it, in bpm. -->
     <string name="core_workout_set_peak">peak <xliff:g id="bpm" example="148">%1$d</xliff:g></string>
     <!-- Two parts of a set's line joined, then a third joined on: "10 × 60 kg, 0:51", "10 × 60 kg, 0:51, peak 148". -->
-    <string name="core_workout_list"><xliff:g id="first" example="10 × 60 kg">%1$s</xliff:g>, <xliff:g id="next" example="0:51">%2$s</xliff:g></string>
     <!-- Where the live zone shows while the workout is paused. -->
     <string name="core_workout_no_zone_paused">No zone while paused</string>
     <!-- Where the live zone shows before a reading. -->

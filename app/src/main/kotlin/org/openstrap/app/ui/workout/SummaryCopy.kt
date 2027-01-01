@@ -7,9 +7,7 @@ import org.openstrap.app.data.WorkoutTarget
 import org.openstrap.app.data.Workouts
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.presentation.Units
-import org.openstrap.app.presentation.LoadBand
 import org.openstrap.app.presentation.Ranges
-import org.openstrap.app.presentation.TodayCopy
 import org.openstrap.app.presentation.sportNoun
 import org.openstrap.app.presentation.WorkoutCopy
 
@@ -20,6 +18,9 @@ import org.openstrap.app.presentation.WorkoutCopy
  */
 
 /** The hero right after a workout: still [watching] the first minute, or the [drop] once it's done, and its line. */
+/** A time to recover as its whole [text] ("14 h"), the [number] in it and the [unit] after it, null when it has none. */
+data class RecoverFigure(val text: String, val number: Int, val unit: String?)
+
 data class CalmDownLine(val watching: Boolean, val drop: Int?, val text: String)
 
 /**
@@ -94,15 +95,6 @@ object SummaryCopy {
         return if (recent.size % 2 == 1) recent[mid] else Math.round((recent[mid - 1] + recent[mid]) / 2.0).toInt()
     }
 
-    /** The Load card's line: against your [usual] workout Load ([Workouts.usualLoad]), with the band Today uses. */
-    fun loadLine(load: Int, usual: Float?, strings: Strings = Strings.app): String =
-        when (TodayCopy.loadStatus(load.toFloat(), usual, endOfDay = true)) {
-        LoadBand.Above -> strings.format(R.string.workout_summary_load_above, Math.round(usual!!))
-        LoadBand.Below -> strings.format(R.string.workout_summary_load_below, Math.round(usual!!))
-        LoadBand.Usual, LoadBand.SoFar -> strings.get(R.string.workout_summary_load_usual)
-        null -> strings.get(R.string.workout_summary_load_learning)
-    }
-
     /** The Load card's note, "From this run", or "this workout" where no short noun reads well. */
     fun loadTitle(sportType: Int, strings: Strings = Strings.app): String =
         sportNoun(sportType)?.let { strings.format(R.string.workout_summary_load_title, it) }
@@ -139,13 +131,15 @@ object SummaryCopy {
     private const val CARRIED_SHOWN_MIN = 60
 
     /** A time to recover on its own: "14 h", "40 min"; null without one. */
-    fun recoverSpan(minutes: Int?, strings: Strings = Strings.app): String? {
+    fun recoverSpan(minutes: Int?, strings: Strings = Strings.app): String? = recoverFigure(minutes, strings)?.text
+
+    /** [recoverSpan] in parts, for a figure with its unit beside it: "14 h" is [number] 14, [unit] "h". */
+    fun recoverFigure(minutes: Int?, strings: Strings = Strings.app): RecoverFigure? {
         val m = minutes?.takeIf { it > 0 } ?: return null
-        return if (m < 90) {
-            strings.format(R.string.workout_summary_minutes, m)
-        } else {
-            strings.format(R.string.workout_summary_hours, Math.round(m / 60.0))
-        }
+        val hours = Math.round(m / 60.0)
+        val text =
+            if (m < 90) strings.format(R.string.workout_summary_minutes, m) else strings.format(R.string.workout_summary_hours, hours)
+        return RecoverFigure(text, if (m < 90) m else hours.toInt(), text.split(" ", limit = 2).getOrNull(1))
     }
 
     /**

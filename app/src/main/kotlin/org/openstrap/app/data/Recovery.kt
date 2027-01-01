@@ -110,6 +110,9 @@ object Recovery {
      */
     fun offWrist(kind: Int): Boolean = kind == 0x7E || (kind and 0x0F).let { it == 3 || it == 6 }
 
+    /** A mode byte that reads as [offWrist], for minutes known to be off the body some other way. */
+    const val OFF_WRIST_KIND = 3
+
     /** Where a minute sits against the stored workouts, for the stress exclusion ([stressExcluded]). */
     enum class WorkoutPhase { Active, After }
 
@@ -238,8 +241,8 @@ object Recovery {
 
         data class Asleep(val minutes: Int) : Detail
 
-        /** Sleep debt over the last 14 nights, 0 when there is none worth naming. */
-        data class SleepDebt(val minutes: Int) : Detail
+        /** How short of your need a night has run lately ([sleepShortfall]), 0 when it's nothing worth naming. */
+        data class SleepShortfall(val minutes: Int) : Detail
 
         /** How long before waking the night's lowest heart rate came. */
         data class LowestHeartRate(val minutesBeforeWaking: Int) : Detail
@@ -346,33 +349,41 @@ object Recovery {
 
     /**
      * Off: the app scores with the weighted mean and the red-flag cap, and [Readiness.softMinScore] is computed beside
-     * it for the backtest. On: the soft minimum becomes the score. Decided at the calibration review
-     * (readiness-calibration.md, "Soft-minimum fusion").
+     * it for the backtest. On: the soft minimum becomes the score. It goes on only if it tracks the strap
+     * and the morning check-in at least as well (docs/algorithms/recovery.md).
      */
     const val SOFT_MIN_FUSION = false
 
-    /** Sleep debt halves over 7 nights: λ = 0.5^(1/7) ≈ 0.906, so a 14-night build-up still counts. */
-    const val SLEEP_DEBT_HALF_LIFE_NIGHTS = 7.0
-    val SLEEP_DEBT_DECAY = 0.5.pow(1 / SLEEP_DEBT_HALF_LIFE_NIGHTS).toFloat()
     /**
-     * A long night repays its whole surplus, at most 2 h: the first free night after restriction ran about 2.2 h
-     * above need (Kitamura 2016).
+     * How steeply [softMinimum] favours a low part, by readiness algorithm version. The strap runs 4.3; Zepp's phone
+     * code is 4.4. Read from strap scores, not from code: every k from 2.67 to 2.80 gives all 28 strap scores with four
+     * parts, 2026-11-07 to 2026-12-20 (docs/algorithms/recovery.md).
      */
-    const val SLEEP_DEBT_CREDIT_FRACTION = 1f
-    const val SLEEP_DEBT_MAX_CREDIT_MINUTES = 120f
-    const val SLEEP_DEBT_NIGHTS = 14
-    const val SLEEP_DEBT_MIN_NIGHTS = 7
+    const val SOFT_MIN_K_STRAP = 2.77
+    const val SOFT_MIN_K_ZEPP = 1.0
+    const val ZEPP_ALGORITHM_VERSION = "4.4"
+
+    /** Sleep balance: a night counts half as much as one 7 nights after it, λ = 0.5^(1/7) ≈ 0.906 a day. */
+    const val SLEEP_BALANCE_HALF_LIFE_NIGHTS = 7.0
+    val SLEEP_BALANCE_DECAY = 0.5.pow(1 / SLEEP_BALANCE_HALF_LIFE_NIGHTS)
+    /**
+     * A long night makes up for short ones with its whole surplus, at most 2 h: the first free night after restriction
+     * ran about 2.2 h above need (Kitamura 2016).
+     */
+    const val SLEEP_BALANCE_MAX_CREDIT_MINUTES = 120f
+    const val SLEEP_BALANCE_NIGHTS = 14
+    const val SLEEP_BALANCE_MIN_NIGHTS = 7
 
     internal const val DAY = 86_400L
     /** Local midnights a DST change apart are an hour off a whole number of days. */
     internal const val DST_SLACK = 2 * 3600L
+    /** Sleep balance scores 100 up to this much short a night on average: less than a strap can tell apart. */
+    const val SLEEP_BALANCE_FREE_MINUTES = 15f
     /**
-     * Sleep balance scores 100 up to this much debt: an hour short is common and a few nights repay it. The debt is a
-     * decayed 14-night sum, so a fixed per-hour slope would score 0 for anyone 30 min short every night (≈ 4 h).
+     * The average shortfall at which sleep balance reaches 0. Two weeks at 6 h, about 2 h short a night, cost as much
+     * attention as one or two nights without sleep (Van Dongen 2003). 30 min ≈ 86, 45 ≈ 71, 1 h ≈ 57.
      */
-    const val SLEEP_DEBT_FREE_MINUTES = 60f
-    /** Debt at which sleep balance reaches 0: 5 h past the free hour (RISE's "keep it under 5 h"). 3 h ≈ 60, 4 h ≈ 40. */
-    const val SLEEP_DEBT_ZERO_MINUTES = 360f
+    const val SLEEP_BALANCE_ZERO_MINUTES = 120f
 
     const val RED_FLAG = 40
     const val RED_FLAG_HEADROOM = 30
@@ -517,18 +528,18 @@ object Recovery {
          */
         val bodySignals: List<Pair<Long, BodySignals.State>> = emptyList(),
         /**
-         * The end of each recorded main sleep in the simulation. Charge there is a wake value: the restart value after
-         * a long not-worn stretch is the median of the last [WAKE_HISTORY] of them ([NO_WEAR_LIMIT_MINUTES]), and the
-         * not-worn count restarts at each, as Zepp's wake-to-wake window does.
+         * Each recorded main sleep in the simulation, first to last second. Only these end a gap in Charge
+         * ([NO_WEAR_LIMIT_MINUTES]), and the not-worn count restarts at the end of each, as Zepp's wake-to-wake window does.
          */
-        val mainSleepEnds: List<Long> = emptyList(),
+        val mainSleeps: List<LongRange> = emptyList(),
         /**
          * The user's usual main sleep on each night of the simulation, as absolute time ranges. A not-worn stretch that
-         * covers at least [USUAL_SLEEP_COVER] of one is the strap off overnight ([ChargeDay.strapOffOvernight]).
+         * covers at least [USUAL_SLEEP_COVER] of one is the strap off overnight, which leaves no Charge until the next night.
          */
         val usualSleep: List<LongRange> = emptyList(),
         /**
-         * Each main sleep's own night resting heart rate for the sleep relaxation term, as (sleep start, bpm), any order:
+         * What each main sleep's heart rate is measured against in the sleep relaxation term, its own lowest half hour or
+         * the usual night's when lower ([chargeNightReference]), as (sleep start, bpm), any order:
          * a sleep minute takes the latest that started at or before it, so a nap takes the night's before it. Without
          * one, or before the first, [nightRestingHr] stands in.
          */
@@ -539,7 +550,15 @@ object Recovery {
          * no HRV to go by and recharges as an average night would. Before the first, [hrvScore] stands in.
          */
         val sleepHrvScore: List<Pair<Long, Int?>> = emptyList(),
+        /**
+         * How much of the sleep need each night covered (0-1), from [sleepLengths]: every minute asleep inside a range
+         * recharges by that share. Sleep in none of them, a nap, recharges in full.
+         */
+        val sleepLengths: List<Pair<LongRange, Float>> = emptyList(),
     )
+
+    /** One recorded sleep or nap, for [sleepLengths]. [main] is the day's main sleep. */
+    data class SleepSpan(val start: Long, val end: Long, val asleepMinutes: Int, val main: Boolean)
 
     data class ChargePoint(val t: Long, val value: Float, val state: State)
 
@@ -558,24 +577,30 @@ object Recovery {
         val lowest: Float?,
         /**
          * True once the simulation has seen a sleep: charge is relative to how full a night left you, so
-         * without one the number would only reflect the arbitrary starting guess.
+         * without one the number would only reflect the arbitrary starting guess. Also true, without any number, when
+         * the last sleep was before the simulation began: a break from the strap, not the first nights with it.
          */
         val anchored: Boolean,
-        /**
-         * True when the strap was off over the usual sleep time before this day: that stretch has no Charge (a gap in
-         * [points]) and the day restarted from the median of recent wake values, so the numbers are an estimate.
-         * [atWake] is then that restart value.
-         */
-        val strapOffOvernight: Boolean = false,
         /**
          * Charge as the main sleep began (its first minute, often the evening before the day), where Recharged
          * starts from. Null without a main sleep, or when the strap was off then.
          */
         val atBedtime: Float? = null,
-    )
+    ) {
+        /** What the day drained, gross: movement, stress and living. */
+        val drained: Float get() = drainedExercise + drainedStress + drainedLiving
+    }
 
-    /** Sleep recharge rate per minute, as a fraction of the remaining headroom (≈30 → 92 over 7.5 h). */
-    const val SLEEP_K = 0.0060f
+    /**
+     * Sleep recharge rate per minute, as a fraction of the remaining headroom (≈30 → 90 over 7.5 h). It was 0.0060 until
+     * 2026-12-25, which filled a night of 5 hours nearly as far as one of 8 (docs/algorithms/recovery.md).
+     */
+    const val SLEEP_K = 0.0050f
+    /**
+     * Sleeps with less than this between them are one night to [sleepLengths]: the strap splits a night at a long
+     * wake, and each part alone would look like a short one.
+     */
+    const val SAME_NIGHT_GAP_SECONDS = 2 * 3600L
     /**
      * Drain while awake and doing something, per minute (≈2.4 per hour): under every movement and stress minute, the
      * stress exclusion around a workout, and exercise recovery. Still, calm minutes don't pay it ([REST_DRAIN],
@@ -594,7 +619,7 @@ object Recovery {
      * Recharge of a Relax minute (awake, still, stress under [RELAX_BELOW]), per minute, as a fraction of the headroom:
      * 85 → 86 over 8 hours, 60 → 62.8. Zepp's 8 hours at a desk at stress 20 from 85 end at 86 (native 03 §11): its
      * mental pool gains a little and its physical pool, at rest between 80 and 100, barely moves (§4.3, §4.4). A
-     * calm day holds; sleep (SLEEP_K·weight, about 30 times this) is what fills Charge.
+     * calm day holds; sleep (SLEEP_K·weight, about 25 times this) is what fills Charge.
      */
     const val RELAX_K = 0.00015f
     /**
@@ -621,10 +646,9 @@ object Recovery {
     const val NO_WEAR_GAP_MINUTES = 10
     /** Share of a usual sleep range ([ChargeParams.usualSleep]) a not-worn stretch must cover to be "off overnight". */
     const val USUAL_SLEEP_COVER = 0.5f
-    /** Wake values the restart median uses, and the value without any (Zepp's start rule, native 03 §12). */
-    const val WAKE_HISTORY = 7
-    const val DEFAULT_WAKE = 80f
-    /** Charge at the next recorded sleep after a long daytime not-worn stretch: the simulation's own neutral start. */
+    /** Days the simulation runs before the day shown, so its starting guess has washed out by then. */
+    const val CHARGE_RUN_DAYS = 8
+    /** Charge as the main sleep that ends a gap begins: the simulation's own neutral start. */
     const val RESTART_BEFORE_SLEEP = 50f
     /**
      * A run of awake minutes outside workouts at or above [EXERCISE_HRR] without steps counts as Exercise for its

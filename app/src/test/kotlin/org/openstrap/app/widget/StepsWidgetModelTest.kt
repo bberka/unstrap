@@ -221,26 +221,10 @@ class StepsWidgetModelTest {
         assertEquals(StepsLayout.NumberRow(StepsLayout.WIDE_DOT, word = true), StepsLayout.numberRow("8,432", "1,568 to go", 353f - 40f, 1f))
     }
 
-    @Test fun `the Wide's line fits its height at both font sizes`() {
-        for (scale in listOf(1f, 1.3f)) {
-            val row = StepsLayout.numberRow("8,432", "1,568 to go", wide.first, scale)
-            val line = assertNotNullLine(StepsLayout.wideLine(wide.second, row, scale))
-            val total = WidgetText.line(WidgetText.TITLE_SP, scale) + row.height(scale) + line + 2 * StepsLayout.MIN_GAP_DP
-            assertTrue("at $scale: $total", total <= wide.second + 1e-3f)
-        }
-        assertEquals(StepsLayout.LINE_DP, StepsLayout.wideLine(wide.second, StepsLayout.numberRow("8,432", "1,568 to go", wide.first, 1f), 1f)!!, 0f)
-        // A font too large for the line drops it rather than clip.
-        assertNull(StepsLayout.wideLine(wide.second, StepsLayout.numberRow("8,432", "1,568 to go", wide.first, 2.4f), 2.4f))
-    }
-
     @Test fun `the Large fits its height and the week its width at both font sizes`() {
         for (scale in listOf(1f, 1.3f)) {
             val row = StepsLayout.numberRow("8,432", "1,568 to go", large.first, scale)
             val week = StepsLayout.week("Goal met 2 of 6 days", large.first, scale)
-            val line = assertNotNullLine(StepsLayout.largeLine(large.second, row, week, scale))
-            val total = WidgetText.line(WidgetText.TITLE_SP, scale) + row.height(scale) + line +
-                week.height + 3 * StepsLayout.MIN_GAP_DP
-            assertTrue("at $scale: $total", total <= large.second + 1e-3f)
             assertTrue(week.column >= WeekBarsLook.MIN_COLUMN_DP)
             assertTrue(WeekBarsLook.width(7, week.column) <= large.first + 1e-3f)
             // "This week" beside the count at the minimum Large at the default font. At 1.3 the estimate leaves no
@@ -251,11 +235,6 @@ class StepsWidgetModelTest {
         assertEquals(WeekBarsLook.width(7, StepsLayout.week("Goal met 2 of 6 days", 420f, 1f).column), 420f, 0.01f)
         // A font too large for both drops "This week", never wraps the count.
         assertFalse(StepsLayout.week("Goal met 2 of 6 days", large.first, 2f).title)
-    }
-
-    private fun assertNotNullLine(v: Float?): Float {
-        assertNotNull(v)
-        return v!!
     }
 
     @Test fun `with the strap status the title row counts the button and the words replace the goal`() {

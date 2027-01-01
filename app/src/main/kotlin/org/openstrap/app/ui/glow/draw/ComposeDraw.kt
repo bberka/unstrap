@@ -1,17 +1,13 @@
 package org.openstrap.app.ui.glow.draw
 
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import org.openstrap.app.ui.glow.GlowLayout
-import org.openstrap.app.ui.glow.SolidSurface
 
 /*
  * The shared drawing in Compose: the specs in LightSpec, DotSpec and ChartSpec painted on a DrawScope, as the cards
@@ -27,24 +23,6 @@ fun composePath(ops: List<PathOp>): Path = Path().apply {
             is PathOp.Cubic -> cubicTo(op.x1, op.y1, op.x2, op.y2, op.x3, op.y3)
         }
     }
-}
-
-/** A gradient spec as a Compose brush. */
-fun LinearGradientSpec.brush(): Brush = Brush.linearGradient(*colorStops(), start = Offset(x0, y0), end = Offset(x1, y1))
-
-/** The glow hairline's gloss as a brush across the card or down it. */
-fun GlossSpec.brush(): Brush =
-    if (across) Brush.horizontalGradient(*stops.toTypedArray()) else Brush.verticalGradient(*stops.toTypedArray())
-
-/**
- * An edge card's background in the app: the solid surface, then the light from [glow] (its [EdgePaint.glow] as a
- * brush), both in the card's squircle and with no white hairline (Halo System board, "Gone from the canvas"). The
- * widgets' [org.openstrap.app.ui.glow.draw.drawEdge] on a canvas is a separate path and stays as it is.
- */
-fun DrawScope.drawEdge(glow: Brush) {
-    val outline = GlowLayout.CardShape.createOutline(size, layoutDirection, this)
-    drawOutline(outline, SolidSurface)
-    drawOutline(outline, glow)
 }
 
 /** [layout]'s dots in [color], from the top left. */
@@ -117,30 +95,4 @@ fun DrawScope.drawGhostLine(g: GhostLineGeometry, paths: GhostLinePaths, color: 
     if (g.today.isEmpty()) return
     paths.today?.let { drawPath(it, color, style = paths.todayStroke) }
     drawCircle(color, g.endDot, g.today.last())
-}
-
-/**
- * The hypnogram's stages over its rows: each a round band in its row's colour from [rowColors], or white brighter the
- * deeper, joined by thin lines, when it's null.
- */
-fun DrawScope.drawHypnogramBands(g: HypnogramGeometry, rowColors: List<Color>?) {
-    if (rowColors == null) g.joins.forEach { j -> drawLine(Color.White.copy(alpha = HypnogramLook.JOIN_ALPHA), j.from, j.to, ChartInk.HAIRLINE_DP * density) }
-    g.bands.forEach { b ->
-        drawRoundRect(
-            rowColors?.getOrNull(b.stage.row) ?: Color.White.copy(alpha = b.whiteAlpha),
-            topLeft = b.topLeft,
-            size = b.size,
-            cornerRadius = CornerRadius(b.corner),
-        )
-    }
-}
-
-/** One pill bar in [color]. */
-fun DrawScope.drawPillBar(bar: PillBar, color: Color) =
-    drawRoundRect(color, topLeft = bar.topLeft, size = bar.size, cornerRadius = CornerRadius(bar.corner))
-
-/** Hour pills: the baseline, then each bar, the lit one white, the rest white at 45%. */
-fun DrawScope.drawHourPills(g: HourPillsGeometry) {
-    chartHairline(g.baselineY)
-    g.bars.forEach { (bar, lit) -> drawPillBar(bar, if (lit) Color.White else Color.White.copy(alpha = HourPillsLook.DIM_ALPHA)) }
 }

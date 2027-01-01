@@ -8,8 +8,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.getValue
 import org.openstrap.app.ui.components.Motion
@@ -38,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -57,7 +56,7 @@ import org.openstrap.app.ui.theme.OnSurface
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The small labels (docs/design/halo/components-audit.md, 3.9, 3.10, 3.22 and 3.24): a tappable label is a [HaloChip],
+ * The small labels (docs/design/halo/components.md): a tappable label is a [HaloChip],
  * a few words about the data are a [HaloTag], one of a few is [GlowSegments]. Every measurement is in [ChipSpec],
  * [TagSpec] and [SegmentSpec]; every picked state is [OnSurface.picked] with the one ring, [ChipSpec.Ring].
  */
@@ -116,11 +115,11 @@ internal enum class ChipSize(val height: Dp) {
 }
 
 /**
- * The chip: a pill [size] high with its [label] in 14, an optional [icon] in [tint] or status [dot] before it and a
- * [caret] after it when tapping opens a list. A [ChipVariant.Choice] says [selected] to a screen reader and takes
- * [role] (a checkbox by default); the others are buttons. Without [onClick] it is only a label. [description] is read
- * in place of a label too short to say it (a day's letter); [clickLabel] says what a tap does. A long label ends in an
- * ellipsis and leaves the caret its room.
+ * The chip: a pill [size] high with its [label] in 14, an optional [icon] in [tint] or status [dot] before it, a small
+ * [trail] icon in [tint] after it, and a [caret] when tapping opens a list. A [ChipVariant.Choice] says [selected] to a
+ * screen reader and takes [role] (a checkbox by default); the others are buttons. Without [onClick] it is only a label.
+ * [description] is read in place of a label too short to say it (a day's letter); [clickLabel] says what a tap does. A
+ * long label ends in an ellipsis and leaves the caret its room.
  */
 // One chip for three looks and an optional lead, label and caret: each branch is one slot or one look.
 @Suppress("CyclomaticComplexMethod")
@@ -134,7 +133,8 @@ internal fun HaloChip(
     selected: Boolean = false,
     icon: ImageVector? = null,
     tint: Color = Color.White,
-    dot: Color? = null,
+    dot: (@Composable () -> Unit)? = null,
+    trail: ImageVector? = null,
     caret: Boolean = false,
     enabled: Boolean = true,
     role: Role = if (variant == ChipVariant.Choice) Role.Checkbox else Role.Button,
@@ -172,7 +172,7 @@ internal fun HaloChip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(ChipSpec.Glyph), tint = tint)
-        if (dot != null) Box(Modifier.size(ChipSpec.Dot).background(dot, Corner.Pill))
+        dot?.invoke()
         if (label.isNotEmpty()) {
             // Weighted only beside a caret, so a squeezed label gives way to it; a weight in a scrolling row would be zero wide.
             Text(
@@ -182,6 +182,7 @@ internal fun HaloChip(
                 color = ink, style = ChipSpec.Label, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+        if (trail != null) Icon(trail, null, Modifier.size(IconSize.Caret), tint = tint)
         if (caret) Icon(AppIcons.CaretDown, null, Modifier.size(IconSize.Caret), tint = ink)
     }
 }
@@ -309,10 +310,10 @@ internal enum class SegmentSize(val height: Dp, val label: TextStyle) {
 /**
  * A row of choices on a track ([OnSurface.track]), the chosen one on a white pill with a black label: Female or Male,
  * Day to Year, a route on or off, how you feel. [selected] -1 leaves none chosen. [role] is what each choice is to a
- * screen reader (a tab for the ranges that switch a detail's chart).
+ * screen reader (a tab for the ranges that switch a detail's chart). [dimmed] is a choice that can't be made yet, -1
+ * for none.
  */
 // Every caller builds its labels in place, so a stable list type wouldn't let this skip any more often.
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun GlowSegments(
     options: List<String>,
@@ -321,6 +322,7 @@ internal fun GlowSegments(
     modifier: Modifier = Modifier,
     role: Role = Role.RadioButton,
     size: SegmentSize = SegmentSize.Regular,
+    dimmed: Int = -1,
 ) {
     // The track is drawn at [size]; the control's touch area is at least 48 high. The chosen pill is drawn behind the
     // labels and slides to the new segment (P6) instead of snapping; no nested layout, so a list item measures it once.
@@ -341,7 +343,10 @@ internal fun GlowSegments(
             )
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(Corner.Pill)
-                    .pressClickable({ onSelect(i) }, Corner.Pill, scale = SegmentSpec.PRESS)
+                    .let {
+                        if (i == dimmed) it.alpha(ButtonSpec.DISABLED).semantics(mergeDescendants = true) { disabled() }
+                        else it.pressClickable({ onSelect(i) }, Corner.Pill, scale = SegmentSpec.PRESS)
+                    }
                     .semantics { this.role = role; this.selected = on },
                 contentAlignment = Alignment.Center,
             ) {

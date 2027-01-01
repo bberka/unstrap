@@ -91,7 +91,6 @@ internal object RulerSpec {
  * step), drawn in [tint] and the one at the needle in white; tapping near one sets it. [valueText] is what a screen
  * reader says for the value, [description] what the ruler sets.
  */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun HaloRuler(
     index: Int,

@@ -47,6 +47,8 @@ data class WorkoutAnalysis(
     val target: String? = null,
     /** Active seconds into the shown workout when its kcal target was reached; null when it wasn't, or not inside it. */
     val targetReachedSeconds: Long? = null,
+    /** What you called a free training ([org.openstrap.app.data.db.AppWorkout.name]); null without one and for the strap's. */
+    val name: String? = null,
 ) {
     val durationSeconds: Long get() = end - shownStart
 
@@ -62,7 +64,10 @@ data class WorkoutAnalysis(
     private companion object {
         const val MIN_EFFORT_PCT = 65
     }
-    val sportName: String get() = Workouts.sportName(workout.sportType)
+    /** What every screen calls it: your name for it, else its sport's. */
+    val sportName: String get() = name ?: Workouts.sportName(workout.sportType)
+    /** Whether it can be named: a free training kept on the phone. */
+    val canName: Boolean get() = fromPhone && SportGroups.canName(workout.sportType)
     /** The strap recognised this workout by itself rather than being started on it (codemap 05 §8). */
     val autoDetected: Boolean get() = !fromPhone && workout.subtype == Workouts.SUBTYPE_AUTO_DETECTED
     /** You started it, on the phone or the strap: not one the strap noticed or filed as "Activity" by itself. */

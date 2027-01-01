@@ -14,6 +14,7 @@ import java.util.Locale
  * ("Tuesday"), then the date ("Tue 21 Oct"), with the year when it's from an earlier one ("Tue 21 Oct 2025"). The
  * words follow the app's language (res/values/strings_core_days.xml), the weekday and month names the phone's.
  */
+@Suppress("TooManyFunctions")
 object DayWords {
     val TODAY: String get() = Strings.app.get(R.string.core_day_today)
     val YESTERDAY: String get() = Strings.app.get(R.string.core_day_yesterday)
@@ -85,6 +86,10 @@ object DayWords {
     /** A weekday's short name, for a week's strip of bars: "Tue". */
     fun weekdayShort(date: LocalDate, locale: Locale = Locale.getDefault()): String =
         date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+
+    /** A weekday's narrow name, a letter or so, for a week's strip of rings or bars: "T". */
+    fun weekdayNarrow(date: LocalDate, locale: Locale = Locale.getDefault()): String =
+        date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale)
 
     /** The weekday in full with the day and month, for a date further out: "Sunday 22 Nov". */
     fun weekdayDayMonth(date: LocalDate, locale: Locale = Locale.getDefault()): String =

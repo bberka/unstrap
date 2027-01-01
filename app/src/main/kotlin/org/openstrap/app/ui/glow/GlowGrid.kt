@@ -1,15 +1,6 @@
 package org.openstrap.app.ui.glow
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 /*
  * The card grid (spec 2.3): two columns of units, every card one of five sizes, every row one of three shapes.
@@ -119,48 +110,6 @@ fun <T> packGrid(cards: List<kotlin.Pair<CardSize, T>>): List<GridRow<T>> {
         }
     }
     return rows
-}
-
-/** A card on the grid: its size, and how to draw it given a modifier that sets its exact size. */
-class GridCard(val size: CardSize, val content: @Composable (Modifier) -> Unit)
-
-/** One packed row, filling the width it's given. */
-@Composable
-fun GlowGridRow(row: GridRow<GridCard>, modifier: Modifier = Modifier) {
-    fun sized(size: CardSize, m: Modifier = Modifier) = GlowGrid.height(size)?.let { m.height(it) } ?: m
-    when (row) {
-        is GridRow.Full -> row.item.content(sized(row.size, modifier.fillMaxWidth()))
-        is GridRow.Pair -> Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
-            CompositionLocalProvider(LocalSmallTile provides true) {
-                row.left.content(sized(CardSize.Small, Modifier.weight(1f)))
-                row.right.content(sized(CardSize.Small, Modifier.weight(1f)))
-            }
-        }
-        is GridRow.TallPair -> Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
-            row.tall.content(sized(CardSize.Tall, Modifier.weight(1f)))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
-                CompositionLocalProvider(LocalSmallTile provides true) {
-                    row.top.content(Modifier.fillMaxWidth().height(GlowGrid.StackedHeight))
-                    row.bottom.content(Modifier.fillMaxWidth().height(GlowGrid.StackedHeight))
-                }
-            }
-        }
-    }
-}
-
-/**
- * Adds [cards] to a dashboard as grid rows, each row its own block in [pane]. On a wide screen, left and right
- * blocks sit in [GlowScreenList]'s two columns, and the rows fill each column.
- */
-fun GlowBlocks.grid(cards: List<GridCard>, pane: Pane = Pane.Full) {
-    packGrid(cards.map { it.size to it }).forEach { row ->
-        val block: @Composable () -> Unit = { GlowGridRow(row) }
-        when (pane) {
-            Pane.Full -> full(content = block)
-            Pane.Left -> left(content = block)
-            Pane.Right -> right(content = block)
-        }
-    }
 }
 
 /** True inside a Small, a half-width tile in a grid row, so its number takes a Small's size ([BigNumber.GreySmall]). */

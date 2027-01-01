@@ -58,6 +58,7 @@
     <string name="core_today_own_score_not_ready">Tu propia puntuación aún no está lista.</string>
     <string name="core_today_own_score_not_ready_phrase">Tu puntuación no está lista</string>
     <string name="core_today_energy_first_night">La energía empieza después de tu primera noche. El sueño es lo que la recarga.</string>
+    <string name="core_today_energy_none">La banda estuvo quitada demasiado tiempo para mostrar la Energía. Vuelve tras una noche completa con ella puesta.</string>
     <string name="core_today_energy_plenty">Te sobra energía para esta noche.</string>
     <string name="core_today_energy_enough">Tienes suficiente para una tarde tranquila.</string>
     <string name="core_today_energy_low">Te estás quedando sin energía. Irse a la cama temprano ayuda.</string>
@@ -142,11 +143,6 @@
     <string name="core_today_recover_short_by">Listo a las %1$s</string>
     <string name="core_today_recover_short_tomorrow">Listo mañana</string>
     <string name="core_today_recover_short_day">Listo el %1$s</string>
-    <string name="core_today_load_line_learning">Aprendiendo tu habitual</string>
-    <string name="core_today_load_line_above">Carga por encima de tu nivel habitual</string>
-    <string name="core_today_load_line_usual">Carga cercana a tu nivel habitual</string>
-    <string name="core_today_load_line_below">Carga por debajo de tu nivel habitual</string>
-    <string name="core_today_load_line_so_far">Carga hasta ahora hoy</string>
     <string name="core_today_load_word_learning">Aprendiendo</string>
     <string name="core_today_week_first">Las comparaciones semana a semana empiezan el próximo %1$s.</string>
     <string name="core_today_steps_up">Pasos suben %1$d%%</string>
@@ -164,6 +160,7 @@
     <string name="core_today_night_quiet">Hora de relajarse tras un día tranquilo. %1$s.</string>
     <string name="core_today_night_steady">Hora de relajarse tras un día constante. %1$s.</string>
     <string name="core_today_window_first_night">Recuperación y Energía empiezan tras tu primera noche.</string>
+    <string name="core_today_window_none">Hoy aún no hay Recuperación ni Energía. Ambas necesitan una noche completa con la banda puesta.</string>
     <string name="core_today_energy_morning_plenty">La mañana gastó %1$d. Queda de sobra para esta tarde.</string>
     <string name="core_today_energy_morning_enough">La mañana gastó %1$d. Queda suficiente para una tarde tranquila.</string>
     <string name="core_today_energy_morning_low">La mañana gastó %1$d. Queda poca. Acostarte temprano ayuda.</string>

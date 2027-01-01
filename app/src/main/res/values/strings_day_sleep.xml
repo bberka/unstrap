@@ -229,4 +229,22 @@
     <string name="day_sleep_headline_good">Restful night</string>
     <!-- Little deep and REM sleep. -->
     <string name="day_sleep_headline_okay">Okay night</string>
+    <!-- Under the week's average time asleep: how it compares with your sleep goal. "below" is also said of one night. -->
+    <string name="day_sleep_week_above_goal">Above your goal</string>
+    <string name="day_sleep_week_at_goal">At your goal</string>
+    <string name="day_sleep_week_below_goal">Below your goal</string>
+    <!-- Under one night's time asleep, when it reached the goal. -->
+    <string name="day_sleep_week_night_reached">Goal reached</string>
+    <!-- The week's sentence: how many of the nights with sleep reached the goal. One of the four sentences about the night shown may follow. -->
+    <string name="day_sleep_week_all_reached">Every night reached your goal.</string>
+    <string name="day_sleep_week_none_reached">No night reached your goal.</string>
+    <plurals name="day_sleep_week_reached">
+        <item quantity="one"><xliff:g id="reached" example="6">%1$d</xliff:g> of <xliff:g id="nights" example="7">%2$d</xliff:g> nights reached your goal.</item>
+        <item quantity="other"><xliff:g id="reached" example="6">%1$d</xliff:g> of <xliff:g id="nights" example="7">%2$d</xliff:g> nights reached your goal.</item>
+    </plurals>
+    <!-- After the sentence about the goal: the night shown was the week's shortest or longest. -->
+    <string name="day_sleep_week_last_shortest">Last night was the shortest.</string>
+    <string name="day_sleep_week_last_longest">Last night was the longest.</string>
+    <string name="day_sleep_week_that_shortest">That night was the shortest.</string>
+    <string name="day_sleep_week_that_longest">That night was the longest.</string>
 </resources>

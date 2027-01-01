@@ -28,6 +28,7 @@ import org.openstrap.app.data.HealthRepository
 import org.openstrap.app.data.HeartZones
 import org.openstrap.app.data.MaxHeartRates
 import org.openstrap.app.data.RewardsKeeper
+import org.openstrap.app.data.WeightLog
 import org.openstrap.app.data.WorkoutAnalysis
 import org.openstrap.app.data.db.OpenStrapDatabase
 import org.openstrap.app.data.settings.Goals
@@ -96,7 +97,7 @@ class AppRootViewModelTest {
             settings, HealthRepository(dao), dao, strap,
             WorkoutSession(app, dao, settings, strap, maxHeartRates, clock = { clock.now }, scope = scope),
             RewardsKeeper(dao, settings, maxHeartRates), HealthConnectExporter(app, dao),
-            AppUpdater(app, settings, recording = { false }, scope = scope),
+            AppUpdater(app, settings, recording = { false }, scope = scope), WeightLog(dao, settings, scope),
             MutableStateFlow(emptyList<WorkoutAnalysis>()),
             // Its work on the test's own dispatcher: nothing left on another thread finishes into the next test.
             work = main,

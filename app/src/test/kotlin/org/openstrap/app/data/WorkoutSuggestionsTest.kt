@@ -35,6 +35,9 @@ class WorkoutSuggestionsTest {
         val s = WorkoutSuggestions.find(minutes(70 to 10, 140 to 6, 90 to 2, 140 to 6, 70 to 10), 60, 190, emptyList(), HeartZones.STANDARD)
         assertEquals(1, s.size)
         assertEquals(14, s[0].minutes)
+        // Its line keeps the two resting minutes.
+        assertEquals(14, s[0].heart.size)
+        assertEquals(90, s[0].heart[6].bpm)
     }
 
     @Test

@@ -40,7 +40,7 @@ internal object Inset {
 
 /**
  * The corners. Cards follow one rule (36% of the shorter side, capped at 64, smoothing 65: [Card], which lives in
- * GlowLayout), a sheet has a fixed top corner, and what sits inside a card takes [Inner], [Chip] or [Pip]. An icon tile,
+ * GlowLayout), a sheet has a fixed top corner, and what sits inside a card takes [Inner], [Chip] or [Pip]. A menu is [Menu]. An icon tile,
  * an icon button, a day chip and a bar are all [Pill]: only cards are squircles.
  */
 internal object Corner {
@@ -56,6 +56,9 @@ internal object Corner {
 
     /** What sits inside a card or a panel and is not a card: a map, a menu, a goal's or a plan's tile. */
     val Inner: Shape = SquircleShape(16.dp, smoothing = GlowLayout.SMOOTHING)
+
+    /** The small menu beside what opened it, as round as the boards draw it (HaloSummaryMenu, HaloTodayHold). */
+    val Menu: Shape = RoundedCornerShape(24.dp)
 
     /** A tappable label or a field inside a row. */
     val Chip: Shape = SquircleShape(10.dp, smoothing = GlowLayout.SMOOTHING)

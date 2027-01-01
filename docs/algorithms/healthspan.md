@@ -1,6 +1,6 @@
 # Healthspan age
 
-An estimate of how old your habits look, built only from data unstrap already has. **Status: implemented (2026-10-20)** in `data/Healthspan.kt` (the formula) and `data/HealthspanEngine.kt` (loading the data), with §7's examples as unit tests in `HealthspanTest`. [evidence-review.md](evidence-review.md) dropped biological age on 2026-10-18 for three reasons; this document answers each one and lists what is still open. That section of evidence-review.md is now "Healthspan age: implemented".
+An estimate of how old your habits look, built only from data unstrap already has. The code is in `data/Healthspan.kt` (the formula) and `data/HealthspanEngine.kt` (loading the data), with §7's examples as unit tests in `HealthspanTest`. [evidence-review.md](evidence-review.md) first dropped biological age for three reasons. This page answers each one and lists what is still open.
 
 unstrap is a wellness app. This is an estimate for personal insight, not a medical measurement.
 

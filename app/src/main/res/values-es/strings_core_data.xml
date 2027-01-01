@@ -3,8 +3,8 @@
     <string name="core_data_recovery_hrv">%1$s ms, %2$s%% vs tu normal</string>
     <string name="core_data_recovery_resting_hr">%1$s lpm, %2$s vs tu normal</string>
     <string name="core_data_recovery_asleep">%1$s dormido</string>
-    <string name="core_data_recovery_no_debt">Sin deuda de sueño</string>
-    <string name="core_data_recovery_debt">%1$s de deuda de sueño</string>
+    <string name="core_data_recovery_no_shortfall">Todo lo que necesitas</string>
+    <string name="core_data_recovery_shortfall">%1$s menos por noche de media</string>
     <string name="core_data_recovery_lowest_hr">Frecuencia cardíaca más baja %1$s antes de despertarse</string>
     <string name="core_data_recovery_temperature">%1$s °C vs tu normal</string>
     <string name="core_data_recovery_breathing">%1$s/min vs tu normal</string>
@@ -21,7 +21,7 @@
     <string name="core_data_edit_runs_into_sleep">Eso te quita horas de sueño a las %1$s.</string>
     <string name="core_data_vo2_needs_age">Necesita una edad entre 20 y 79 años.</string>
     <string name="core_data_vo2_needs_sex">Necesita tu sexo, porque la ecuación es distinta para mujeres y hombres.</string>
-    <string name="core_data_vo2_needs_body">Necesita un peso y una altura ingresados en los últimos 90 días.</string>
+    <string name="core_data_vo2_needs_body">Necesita un pesaje de los últimos 90 días y tu altura.</string>
     <string name="core_data_vo2_needs_activity">Responde la pregunta de actividad, que se hace cada 6 meses.</string>
     <string name="core_data_vo2_medication">No se muestra con betabloqueantes ni durante el embarazo, porque entonces la frecuencia cardíaca en reposo no refleja la condición física.</string>
     <string name="core_data_vo2_needs_resting_hr">Necesita al menos 5 noches de frecuencia cardíaca en reposo en las últimas 2 semanas.</string>

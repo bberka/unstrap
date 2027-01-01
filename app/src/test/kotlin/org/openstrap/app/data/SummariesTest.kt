@@ -34,6 +34,15 @@ class SummariesTest {
     }
 
     @Test
+    fun restingHrFallbackNeedsSixHoursOfMinutes() {
+        val enough = (0 until 360).map { i -> i * 60L to if (i in 100..200) 52 else 75 }
+        assertEquals(Summaries.estimateRestingHr(enough), Summaries.restingHrFallback(enough))
+        assertEquals(52, Summaries.restingHrFallback(enough))
+        assertNull(Summaries.restingHrFallback(enough.take(359)))
+        assertNull(Summaries.restingHrFallback(emptyList()))
+    }
+
+    @Test
     fun restingHrIsLowestSustainedAverage() {
         val series = (0 until 120).map { i -> i * 60L to if (i in 40..80) 52 else 75 }
         assertEquals(52, Summaries.estimateRestingHr(series))

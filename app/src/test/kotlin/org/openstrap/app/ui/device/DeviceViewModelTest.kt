@@ -37,7 +37,9 @@ import org.openstrap.app.device.StrapController
 import org.openstrap.app.device.WorkoutState
 import org.openstrap.app.export.AutoBackup
 import org.openstrap.app.health.HealthConnectAutoSync
+import org.openstrap.app.data.WeightLog
 import org.openstrap.app.health.HealthConnectExporter
+import org.openstrap.app.health.HealthConnectWeight
 import org.openstrap.app.testing.endMain
 import org.openstrap.app.testing.inMemoryDb
 import org.robolectric.RobolectricTestRunner
@@ -68,10 +70,12 @@ class DeviceViewModelTest {
         db = inMemoryDb()
         val strap = recordingStrap()
         val exporter = HealthConnectExporter(context, db.healthDao())
+        val log = WeightLog(db.healthDao(), settings, scope)
         vm = DeviceViewModel(
             settings, strap, CompanionLink(context, settings), { emptyFlow() }, backups,
             AutoBackup(context, settings, flowOf(true), MutableStateFlow<WorkoutState>(WorkoutState.Idle), backups),
-            exporter, HealthConnectAutoSync(context, settings, exporter, strap, scope), sampleData = {},
+            exporter, HealthConnectAutoSync(context, settings, exporter, strap, log, scope),
+            HealthConnectWeight(exporter.weightSource, settings, log, scope, context.packageName), sampleData = {},
         )
     }
 

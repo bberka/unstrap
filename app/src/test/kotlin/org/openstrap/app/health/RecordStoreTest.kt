@@ -59,9 +59,8 @@ class RecordStoreTest {
             records.removeAll { it.metadata.id in ids }
         }
 
-        override suspend fun deleteClientIds(type: KClass<out Record>, clientIds: List<String>) {
-            calls += "deleteClientIds"
-            records.removeAll { it.metadata.clientRecordId in clientIds }
+        override suspend fun deleteClientIds(type: KClass<out Record>, ids: List<String>) {
+            records.removeAll { it.metadata.clientRecordId in ids }
         }
 
         override suspend fun deleteRange(type: KClass<out Record>, range: TimeRangeFilter) {
@@ -108,13 +107,33 @@ class RecordStoreTest {
             }
             override suspend fun ownRecords(type: KClass<out Record>, range: TimeRangeFilter): List<Record>? = emptyList()
             override suspend fun deleteIds(type: KClass<out Record>, ids: List<String>) = Unit
-            override suspend fun deleteClientIds(type: KClass<out Record>, clientIds: List<String>) = Unit
+            override suspend fun deleteClientIds(type: KClass<out Record>, ids: List<String>) = Unit
             override suspend fun deleteRange(type: KClass<out Record>, range: TimeRangeFilter) = Unit
         }
         val one = listOf(sleep(1000, "openstrap:sleep:1000"))
-        val writers = List(4) { async { slow.writeSerially(lock, one, listOf(SleepSessionRecord::class to range)) } }
+        val writers = List(4) { async { slow.writeSerially(lock) { RecordBatch(one, listOf(SleepSessionRecord::class to range)) } } }
         writers.awaitAll()
         assertTrue(!overlapped)
+    }
+
+    @Test fun `a write waiting for another reads the database after it, so older records never land last`() = runTest {
+        val lock = Mutex()
+        val store = FakeStore(emptyList())
+        var inDatabase = "old"
+        suspend fun write() = store.writeSerially(lock) {
+            val read = inDatabase
+            yield()
+            RecordBatch(listOf(sleep(1000, "openstrap:sleep:$read")), listOf(SleepSessionRecord::class to range))
+        }
+        lock.lock()
+        val first = async { write() }
+        val second = async { write() }
+        yield()
+        // Both were asked for before this change, and neither may write what was there before it.
+        inDatabase = "new"
+        lock.unlock()
+        awaitAll(first, second)
+        assertEquals(setOf("openstrap:sleep:new"), store.records.map { it.metadata.clientRecordId }.toSet())
     }
 
     private val device = androidx.health.connect.client.records.metadata.Device(type = 0)

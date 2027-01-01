@@ -14,9 +14,12 @@ import org.openstrap.app.ui.glow.CardSize
 
 /**
  * A card on Today. [label] names it in Edit Today (empty for the cards it doesn't list). Only [editable] cards can be
- * hidden, only [pinnable] ones pinned under the hero: those that make sense at any time of day.
+ * hidden, only [pinnable] ones pinned under the hero: those that make sense at any time of day. An [optIn] one is off
+ * until its switch is turned on, or it's pinned.
  */
-enum class TodayCard(@StringRes private val labelRes: Int?, val editable: Boolean = true, val pinnable: Boolean = false) {
+enum class TodayCard(
+    @StringRes private val labelRes: Int?, val editable: Boolean = true, val pinnable: Boolean = false, val optIn: Boolean = false,
+) {
     Hero(null, editable = false),
     Suggestion(R.string.day_card_suggestion, editable = false),
     Alerts(R.string.day_card_alerts, editable = false),
@@ -42,10 +45,10 @@ enum class TodayCard(@StringRes private val labelRes: Int?, val editable: Boolea
     Workout(R.string.day_card_workout),
     Week(R.string.day_card_week, pinnable = true),
     HabitAge(R.string.day_card_habit_age, pinnable = true),
-    /** Logged body weight with a 30-day trend chart and a quick log button; pinnable and hideable in Edit Today. */
-    Weight(R.string.day_card_weight, pinnable = true),
     /** Start a workout (spec 4.2): a strip above Edit Today, opening Ready with your usual sport. */
     StartWorkout(R.string.day_card_start_workout),
+    /** Your weight and how it moved over 30 days (board HaloTodayWeight), above Your week. */
+    Weight(R.string.day_card_weight, pinnable = true, optIn = true),
     EditToday(null, editable = false),
     ;
 
@@ -76,6 +79,8 @@ data class TodayFacts(
      * it to keep it every day, but never before there's a first estimate ([applyEdits]' unavailable).
      */
     val healthspan: Boolean = false,
+    /** Edit Today shows the Weight card ([TodayEdits.hides]), which it doesn't until it's switched on. */
+    val weight: Boolean = false,
     /**
      * Before there is anything to plan with: no strap paired, the first sync, the first day. Today then ends with its
      * body list, with no week, Start a workout or Edit Today (boards HaloTodayNoStrap, HaloTodayLoading, HaloTodayFirstDay).
@@ -123,7 +128,7 @@ fun todayCards(moment: Moment?, facts: TodayFacts, morning: Boolean = true): Lis
         // Energy and Heart rate as a pair, Steps wide under them (board HaloTodayNight).
         Moment.Night -> pair(TodayCard.Charge, TodayCard.HeartRate) + wide(TodayCard.Activity) + strip(TodayCard.LastNight)
     }
-    // Things that need an answer come straight under the hero; the week and Habit Age close the list, then Start a
+    // Things that need an answer come straight under the hero; weight, the week and Habit Age close the list, then Start a
     // workout, except where the hero is the workout or has Start of its own, and at night (spec 4.2).
     return fitRows(
         listOfNotNull(
@@ -131,9 +136,9 @@ fun todayCards(moment: Moment?, facts: TodayFacts, morning: Boolean = true): Lis
             strip(TodayCard.Suggestion).takeIf { facts.suggestion && facts.isToday },
             strip(TodayCard.Alerts).takeIf { facts.alerts },
         ) + own + listOfNotNull(
+            wide(TodayCard.Weight).takeIf { facts.weight && !facts.bare },
             wide(TodayCard.Week).takeIf { !facts.bare },
             wide(TodayCard.HabitAge).takeIf { facts.healthspan && !facts.bare },
-            wide(TodayCard.Weight).takeIf { !facts.bare },
             strip(TodayCard.StartWorkout).takeIf {
                 !facts.bare && facts.isToday && m != Moment.During && m != Moment.WorkoutWindow && m != Moment.Night
             },
@@ -183,20 +188,30 @@ private fun pinnedSlots(card: TodayCard): List<TodaySlot> = when (card) {
     else -> listOf(TodaySlot(card, CardSize.Wide))
 }
 
-/** What Edit Today changed: cards [hidden], and up to [MAX_PINS] [pinned] under the hero, first pinned first. */
-data class TodayEdits(val hidden: Set<TodayCard> = emptySet(), val pinned: List<TodayCard> = emptyList()) {
+/**
+ * What Edit Today changed: cards [hidden], up to [MAX_PINS] [pinned] under the hero, first pinned first, and the ones
+ * off to begin with ([TodayCard.optIn]) that were switched on ([shown]).
+ */
+data class TodayEdits(
+    val hidden: Set<TodayCard> = emptySet(), val pinned: List<TodayCard> = emptyList(), val shown: Set<TodayCard> = emptySet(),
+) {
+    /** Whether [card]'s switch is off. */
+    fun hides(card: TodayCard): Boolean = if (card.optIn) card !in shown && card !in pinned else card in hidden
+
     /** Pins [card], or unpins it. A third pin does nothing, and a pinned card is never hidden. */
     fun togglePin(card: TodayCard): TodayEdits = when {
         card in pinned -> copy(pinned = pinned - card)
         !card.pinnable || pinned.size >= MAX_PINS -> this
-        else -> TodayEdits(hidden - card, pinned + card)
+        // Unpinned again, a card that was off stays on Today.
+        else -> TodayEdits(hidden - card, pinned + card, if (card.optIn) shown + card else shown)
     }
 
     /** Hides [card], or shows it again. Hiding a pinned card unpins it. */
     fun toggleHidden(card: TodayCard): TodayEdits = when {
-        card in hidden -> copy(hidden = hidden - card)
         !card.editable -> this
-        else -> TodayEdits(hidden + card, pinned - card)
+        card.optIn -> if (hides(card)) copy(shown = shown + card) else copy(pinned = pinned - card, shown = shown - card)
+        card in hidden -> copy(hidden = hidden - card)
+        else -> copy(hidden = hidden + card, pinned = pinned - card)
     }
 
     fun canPin(card: TodayCard) = card.pinnable && (card in pinned || pinned.size < MAX_PINS)
@@ -213,10 +228,12 @@ data class TodayEdits(val hidden: Set<TodayCard> = emptySet(), val pinned: List<
         const val MAX_PINS = 2
 
         /** From the names the settings store keeps; unknown names (a card since renamed) drop out. */
-        fun parse(hidden: List<String>?, pinned: List<String>?): TodayEdits {
+        fun parse(hidden: List<String>?, pinned: List<String>?, shown: List<String>? = null): TodayEdits {
             fun cards(names: List<String>?) = names.orEmpty().mapNotNull { n -> TodayCard.entries.firstOrNull { it.name == n } }
             val pins = cards(pinned).filter { it.pinnable }.distinct().take(MAX_PINS)
-            return TodayEdits(cards(hidden).filter { it.editable && it !in pins }.toSet(), pins)
+            return TodayEdits(
+                cards(hidden).filter { it.editable && !it.optIn && it !in pins }.toSet(), pins, cards(shown).filter { it.optIn }.toSet(),
+            )
         }
     }
 }
@@ -233,7 +250,7 @@ fun applyEdits(slots: List<TodaySlot>, edits: TodayEdits, moment: Moment?, unava
     val pins = edits.pinned.filter { it != heroSubject(moment) && it !in unavailable }
     // Load's pin brings To recover along unless it's hidden; a pin of To recover under Load's is that same pair.
     fun group(card: TodayCard) =
-        if (card == TodayCard.LoadToday && TodayCard.Recover !in edits.hidden) listOf(card, TodayCard.Recover) else listOf(card)
+        if (card == TodayCard.LoadToday && !edits.hides(TodayCard.Recover)) listOf(card, TodayCard.Recover) else listOf(card)
     val units = pins.filter { !(it == TodayCard.Recover && TodayCard.LoadToday in pins) }.map(::group)
     val taken = units.flatten().toSet()
     val pieces = units.map { cards ->
@@ -252,7 +269,7 @@ fun applyEdits(slots: List<TodaySlot>, edits: TodayEdits, moment: Moment?, unava
             i++
         }
     }
-    val rest = slots.filter { it.card !in edits.hidden && it.card !in taken }
+    val rest = slots.filter { !edits.hides(it.card) && it.card !in taken }
     val urgent = setOf(TodayCard.Hero, TodayCard.Suggestion, TodayCard.Alerts)
     val at = rest.indexOfFirst { it.card !in urgent }.let { if (it < 0) rest.size else it }
     return fitRows(rest.take(at) + pinned + fitRows(rest.drop(at)))

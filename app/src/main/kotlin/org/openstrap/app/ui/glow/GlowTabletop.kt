@@ -1,23 +1,20 @@
 package org.openstrap.app.ui.glow
 
+import org.openstrap.app.presentation.DayClock
 import org.openstrap.app.ui.theme.Space
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.openstrap.app.R
 import org.openstrap.app.ui.dashboard.DayUiState
 import org.openstrap.app.ui.theme.Ink
@@ -66,7 +63,7 @@ fun GlowTabletopHeart(
                         bucket(state.heartRate, state.dayStart..state.dayEnd, 5 * 60)
                     }
                     val resources = LocalResources.current
-                    GlowLineChart(values, height = GlowLayout.ChartHeight, labels = listOf("00", "06", "12", "18", "24")) { _, v ->
+                    GlowLineChart(values, height = GlowLayout.ChartHeight, labels = DayClock.HOUR_LABELS) { _, v ->
                         resources.getString(R.string.glow_tabletop_bpm, v.toInt())
                     }
                 }

@@ -211,7 +211,7 @@ class FirmwareViewModel(
         _step.update { if (it.isBusy()) it else next }
     }
 
-    /** Problems that make an image look wrong for this strap (docs/protocol/03 §2.2, advisory). */
+    /** Problems that make an image look wrong for this strap (advisory). */
     private fun trailerWarnings(bytes: ByteArray, trailer: HmfwTrailer?, type: Int): List<String> = buildList {
         if (trailer == null || type != FirmwareType.FIRMWARE) return@buildList
         if (trailer.pnpId != StrapIdentity.PRODUCT_ID) {

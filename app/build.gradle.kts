@@ -78,7 +78,7 @@ android {
         // to try a branch on a phone with its own data while the release stays as it is.
         debug {
             // en-XA (accented and longer, so text still in Kotlin or text that clips stands out) and ar-XB (right to
-            // left) can be picked as the phone's language on a debug build (docs/audits/2026-11-04-i18n-plan.md).
+            // left) can be picked as the phone's language on a debug build.
             isPseudoLocalesEnabled = true
             if (providers.gradleProperty("demoApp").isPresent) applicationIdSuffix = ".demo"
             if (providers.gradleProperty("devApp").isPresent) {
@@ -194,8 +194,8 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-// The backtest harness (BacktestReplay, docs/algorithms/readiness-calibration.md):
-// ./gradlew testDebugUnitTest --tests '*BacktestReplay*' -Pbacktest=/path/openstrap.db [-PbacktestProfile=1990,Male]
+// The backtest harness (BacktestReplay, Backtest.kt):
+// ./gradlew testDebugUnitTest --tests '*BacktestReplay*' -Pbacktest=/path/openstrap.db [-PbacktestProfile=1990,Male,450]
 // Source scan tests read app/src/main from here, so they do not depend on the working directory.
 // `-PtestLocale=de-DE` runs the suite under that locale and a zone with a non whole hour offset, which flushes out
 // formatting that ignores the locale and dates that assume a whole hour offset.
@@ -208,7 +208,7 @@ tasks.withType<Test>().configureEach {
     // A failure prints its message and the assertion's values, so a CI only failure can be read from the log.
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     // Robolectric's SQLite is native: its 'localtime' follows the process's TZ, not Java's default zone or a test's
-    // ZoneRule. UTC on every machine, so a day grouped in SQL is the same day on a Mac in Dubai and on CI.
+    // ZoneRule. UTC on every machine, so a day grouped in SQL is the same day on any Mac and on CI.
     environment("TZ", "UTC")
     testLocale?.let { tag ->
         val locale = Locale.forLanguageTag(tag)
@@ -226,9 +226,9 @@ dependencies {
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
-    implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.tooling.preview)
 
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)

@@ -20,7 +20,6 @@
     <ID>ImplicitDefaultLocale:DfuSession.kt:DfuSession$"Step %02X failed: %s".format(command, DfuCode.describe(r.code))</ID>
     <ID>ImplicitDefaultLocale:DfuSession.kt:DfuSession$"Step %02X took too long".format(command)</ID>
     <ID>ImplicitDefaultLocale:DfuSession.kt:DfuSession$"Unexpected reply to %02X".format(cmd)</ID>
-    <ID>ImplicitDefaultLocale:GdspClient.kt:GdspClient$"%02x %s".format(it.opcode, it.status)</ID>
     <ID>ImplicitDefaultLocale:GdspClient.kt:GdspTimeoutException$"no reply to GDSP command %02x".format(op)</ID>
     <ID>MagicNumber:ActivityLayout.kt:ActivityLayout$0xFF</ID>
     <ID>MagicNumber:ActivityLayout.kt:ActivityLayout$4</ID>
@@ -154,7 +153,6 @@
     <ID>MagicNumber:GdspClient.kt:31</ID>
     <ID>MagicNumber:GdspClient.kt:8</ID>
     <ID>MagicNumber:GdspClient.kt:GdspClient$0xFF</ID>
-    <ID>MagicNumber:GdspClient.kt:GdspClient$300</ID>
     <ID>MagicNumber:Readiness.kt:ReadinessCodec$100</ID>
     <ID>MagicNumber:Readiness.kt:ReadinessCodec$22</ID>
     <ID>MagicNumber:Readiness.kt:ReadinessCodec$220</ID>
@@ -202,10 +200,8 @@
     <ID>MagicNumber:Settings.kt:SettingsCodec$4</ID>
     <ID>MagicNumber:Settings.kt:SettingsCodec$6</ID>
     <ID>MagicNumber:Settings.kt:SettingsCodec$8</ID>
-    <ID>MagicNumber:SportSession.kt:SportSession$240</ID>
     <ID>MagicNumber:SportSession.kt:SportSession$255</ID>
     <ID>MagicNumber:SportSession.kt:SportSession$3</ID>
-    <ID>MagicNumber:SportSession.kt:SportSession$30</ID>
     <ID>MagicNumber:SportSession.kt:SportSession$4</ID>
     <ID>MagicNumber:SportSession.kt:SportSession$5</ID>
     <ID>MagicNumber:SportSession.kt:SportSession$6</ID>
@@ -225,7 +221,6 @@
     <ID>MaxLineLength:DeviceFeatures.kt:DeviceFeatures$listOf(version, mask, algorithm, group1?.contentHashCode(), group2?.contentHashCode(), group4?.contentHashCode(), group16?.contentHashCode()).hashCode()</ID>
     <ID>MaxLineLength:FindDevice.kt:FindDevice$/** Zepp's continuous find. Not answered, and on fw 3.25 the strap doesn't vibrate for it (retested alone 2026-10-21); OpenStrap uses [BUZZ]. */</ID>
     <ID>MaxLineLength:Firmware.kt:DfuReply$Protocol : DfuReply</ID>
-    <ID>MaxLineLength:GdspClient.kt:GdspClient$* One workout (04 §3.16, `xyk.java:60-150`): START(5, cursor) for the summary, then START(6, same cursor) for its detail. The next cursor is the summary's time + 1 s.</ID>
     <ID>MaxLineLength:GdspClient.kt:WorkoutFetch.Workout$data</ID>
     <ID>MaxLineLength:Readiness.kt:ReadinessCodec$val score = r.u8()</ID>
     <ID>MaxLineLength:Settings.kt:Setting$if (type == SettingsCodec.TYPE_STRING || type == SettingsCodec.TYPE_STRING_ENUM) raw.toString(Charsets.UTF_8).substringBefore('\u0000') else null</ID>
@@ -245,7 +240,6 @@
     <ID>ReturnCount:Firmware.kt:HmfwTrailer.Companion$fun read: HmfwTrailer?</ID>
     <ID>ReturnCount:GdspClient.kt:GdspClient$suspend fun fetch: GdspFetch</ID>
     <ID>ReturnCount:GdspClient.kt:GdspClient$suspend fun fetchWorkout: WorkoutFetch</ID>
-    <ID>ReturnCount:GdspClient.kt:GdspClient$suspend fun transfer: Pair&lt;ByteArray, Long?&gt;?</ID>
     <ID>ReturnCount:Readiness.kt:ReadinessCodec$fun parseScores: List&lt;StrapReadiness&gt;?</ID>
     <ID>ReturnCount:RecordParsers.kt:private fun isSpo2Versioned: Boolean</ID>
     <ID>ReturnCount:Services.kt:HealthAlert.Companion$fun parse: HealthAlert?</ID>

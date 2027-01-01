@@ -15,11 +15,13 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.openstrap.app.data.db.AppWorkout
+import org.openstrap.app.data.db.AppWorkoutHeartRate
 import org.openstrap.app.data.db.BreathRate
 import org.openstrap.app.data.db.HeartRateSample
 import org.openstrap.app.data.db.OpenStrapDatabase
@@ -30,9 +32,11 @@ import org.openstrap.app.data.db.SleepStage
 import org.openstrap.app.data.db.Spo2Sample
 import org.openstrap.app.data.db.SportEffectRow
 import org.openstrap.app.data.db.Workout
+import org.openstrap.app.data.db.WorkoutHeartRate
 import org.openstrap.app.testing.inMemoryDb
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -63,6 +67,56 @@ class HealthConnectRoundTripTest {
         assertEquals(listOf("openstrap:hr:${100 * h}", "openstrap:hr:${101 * h}"), records.map { it.metadata.clientRecordId })
         assertEquals(at, records.flatMap { r -> r.samples.map { it.time.epochSecond } })
         assertEquals(Instant.ofEpochSecond(100 * h), records.first().startTime)
+    }
+
+    @Test fun `a workout's readings take the place of the minutes they cover`() = runTest {
+        val start = 100 * h + 600
+        dao.insertHeartRateIfMissing((0 until 4).map { HeartRateSample(100 * h + 540 + it * 60, 70) })
+        // Two whole minutes a second apart, then three readings of the next before the strap was lost.
+        dao.insertAppWorkouts(listOf(AppWorkout(start = start, end = start + 600, sportType = 1)))
+        dao.insertAppWorkoutHeartRate((0L until 123L).map { AppWorkoutHeartRate(start, start + it, 140) })
+        val samples = exporter.heartRate(start, start + 60).flatMap { (it as HeartRateRecord).samples }
+        assertEquals(1 + 123, samples.size)
+        assertEquals(listOf(70L, 140L), listOf(samples.first().beatsPerMinute, samples[1].beatsPerMinute))
+        assertEquals(samples.map { it.time }.sorted(), samples.map { it.time })
+    }
+
+    @Test fun `what a trim cut off a workout keeps its minutes`() = runTest {
+        val start = 100 * h
+        dao.insertHeartRateIfMissing((0L until 40L).map { HeartRateSample(start + it * 60, 70) })
+        // Recorded for 30 minutes, shown from minute 5 to 20, with the strap's own session beside it.
+        dao.insertAppWorkouts(
+            listOf(AppWorkout(start = start, end = start + 1200, sportType = 1, recordedEnd = start + 1800, shownStart = start + 300)),
+        )
+        dao.insertAppWorkoutHeartRate((0L..1800L).map { AppWorkoutHeartRate(start, start + it, 140) })
+        dao.insertWorkouts(listOf(strap(start + 10, start + 1800)))
+        dao.insertWorkoutHeartRate((10L..1980L).map { WorkoutHeartRate(start + 10, start + it, 150) })
+        val samples = exporter.heartRate(start, start + 60).flatMap { (it as HeartRateRecord).samples }
+        val (workout, minutes) = samples.partition { it.beatsPerMinute != 70L }
+        assertEquals((300L..1200L).map { start + it }, workout.map { it.time.epochSecond })
+        assertEquals(setOf(140L), workout.map { it.beatsPerMinute }.toSet())
+        // Minute 20 starts on the workout's last second, which is the workout's.
+        assertEquals((0L until 40L).filter { it !in 5L..20L }.map { start + it * 60 }, minutes.map { it.time.epochSecond })
+    }
+
+    @Test fun `the strap's three minutes past a workout's end stay out`() = runTest {
+        val start = 100 * h
+        dao.insertWorkouts(listOf(strap(start, start + 600)))
+        dao.insertWorkoutHeartRate((0L..780L).map { WorkoutHeartRate(start, start + it, 150) })
+        val samples = exporter.heartRate(start, start + 60).flatMap { (it as HeartRateRecord).samples }
+        assertEquals(start + 600, samples.last().time.epochSecond)
+    }
+
+    @Test fun `a workout read back is a row a minute`() {
+        val readings = (0L until 60L).map { HeartRateSample(100 * h + it, if (it < 30) 120 else 130) } + HeartRateSample(100 * h + 60, 71)
+        assertEquals(listOf(HeartRateSample(100 * h, 125), HeartRateSample(100 * h + 60, 71)), withoutWorkoutReadings(readings))
+    }
+
+    @Test fun `hours full of workout readings are written over more calls`() = runTest {
+        dao.insertAppWorkouts(listOf(AppWorkout(start = 100 * h, end = 110 * h, sportType = 1)))
+        dao.insertAppWorkoutHeartRate((0L until 10 * h).map { AppWorkoutHeartRate(100 * h, 100 * h + it, 140) })
+        val batches = batches(exporter.heartRate(100 * h, 110 * h - 1))
+        assertEquals(listOf(8, 2), batches.map { it.size })
     }
 
     private val strapNight = SleepSession(100 * h, 108 * h, day = 0, score = 80)
@@ -119,6 +173,86 @@ class HealthConnectRoundTripTest {
         import(sleep(124 * h, 132 * h, 124 * h, listOf(stage)))
         assertEquals(listOf(100 * h, 124 * h), sessions().map { it.start })
         assertEquals(listOf(124 * h to 130 * h), dao.sleepStagesOnce(124 * h).map { it.start to it.end })
+    }
+
+    private fun stage(start: Long, end: Long, stage: Int, night: Long = strapNight.start) = SleepStage(start, end, night, stage)
+
+    private suspend fun exportedSleep() = exporter.sleep(100 * h, 140 * h, now = 5_000).map { it as SleepSessionRecord }
+
+    /** Each stage's start and end in seconds after [strapNight]'s start, with its type. */
+    private fun SleepSessionRecord.spans() =
+        stages.map { Triple(it.startTime.epochSecond - 100 * h, it.endTime.epochSecond - 100 * h, it.stage) }
+
+    @Test fun `a stage under a minute is exported up to the next one, not over it`() = runTest {
+        dao.insertSleepSessions(listOf(strapNight))
+        dao.insertSleepStages(
+            listOf(
+                stage(100 * h, 101 * h, SleepStage.LIGHT),
+                // 20 seconds with the next right after it, then an old row of no length with a minute's gap to the next.
+                stage(101 * h, 101 * h + 20, SleepStage.AWAKE),
+                stage(101 * h + 20, 102 * h, SleepStage.DEEP),
+                stage(102 * h, 102 * h, SleepStage.AWAKE),
+                stage(102 * h + 60, 108 * h, SleepStage.REM),
+            ),
+        )
+        assertEquals(
+            listOf(
+                Triple(0L, h, SleepSessionRecord.STAGE_TYPE_LIGHT),
+                Triple(h, h + 20, SleepSessionRecord.STAGE_TYPE_AWAKE),
+                Triple(h + 20, 2 * h, SleepSessionRecord.STAGE_TYPE_DEEP),
+                Triple(2 * h, 2 * h + 60, SleepSessionRecord.STAGE_TYPE_AWAKE),
+                Triple(2 * h + 60, 8 * h, SleepSessionRecord.STAGE_TYPE_REM),
+            ),
+            exportedSleep().single().spans(),
+        )
+    }
+
+    @Test fun `stages over the same time are exported one after the other`() = runTest {
+        dao.insertSleepSessions(listOf(strapNight))
+        dao.insertSleepStages(
+            listOf(
+                stage(100 * h, 103 * h, SleepStage.LIGHT),
+                stage(102 * h, 105 * h, SleepStage.DEEP),
+                stage(103 * h, 104 * h, SleepStage.REM),
+                stage(105 * h, 109 * h, SleepStage.LIGHT),
+            ),
+        )
+        assertEquals(
+            listOf(
+                Triple(0L, 3 * h, SleepSessionRecord.STAGE_TYPE_LIGHT),
+                Triple(3 * h, 5 * h, SleepSessionRecord.STAGE_TYPE_DEEP),
+                Triple(5 * h, 8 * h, SleepSessionRecord.STAGE_TYPE_LIGHT),
+            ),
+            exportedSleep().single().spans(),
+        )
+    }
+
+    @Test fun `a stage that ends before it starts doesn't stop the night`() = runTest {
+        dao.insertSleepSessions(listOf(strapNight))
+        // As the demo data can write it: awake for minus two minutes, with the next stage starting where that ends.
+        dao.insertSleepStages(
+            listOf(
+                stage(100 * h, 101 * h, SleepStage.LIGHT),
+                stage(101 * h, 101 * h - 120, SleepStage.AWAKE),
+                stage(101 * h - 120, 108 * h, SleepStage.DEEP),
+            ),
+        )
+        assertEquals(
+            listOf(Triple(0L, h, SleepSessionRecord.STAGE_TYPE_LIGHT), Triple(h, 8 * h, SleepSessionRecord.STAGE_TYPE_DEEP)),
+            exportedSleep().single().spans(),
+        )
+    }
+
+    @Test fun `a night Health Connect refuses is left out and the others still go`() = runTest {
+        val broken = SleepSession(120 * h, 120 * h, day = 1)
+        dao.insertSleepSessions(listOf(strapNight, broken, SleepSession(124 * h, 132 * h, day = 2)))
+        assertEquals(
+            listOf("openstrap:sleep:${100 * h}", "openstrap:sleep:${124 * h}"),
+            exportedSleep().map { it.metadata.clientRecordId },
+        )
+        // The log says a night was left out, and nothing about which or when.
+        val logged = ShadowLog.getLogsForTag("unstrap").map { it.msg }.single { "Health Connect" in it }
+        assertFalse(logged, logged.any { it.isDigit() })
     }
 
     @Test fun `the strap's start is read from an exported sleep's id`() {
@@ -254,7 +388,7 @@ class HealthConnectRoundTripTest {
             override suspend fun insert(records: List<Record>) = Unit
             override suspend fun ownRecords(type: kotlin.reflect.KClass<out Record>, range: androidx.health.connect.client.time.TimeRangeFilter) = listOf<Record>(written, phone)
             override suspend fun deleteIds(type: kotlin.reflect.KClass<out Record>, ids: List<String>) { deleted += ids.map { it } }
-            override suspend fun deleteClientIds(type: kotlin.reflect.KClass<out Record>, clientIds: List<String>) { deleted += clientIds.map { it } }
+            override suspend fun deleteClientIds(type: kotlin.reflect.KClass<out Record>, ids: List<String>) = Unit
             override suspend fun deleteRange(type: kotlin.reflect.KClass<out Record>, range: androidx.health.connect.client.time.TimeRangeFilter) = Unit
         }
         // Nothing of the strap's is written any more: only its own session goes, the phone's stays.

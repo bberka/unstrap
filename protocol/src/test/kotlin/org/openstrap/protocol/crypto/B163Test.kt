@@ -3,6 +3,7 @@ package org.openstrap.protocol.crypto
 import org.bouncycastle.asn1.sec.SECNamedCurves
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigInteger
@@ -57,5 +58,14 @@ class B163Test {
         val g = B163.encodePoint(B163.G)
         assertEquals(0x36.toByte(), g[0])
         assertEquals(0x00.toByte(), g[23])
+    }
+
+    @Test
+    fun aPeerPointOutsideTheOrderNSubgroupIsRejected() {
+        // (0, sqrt(b)) has order 2: on the curve, but an odd private key would turn it into a shared X of zero.
+        val orderTwo = B163.Point(BigInteger.ZERO, BigInteger("2c25b85badf8927593d21c366da89c03969f34da5", 16))
+        assertTrue(B163.isOnCurve(orderTwo))
+        assertThrows(IllegalArgumentException::class.java) { B163.decodePoint(B163.encodePoint(orderTwo)) }
+        assertThrows(IllegalArgumentException::class.java) { B163.sharedSecret(BigInteger.ONE, B163.encodePoint(orderTwo)) }
     }
 }

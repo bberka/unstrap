@@ -24,7 +24,7 @@ import org.openstrap.app.ui.glow.packGrid
  * phone and on two columns, and Today's rows keep the grid's rules (2.4): no lone Small, no pair right after a pair.
  */
 class TodayLooksTest {
-    private val allFacts = TodayFacts(suggestion = true, alerts = true, workout = true, healthspan = true)
+    private val allFacts = TodayFacts(suggestion = true, alerts = true, workout = true, healthspan = true, weight = true)
 
     /** The three ways Today is laid out: a phone, two columns, and two columns with the Small pairs across both. */
     private val layouts = listOf(false to false, true to false, true to true)
@@ -51,7 +51,8 @@ class TodayLooksTest {
 
     /** Today as the screen builds it. */
     private fun today(
-        m: Moment, facts: TodayFacts, edits: TodayEdits = TodayEdits(), live: Boolean = false, wide: Boolean = false, across: Boolean = false,
+        m: Moment, facts: TodayFacts, edits: TodayEdits = TodayEdits(shown = setOf(TodayCard.Weight)),
+        live: Boolean = false, wide: Boolean = false, across: Boolean = false,
     ) = varyLooks(applyEdits(todayCards(m, facts), edits, m), m, live, wide, across)
 
     private fun look(tier: Tier, hue: Hue, picture: PictureKind?, shape: Shape = Shape.Card) = CardLook(tier, hue, shape, picture)
@@ -82,7 +83,7 @@ class TodayLooksTest {
             TodayCard.HeartRate to PictureKind.Line, Activity to PictureKind.HourlyBars,
             Recovery to PictureKind.WeekDots, LoadToday to PictureKind.LevelFill, TodayCard.Recover to PictureKind.CountdownRing,
             Week to PictureKind.WeekRings, TodayCard.HabitAge to PictureKind.AgeScale,
-            TodayCard.Weight to PictureKind.WeightTrend,
+            TodayCard.Weight to PictureKind.WeightLine,
             TodayCard.Charge to PictureKind.Curve,
         )
         val seen = mutableSetOf<TodayCard>()

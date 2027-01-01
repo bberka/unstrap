@@ -15,6 +15,9 @@ object SportGroups {
     /** Free training, the sport that stands for anything not listed (the strap's Activity is the same). */
     private val OTHER = setOf(5, 16, Workouts.GENERIC_ACTIVITY)
 
+    /** Whether a workout of [type] can be given a name of its own: a free training, whose sport says nothing. */
+    fun canName(type: Int): Boolean = type in OTHER
+
     /** The section [type] is in. */
     fun of(type: Int): SportGroup = if (type in OTHER) SportGroup.Other else when (Workouts.family(type)) {
         Workouts.Family.Distance -> SportGroup.Distance

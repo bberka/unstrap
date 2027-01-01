@@ -4,6 +4,7 @@ import org.openstrap.app.ui.theme.OnSurface
 import org.openstrap.app.ui.theme.IconSize
 import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.R
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import org.openstrap.app.presentation.dotFormat
@@ -45,15 +46,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.openstrap.app.data.DailyMetric
-import org.openstrap.app.data.DayStat
-import org.openstrap.app.data.History
 import org.openstrap.app.data.Recovery
 import org.openstrap.app.data.RecoveryResult
 import org.openstrap.app.data.SleepEdits
 import org.openstrap.app.data.SleepHistory
 import org.openstrap.app.data.HeartReadings
 import org.openstrap.app.data.db.SleepSession
-import org.openstrap.app.data.wasoMinutes
 import org.openstrap.app.presentation.ChartPoint
 import org.openstrap.app.ui.components.pressClickable
 import org.openstrap.app.ui.dashboard.DailyHistory
@@ -65,10 +63,11 @@ import org.openstrap.app.ui.dashboard.LocalGoals
 import org.openstrap.app.ui.dashboard.Narrative
 import org.openstrap.app.presentation.Range
 import org.openstrap.app.presentation.SLEEP_NAMES
-import org.openstrap.app.ui.dashboard.SLEEP_NIGHTS
 import org.openstrap.app.ui.dashboard.Score
 import org.openstrap.app.ui.dashboard.SleepCopy
 import org.openstrap.app.presentation.TabCopy
+import org.openstrap.app.ui.dashboard.SleepHours
+import org.openstrap.app.ui.dashboard.sleepHours
 import org.openstrap.app.ui.dashboard.sleepWeek
 import org.openstrap.app.ui.theme.AppIcons
 import org.openstrap.app.ui.theme.Ink
@@ -76,7 +75,11 @@ import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.ui.workout.ZONE_COLORS
 import java.time.Instant
 import java.time.LocalDate
+import java.time.format.TextStyle
 import java.time.ZoneId
+import java.util.Locale
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import org.openstrap.app.ui.glow.pictures.Nap
 import org.openstrap.app.ui.glow.pictures.NapDay
 import org.openstrap.app.ui.glow.pictures.PictureSize
@@ -120,8 +123,8 @@ private fun ChartTitle(title: String, note: String?, modifier: Modifier = Modifi
 /**
  * The Sleep score's detail: the score in its horizon arc, then the night it came from. Day has the stages to scrub
  * with their totals as stage bars, bedtime to wake, the sentence, what shaped the score, and the night's heart rate and
- * breathing lines, each scrub moving the headline. Week has the last 7 nights' scores against your normal of the
- * nights before.
+ * breathing lines, each scrub moving the headline. Week has how long you slept each
+ * of the last 7 nights against your goal, and the week before.
  */
 @Composable
 internal fun SleepScoreDetail(
@@ -154,17 +157,18 @@ internal fun SleepScoreDetail(
     val today = LocalDate.now()
     val isToday = state.date == today
 
-    // The week's scores, the night shown last; your normal from the nights before it, as the night vitals' is.
-    val week = state.nights.takeLast(SleepHistory.WEEK_NIGHTS).map { n -> n.date to if (n.date == state.date) score?.toFloat() else n.session?.score?.toFloat() }
-    val before = state.nights.filter { it.date < state.date }.mapNotNull { n -> n.session?.score?.let { DayStat(n.date, it.toFloat(), it.toFloat(), it.toFloat(), 1) } }
-    val normal = History.normal(before, state.date.minusDays(1), SLEEP_NIGHTS - 1)
-    val known = week.mapNotNull { it.second }
+    val week = sleepHours(state, LocalGoals.current.sleepSeconds)
 
     val headline = when {
-        range == Range.Week && known.isNotEmpty() ->
-            DetailHeadline(Math.round(known.average()).toString(), stringResource(R.string.glow_sleep_week_average), null)
-        range == Range.Week ->
-            DetailHeadline.none(stringResource(R.string.glow_sleep_no_scores), stringResource(R.string.glow_sleep_in_last_7_nights))
+        // Too few nights to set against the goal: how many there are stands in its place.
+        range == Range.Week && week != null -> DetailHeadline(
+            clockDuration(week.average), "",
+            SleepCopy.weekAgainstGoal(week) ?: pluralStringResource(R.plurals.glow_sleep_week_nights_so_far, week.count, week.count),
+            stringResource(R.string.glow_sleep_a_night),
+            context = if (week.compares) stringResource(R.string.glow_sleep_week_average) else "",
+        )
+        range == Range.Week && state.loaded ->
+            DetailHeadline.none(stringResource(R.string.glow_sleep_no_sleep), stringResource(R.string.glow_sleep_in_last_7_nights))
         score != null -> DetailHeadline(
             score.toString(), SleepCopy.scoreLabel(isToday, state.sleepScoreAdjusted), TabCopy.sleepScoreWord(score),
         )
@@ -218,22 +222,10 @@ internal fun SleepScoreDetail(
                             )
                         }
                     } else if (shown == Range.Week) {
-                        if (known.isEmpty()) DetailEmpty(stringResource(R.string.glow_sleep_no_scores_week))
-                        else Column {
-                            val values = week.map { it.second }
-                            DetailColumns(
-                                values, color, week.map { DayWords.weekdayShort(it.first) }, valueLabels = true, fixed = 0f..100f,
-                                band = normal?.let { it.low..it.high }, bandLabel = stringResource(R.string.glow_detail_your_normal),
-                                onScrub = { i ->
-                                    scrub = i?.let { week[it] }?.let { (d, v) ->
-                                        v?.let { Math.round(it) }?.let { score ->
-                                            DetailHeadline(score.toString(), DayWords.short(d), TabCopy.sleepScoreWord(score))
-                                        }
-                                    }
-                                },
-                            )
-                            if (normal == null) HaloNote(DetailCopy.learningNormal(before.size, nightly = true))
-                        }
+                        if (week != null) SleepHoursChart(
+                            week, color, onOpen = { d -> onSelectDay(d); rangeIndex = ranges.indexOf(Range.Day) }, onScrub = { scrub = it },
+                        )
+                        else DetailEmpty(if (state.loaded) stringResource(R.string.glow_sleep_none_week) else "")
                     }
                 }
             }
@@ -273,10 +265,17 @@ internal fun SleepScoreDetail(
                         )
                     }
                 }
-            } else {
-                val values = week.map { it.second }
-                DetailCopy.span(Range.Week, DetailCopy.levels(values, normal), nightly = true, normalKnown = normal != null, days = before.size)?.let {
-                    item { DetailSentence(it) }
+            } else if (week != null) {
+                SleepCopy.weekHours(week, isToday)?.let { item { DetailSentence(it) } }
+                item {
+                    HaloFigures(
+                        listOfNotNull(
+                            // Left out rather than a dash when the week before has no nights.
+                            week.weekBefore?.let { Units.duration(it) to stringResource(R.string.glow_sleep_week_before) },
+                            week.averageScore?.toString() to stringResource(R.string.glow_sleep_average_score),
+                            Units.duration(week.longest) to stringResource(R.string.glow_sleep_longest),
+                        ),
+                    )
                 }
             }
             item { SleepRelated(Score.Sleep, state, r, onOpen) }
@@ -299,6 +298,48 @@ internal fun SleepScoreDetail(
         SleepCopy.deleteTitle(false, isToday), Ranges.of(clock(session.start), clock(session.end)),
         onDelete = { deleting = false; editing.delete(detected); pendingDelete = detected }, onDismiss = { deleting = false },
     )
+}
+
+/** The hours a sleep chart's gridlines are apart, and the seconds in one. */
+private const val HOURS_STEP = 3f
+private const val SECONDS_PER_HOUR = 3600f
+
+/**
+ * The week's hours asleep, a column a night with its length, your goal the dashed line. A tap on a night opens it
+ * ([onOpen]), and a finger dragged across puts each night in the headline ([onScrub]).
+ */
+@Composable
+private fun SleepHoursChart(week: SleepHours, color: Color, onOpen: (LocalDate) -> Unit, onScrub: (DetailHeadline?) -> Unit) {
+    val goal = week.goalSeconds
+    Column {
+        ChartTitle(
+            stringResource(R.string.glow_sleep_hours_asleep), stringResource(R.string.glow_sleep_goal_line, Units.duration(goal)),
+        )
+        DetailColumns(
+            week.nights.map { (_, asleep) -> asleep?.let { it / SECONDS_PER_HOUR } }, color,
+            week.nights.map { DayWords.weekdayShort(it.first) },
+            // The column in white is the night shown; when it has no sleep none is, rather than another night.
+            highlight = week.nights.lastIndex, goal = goal / SECONDS_PER_HOUR, valueLabels = true, step = HOURS_STEP,
+            format = { Units.duration((it * SECONDS_PER_HOUR).roundToLong()) },
+            // "8:02" over a column: "8 h 02" is too wide for one in some languages.
+            label = { h ->
+                val minutes = (h * SECONDS_PER_HOUR / SECONDS_PER_MIN).roundToInt()
+                String.format(Locale.getDefault(), "%d:%02d", minutes / 60, minutes % 60)
+            },
+            onScrub = { i ->
+                onScrub(
+                    i?.let { week.nights[it] }?.let { (d, asleep) ->
+                        asleep?.let { DetailHeadline(clockDuration(it), DayWords.short(d), SleepCopy.nightAgainstGoal(it, goal)) }
+                    },
+                )
+            },
+            onOpen = { i -> onOpen(week.nights[i].first) },
+            columnDescription = { i ->
+                val (day, asleep) = week.nights[i]
+                SleepCopy.weekNight(day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()), asleep)
+            },
+        )
+    }
 }
 
 /**
@@ -492,7 +533,7 @@ internal fun RegularityDetail(
     val today = LocalDate.now()
     val isToday = state.date == today
     var info by rememberSaveable { mutableStateOf(false) }
-    val w = sleepWeek(state, LocalGoals.current.sleepSeconds, reg, zone)
+    val w = sleepWeek(state, reg, zone)
     val headline = when {
         sri != null && band != null -> DetailHeadline(Math.round(sri).toString(), SleepCopy.REGULARITY_LABEL, band.label)
         w == null -> DetailHeadline.none(stringResource(R.string.glow_sleep_no_sleep), stringResource(R.string.glow_sleep_in_last_7_nights))
@@ -709,7 +750,6 @@ private fun SleepTimesSheet(
  * ones shown. The strap's times stay one tap away.
  */
 // The readings and the other sleeps arrive whole with the day and never change in place.
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun SleepTrim(
     shown: SleepSession, detected: SleepSession, heartRate: List<ChartPoint>, others: List<SleepSession>, now: Long,

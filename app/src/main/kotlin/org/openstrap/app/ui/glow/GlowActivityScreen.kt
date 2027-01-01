@@ -1,18 +1,11 @@
 package org.openstrap.app.ui.glow
 
-import org.openstrap.app.ui.theme.Corner
-import org.openstrap.app.ui.theme.IconSize
 import org.openstrap.app.ui.theme.Space
-import org.openstrap.app.ui.theme.Greys
 import org.openstrap.app.R
-import org.openstrap.app.presentation.Ranges
 import org.openstrap.app.presentation.Units
 import org.openstrap.app.presentation.Vo2maxCopy
 import org.openstrap.app.presentation.TimeOfDay
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,17 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -85,10 +71,8 @@ import org.openstrap.app.presentation.topSports
 import org.openstrap.app.presentation.LoadBands
 import org.openstrap.app.data.History
 import org.openstrap.app.ui.components.scrub
-import org.openstrap.app.ui.components.cardNumber
 import org.openstrap.app.ui.dashboard.GoalFacts
 import org.openstrap.app.ui.dashboard.GoalMetric
-import org.openstrap.app.ui.dashboard.NewsTag
 import org.openstrap.app.ui.dashboard.OffStatus
 import org.openstrap.app.ui.dashboard.OffWords
 import org.openstrap.app.ui.dashboard.goalTag
@@ -101,7 +85,6 @@ import org.openstrap.app.ui.glow.pictures.DayLine
 import org.openstrap.app.ui.glow.pictures.LevelFill
 import org.openstrap.app.ui.glow.pictures.PictureSize
 import org.openstrap.app.ui.glow.pictures.drawHourDots
-import org.openstrap.app.ui.glow.pictures.levelFillRim
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableIntStateOf
@@ -183,9 +166,9 @@ fun GlowActivityScreen(
                     ActivityCard.Start -> StartCard(sports, onStartWorkout, onAllSports)
                     ActivityCard.Steps -> StepsGlow(state, usualSteps, activity, partial) { onOpenMetric(Metric.Steps) }
                     ActivityCard.ActiveMinutes -> r?.activity.let { a ->
-                        // Blocks toward the week's target, a block per 5 minutes. A target, never off: no rim.
+                        // Blocks toward the week's target, a block per 5 minutes. A target, never off.
                         PictureSmall(
-                            ActivityLime, stringResource(R.string.glow_activity_active_minutes), a?.weekEquivalent?.toString(),
+                            stringResource(R.string.glow_activity_active_minutes), a?.weekEquivalent?.toString(),
                             stringResource(R.string.glow_unit_min).takeIf { a != null },
                             a?.let { TabCopy.activeMinutes(it.weekEquivalent, Activity.MVPA_WEEKLY_TARGET) } ?: NO_READING,
                             onClick = { open(Score.ActiveMinutes) }, modifier = m,
@@ -200,7 +183,7 @@ fun GlowActivityScreen(
                         val week = remember(stored, state.date, state.pai) { heartPointsWeek(state.date, stored, state.pai?.daily) }
                         // The last 7 days as bars, today's in full ink. The aim is the week's total, so no line per day.
                         PictureSmall(
-                            ActivityLime, stringResource(R.string.glow_activity_heart_points),
+                            stringResource(R.string.glow_activity_heart_points),
                             heartPoints?.roundToInt()?.toString(), null,
                             heartPoints?.let { TabCopy.heartPoints(it.roundToInt(), HEART_POINTS_TARGET) } ?: AFTER_NEXT_SYNC,
                             onClick = { open(Score.HeartPoints) }, modifier = m,
@@ -314,7 +297,7 @@ private fun StepsGlow(state: DayUiState, usual: List<Float>?, history: ActivityH
             val (count, label) = if (h != null && picked != null) Math.round(picked) to ActivityCopy.hourLabel(h)
             else state.steps to ActivityCopy.activityLine(state.steps, goal, pace, isToday)
             Column(verticalArrangement = Arrangement.spacedBy(Space.S8)) {
-                TaggedNumber(Units.count(count, Units.DOT_LOCALE), null, goalTag.takeIf { h == null || picked == null }, dot = DotSize.Second)
+                CardNumber(Units.count(count, Units.DOT_LOCALE), null, goalTag.takeIf { h == null || picked == null }, dot = DotSize.Second)
                 Text(
                     label,
                     color = Ink.Secondary, style = GlowType.secondary, maxLines = 2,
@@ -383,12 +366,12 @@ private fun DayLoadCard(r: RecoveryResult?, onClick: () -> Unit) {
             Spacer(Modifier.height(GlowLayout.TitleGap))
             LevelFill(load, band, MetricColors.load, PictureSize.Wide, Modifier.fillMaxWidth().height(LevelFillHeight))
         }
-        TaggedNumber(
+        CardNumber(
             load?.roundToInt()?.toString(),
             stringResource(if (past) R.string.glow_activity_load_that_day else R.string.glow_activity_load_today), tag,
             Modifier.padding(top = Space.S12),
         )
-        StatusLine(if (r == null) NO_READING else band?.let(ActivityCopy::usualBandLabel) ?: TabCopy.loadUsual(usual))
+        CardStatus(if (r == null) NO_READING else band?.let(ActivityCopy::usualBandLabel) ?: TabCopy.loadUsual(usual), Space.S8, 2)
     }
 }
 
@@ -424,14 +407,15 @@ private fun HeartRateCard(state: DayUiState, live: Int?, resting: History.Normal
                     .scrub(values) { x -> picked = x?.let { nearestReading(values, it, width.toFloat(), pad) } },
             )
         }
-        TaggedNumber(
+        CardNumber(
             now?.toString(), stringResource(R.string.glow_unit_bpm), null, Modifier.padding(top = Space.S12),
         )
         val at = scrubbed?.second ?: state.heartRate.lastOrNull()?.x
         // A held point is the average of a 10-minute stretch, not one reading.
-        StatusLine(
+        CardStatus(
             if (scrubbed != null) stringResource(R.string.core_today_heart_average_from, step / SECONDS_PER_MINUTE, clock(scrubbed.second))
             else TodayCopy.heartAt(live != null, at?.let(::clock)),
+            Space.S8, 2,
         )
     }
 }
@@ -447,15 +431,13 @@ private val LinePad = 4.dp
 /* ---------------------------------------------- Smalls ---------------------------------------------- */
 
 /**
- * A Small with its picture (spec 2.5, Picture card): the title, the [picture] in the ink filling what the card has
+ * A Small with its picture (spec 2.5, Picture card): the title, the [picture] filling what the card has
  * left, the number in dots with its [unit], and the [status] in Secondary. Without a picture (waiting) the number sits
  * at the foot. Never lit: Active minutes and Heart points are targets, not readings with a normal.
  */
-// The ink and the rim stay so the screens placing it compile: a Halo card has no coloured rim (Halo System board).
-@Suppress("UnusedParameter")
 @Composable
 private fun PictureSmall(
-    ink: Color, title: String, value: String?, unit: String?, status: String, onClick: () -> Unit,
+    title: String, value: String?, unit: String?, status: String, onClick: () -> Unit,
     picture: (@Composable (Modifier) -> Unit)?, modifier: Modifier = Modifier,
 ) {
     HaloCard(modifier, onClick = onClick, verticalArrangement = Arrangement.Top) {
@@ -468,8 +450,8 @@ private fun PictureSmall(
         } else {
             Spacer(Modifier.weight(1f))
         }
-        TaggedNumber(value, unit, null, Modifier.padding(top = Space.S8))
-        StatusLine(status)
+        CardNumber(value, unit, null, Modifier.padding(top = Space.S8))
+        CardStatus(status, Space.S8, 2)
     }
 }
 
@@ -488,32 +470,6 @@ internal fun heartPointsWeek(
 }
 
 /* ---------------------------------------------- Numbers --------------------------------------------- */
-
-/**
- * A card's number in dots with its [unit] and news [tag] after it ([NumberWithTag]), or the waiting dash. The number
- * stays white, whatever the tag says (spec 2.2).
- */
-@Composable
-private fun TaggedNumber(value: String?, unit: String?, tag: NewsTag?, modifier: Modifier = Modifier, dot: DotSize = DotSize.Edge) {
-    NumberWithTag(tag.takeIf { value != null }, modifier) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            if (value != null) HaloBigNumber(value, cardNumberSize(dot), Modifier.cardNumber(value))
-            else WaitingDash(Modifier.padding(vertical = Space.S8), onTile = true)
-            if (unit != null && value != null) {
-                Text(unit, color = Ink.Secondary, style = GlowType.secondary, modifier = Modifier.padding(start = Space.S8))
-            }
-        }
-    }
-}
-
-/** A card's status line, in Secondary. */
-@Composable
-private fun StatusLine(text: String) {
-    Text(
-        text, color = Ink.Secondary, style = GlowType.secondary,
-        modifier = Modifier.padding(top = Space.S8), maxLines = 2, overflow = TextOverflow.Ellipsis,
-    )
-}
 
 /* ------------------------------------------------ Facts --------------------------------------------- */
 
@@ -664,24 +620,3 @@ internal fun WorkoutRow(a: WorkoutAnalysis, usual: Float?, divider: Boolean, onC
         onClick = onClick, divider = divider,
     )
 }
-
-/** A stretch nobody started, as a row with Save: when it was and how hard. The buttons are the row's slot under the text. */
-@Composable
-private fun SuggestionRow(s: org.openstrap.app.data.WorkoutSuggestions.Suggestion, onSave: () -> Unit, onDismiss: () -> Unit, divider: Boolean) =
-    HaloRow(
-        stringResource(R.string.glow_activity_suggestion),
-        lead = RowLead.tile(AppIcons.Heartbeat, ZONE_COLORS[s.zone]),
-        line = {
-            RowLine(stringResource(R.string.glow_activity_suggestion_line, Ranges.times(s.start, s.end), s.zone + 1, s.averageHeartRate))
-        },
-        below = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonSpec.PairGap)) {
-                HaloButton(stringResource(R.string.glow_save), onSave, variant = HaloButtonVariant.Primary, size = HaloButtonSize.Small)
-                HaloButton(
-                    stringResource(R.string.glow_activity_not_a_workout), onDismiss, variant = HaloButtonVariant.Glass,
-                    size = HaloButtonSize.Small,
-                )
-            }
-        },
-        divider = divider,
-    )

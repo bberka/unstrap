@@ -2,20 +2,9 @@ package org.openstrap.app.ui.glow.live
 
 import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.presentation.Units
-import androidx.compose.foundation.layout.Arrangement
-import org.openstrap.app.ui.glow.draw.DotSize
-import org.openstrap.app.ui.glow.HeroValue
-import org.openstrap.app.ui.glow.GlowType
 import org.openstrap.app.ui.glow.Segment
 import org.openstrap.app.ui.glow.SegmentBar
-import org.openstrap.app.presentation.WorkoutCopy
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -32,18 +21,18 @@ import org.openstrap.app.ui.glow.workoutColor
 import org.openstrap.app.ui.theme.Ink
 import org.openstrap.app.ui.workout.ZONE_COLORS
 import org.openstrap.app.ui.workout.ZoneSeconds
+import org.openstrap.app.ui.components.FixedList
 import org.openstrap.app.ui.dashboard.LocalHeartZones
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import org.openstrap.app.R
 
 /**
- * Indoor cardio, and a distance sport without GPS (workouts spec 2.3, board Main): one view under the moving time.
- * Heart rate is the hero, on its zone arc with the time in each zone as a bar and the target if one is set; then
- * the last ten minutes of heart rate as a line over it, then the average and peak heart rate and active kcal, the
- * distance taking the peak's place when there is one.
+ * Indoor cardio, and a distance sport without GPS (workouts spec 2.3, boards HaloLiveTreadmillA and
+ * HaloLiveRowingA): one view under the moving time. Heart rate is the hero with its share of your maximum; the card
+ * under it has the zone and the time in it, the whole workout's line over the zone bands and the target; then the
+ * average and peak heart rate and active kcal, the distance taking the peak's place when there is one.
  */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun LiveIndoorScreen(
     r: WorkoutState.Recording,
@@ -58,19 +47,19 @@ internal fun LiveIndoorScreen(
     kcal: WorkoutRecorder.Kcal?,
     /** Split across a fold: the heart card is on the other half, so this one keeps the time in zones. */
     split: Boolean = false,
-    /** A short screen: the total small on top, so the controls keep their labels, and the heart card on one row. */
+    /** A short screen: the total small on top, so the controls keep their labels, and no card under the hero. */
     compact: Boolean = false,
-    /** Full workout HR history for the stats page's live Load estimate. */
-    history: List<Pair<Long, Int>> = recent,
+    heartLine: FixedList<Pair<Long, Int?>> = FixedList(emptyList()),
 ) {
     val heartZones = LocalHeartZones.current
-    val pager = rememberLiveStatsPagerState()
     val connected = connection is ConnectionState.Connected
     val color = workoutColor(r, liveHeartRate, connected, heartZones)
-    ZoneTick(liveHeartRate.takeIf { connected && !r.paused }, r)
+    val bpm = liveHeartRate.takeIf { connected && !r.paused }
+    ZoneTick(bpm, r)
     val active = activeSecondsState(r)
-    // Board HaloLiveIndoor: the average and the peak heart rate and the active kcal. A treadmill or a sport counted in
-    // steps has a distance, which takes the peak's place ("2.14 km" from steps, or metres under a kilometre).
+    val now = nowTickingState()
+    // Board HaloLiveTreadmillA: a treadmill or a sport counted in steps has a distance, which takes the peak's place
+    // ("2.14 km" from steps, or metres under a kilometre).
     val distance = r.workout.distanceMeters?.takeIf { it >= Units.SHOWN_FROM_METERS }?.let { m ->
         val shown = if (Units.isMajor(m)) liveDistance(m) else Units.minor(m) + " " + Units.minorUnit()
         shown to stringResource(
@@ -81,37 +70,39 @@ internal fun LiveIndoorScreen(
     val activeKcal = kcal?.active?.toInt()?.toString() to activeKcalLabel(kcal != null)
     val figures = if (distance != null) listOf(distance, average, activeKcal)
     else listOf(average, stats?.max?.toString() to stringResource(R.string.workout_live_figure_peak_bpm), activeKcal)
-    // Paused, the paused view with the figures so far, as on every screen.
-    if (r.paused) {
-        LiveFrame(
-            r, color, connected, contentPadding, controls, time = { active.value }, smallTime = compact,
-            battery = (connection as? ConnectionState.Connected)?.batteryPercent,
-            paused = { LivePaused(r, liveHeartRate.takeIf { connected }, recent, figures) },
-        ) {}
-        return
-    }
-    // Running, the heart rate and the stats page it swipes to (issue #94), under one bar.
-    LiveStatsPager(
+    // Time reps on the treadmill side: the rep is the hero, and the heart rate is in the card.
+    val reps = r.structure is org.openstrap.app.data.Structure.Reps
+    // A short phone on its side: the card alone, bpm in it, in place of the hero.
+    val short = !split && shortLandscape(compact)
+    val card = !split && (!compact || short)
+    LiveFrame(
         r, color, connected, contentPadding, controls,
-        lap = { LapButton(onLap, label = true) },
+        lap = if (!r.paused) ({ LapButton(onLap, label = true) }) else null,
         time = { active.value }, smallTime = compact, battery = (connection as? ConnectionState.Connected)?.batteryPercent,
-        pager = pager,
-        main = {
-            // Time reps on the treadmill side: the rep above the heart.
-            if (r.structure is org.openstrap.app.data.Structure.Reps) RepCard(r, emptyList(), recent,
-                liveHeartRate.takeIf { connected && !r.paused })
-            val reading = liveHeartRate.takeIf { connected && !r.paused }
-            if (split) ZoneTimeBar(zoneSeconds, WorkoutRecorder.liveZone(reading, r.maxHeartRate, heartZones))
-            else WorkoutHeartCard(
-                r, liveHeartRate, zoneSeconds, connected, { active.value }, Modifier.fillMaxWidth(),
-                kcal = kcal?.active, zoneBar = !compact, recent = recent,
-            )
+        paused = { LivePaused(r, liveHeartRate.takeIf { connected }, recent, figures) },
+        fill = true, strapNote = !card,
+    ) {
+        LiveBody {
+            if (reps) RepCard(r, emptyList(), recent, bpm)
+            val bpmInCard = card && (reps || short)
+            if (split) ZoneTimeBar(zoneSeconds, WorkoutRecorder.liveZone(bpm, r.maxHeartRate, heartZones))
+            else if (!bpmInCard) LiveBpmHero(r, bpm, connected) { beat, tint -> HeartOfMax(beat, r.maxHeartRate, tint) }
+            if (card) LiveHeartCard(
+                giveWay(),
+                chart = {
+                    LiveHeartChart(
+                        heartLine, r.workout.start, { now.value }, bpm, r.maxHeartRate,
+                        height = if (short) ShortChartHeight else LiveChartHeight, labels = !short,
+                    )
+                },
+                after = { if (!short) LiveTargetNote(r, bpm, { active.value }, kcal?.active) },
+            ) {
+                if (bpmInCard) LiveBpmRow(bpm, r.maxHeartRate, connected, zoneSeconds)
+                else LiveZoneRow(stringResource(R.string.workout_live_whole_workout), bpm, r.maxHeartRate, connected, zoneSeconds)
+            }
             LiveFigures(figures, Modifier.padding(top = Space.S4))
-        },
-        statsPage = {
-            LiveStatsPage(r, liveHeartRate.takeIf { connected && !r.paused }, stats, zoneSeconds, kcal, history = history)
-        },
-    )
+        }
+    }
 }
 
 /**

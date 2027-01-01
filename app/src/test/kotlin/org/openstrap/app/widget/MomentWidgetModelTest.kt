@@ -288,6 +288,15 @@ class MomentWidgetModelTest {
         assertNull(m.tick)
     }
 
+    @Test fun `a day with the strap off, Energy doesn't call it the first night`() {
+        val noEnergy = MomentEnergy(null, null, 0, 0f, true, emptyList())
+        val m = model(midday, input(midday, energy = noEnergy, recovery = null, night = null))
+        assertEquals(MomentLead.Energy, m.lead)
+        assertNull(m.number)
+        assertEquals(RecoveryWidgetModel.NO_READING, m.waiting)
+        assertTrue(m.sentences.none { "first night" in it })
+    }
+
     @Test fun `before the first night, Energy waits with After your first night`() {
         val noEnergy = MomentEnergy(null, null, 0, 0f, false, emptyList())
         val m = model(midday, input(midday, energy = noEnergy, recovery = null, night = null, firstNights = true))

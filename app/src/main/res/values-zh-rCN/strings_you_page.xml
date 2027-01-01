@@ -60,6 +60,10 @@
     <string name="you_profile_units_imperial">英制</string>
     <string name="you_profile_units_covers">距离、配速、体重和身高。</string>
     <string name="you_profile_weight">体重</string>
+    <string name="you_profile_weight_whole">整数</string>
+    <string name="you_profile_weight_tenths">小数</string>
+    <string name="you_profile_unit_lb">lb</string>
+    <string name="you_profile_unit_kg">kg</string>
     <string name="you_profile_height">身高</string>
     <string name="you_profile_unit_cm">cm</string>
     <string name="you_profile_activity_note">用于最大摄氧量估算。</string>
@@ -67,6 +71,7 @@
     <string name="you_profile_pregnant">怀孕</string>
     <string name="you_unit_h">小时</string>
     <string name="you_unit_min">分钟</string>
+    <string name="you_unit_s">秒</string>
     <string name="you_sleep_goal_title">睡眠目标</string>
     <string name="you_sleep_goal_need">睡眠需求 %1$s</string>
     <string name="you_sleep_goal_need_profile">来自你的个人资料</string>
@@ -132,6 +137,7 @@
     <string name="you_section_about">关于</string>
     <string name="you_row_version">版本</string>
     <string name="you_version_value">unstrap %1$s</string>
+    <string name="you_data_footnote">你的数据留在本手机上。unstrap 没有账号，也不跟踪你。它只会在这几种情况下联网：向 GitHub 检查新版本，打开路线时从 OpenFreeMap 加载地图和道路数据，以及登录 Zepp 或检查固件时连接 Zepp。</string>
     <string name="you_updates_ready">unstrap %1$s 已可安装</string>
     <string name="you_updates_install">安装</string>
     <string name="you_strap_group_on_strap">手环上</string>
@@ -157,4 +163,13 @@
     <string name="you_updates_footnote_ahead">%1$s。你使用的 unstrap %2$s 比最新发布版 %3$s 更新。</string>
     <string name="you_stamp_yesterday">昨天 %1$s</string>
     <string name="you_stamp_dated">%1$s %2$s</string>
+
+    <!-- #102 App icon shortcuts -->
+    <string name="app_shortcuts_title">应用图标快捷方式</string>
+    <string name="app_shortcuts_count">%1$d / %2$d</string>
+    <string name="app_shortcuts_note">在主屏幕上长按 unstrap 图标即可看到。部分手机显示的数量较少。</string>
+    <string name="app_shortcuts_empty">没有快捷方式。添加后，长按 unstrap 图标即可看到。</string>
+    <string name="app_shortcuts_add">添加快捷方式</string>
+    <string name="app_shortcuts_full">最多四个。先移除一个再添加。</string>
+    <string name="app_shortcuts_remove">移除%1$s</string>
 </resources>

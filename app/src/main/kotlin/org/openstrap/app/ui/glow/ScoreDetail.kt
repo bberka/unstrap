@@ -1,14 +1,14 @@
 package org.openstrap.app.ui.glow
 
+import org.openstrap.app.ui.dashboard.CaloriesCopy
+import org.openstrap.app.presentation.DayClock
 import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.presentation.RecoveryBands
-import org.openstrap.app.ui.glow.BigNumber
 import org.openstrap.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import org.openstrap.app.presentation.DayWords
 import org.openstrap.app.presentation.Units
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.flowOf
 import org.openstrap.app.presentation.chargeShown
 import org.openstrap.app.data.DailyMetric
@@ -47,9 +46,6 @@ import org.openstrap.app.presentation.TodayCopy
 import org.openstrap.app.ui.theme.MetricColors
 import java.time.LocalDate
 import java.time.LocalTime
-import org.openstrap.app.ui.glow.draw.DotSize
-import org.openstrap.app.ui.glow.pictures.PictureSize
-import org.openstrap.app.ui.glow.pictures.WeekOfDots
 
 /*
  * Recovery's and Charge's details (spec 6.1) in the same template as a metric's, and the way to the Sleep tab's
@@ -265,7 +261,7 @@ private fun RecoveryDetail(
                     listOf(
                         usual?.let { Math.round((it.low + it.high) / 2f).toString() } to stringResource(R.string.glow_detail_your_normal),
                         avg?.let { Math.round(it).toString() } to stringResource(R.string.glow_detail_seven_day_average),
-                        score?.let { now -> week.getOrNull(week.size - 2)?.second?.let { y -> signed(now - y) } } to
+                        score?.let { now -> week.getOrNull(week.size - 2)?.second?.let { y -> CaloriesCopy.signed(now - y) } } to
                             stringResource(R.string.glow_detail_vs_yesterday),
                     ),
                     missing = null,
@@ -288,12 +284,7 @@ private fun RecoveryDetail(
 /** How many score points a driver is from your normal to fill its half of the bar. */
 private const val DRIVER_RANGE = 50f
 
-/** A change with its sign: "+22", "−8" with a real minus sign (spec 2.3), or "0". */
-private fun signed(n: Int): String = if (n > 0) "+$n" else if (n < 0) "\u2212${-n}" else "0"
-
 /* ----------------------------------------------- Charge --------------------------------------------- */
-
-private val HOURS = listOf("00", "06", "12", "18", "24")
 
 /**
  * The Charge detail: the day's curve to scrub, where it started and how high and low it went, what filled and drained
@@ -323,7 +314,7 @@ private fun ChargeDetail(
         c == null || !c.anchored ->
             DetailHeadline.none(stringResource(R.string.glow_recovery_waiting), stringResource(R.string.glow_recovery_after_first_night))
         now == null ->
-            DetailHeadline.none(stringResource(R.string.glow_no_reading_yet), stringResource(R.string.glow_recovery_needs_heart_rate))
+            DetailHeadline.none(stringResource(R.string.glow_no_reading_yet), stringResource(R.string.glow_recovery_needs_night))
         else -> DetailHeadline(
             now.toString(),
             when {
@@ -352,7 +343,7 @@ private fun ChargeDetail(
         // What filled and drained it, each a bar from your normal (board HaloDetailEnergy).
         if (c != null && c.anchored && now != null) item {
             val rows = TabCopy.chargeRows(c.recharged, c.drainedExercise, c.drainedStress, c.drainedLiving)
-            val biggest = rows.maxOf { row -> row.value.filter { it.isDigit() }.toIntOrNull() ?: 0 }.coerceAtLeast(1)
+            val biggest = rows.maxOf { row -> row.amount }.coerceAtLeast(1)
             Column {
                 HaloTitle(
                     stringResource(R.string.glow_recovery_what_drove), variant = TitleVariant.OutOfCard,
@@ -360,8 +351,8 @@ private fun ChargeDetail(
                 )
                 DetailDrivers(
                     rows.map { row ->
-                        val n = row.value.filter { it.isDigit() }.toIntOrNull() ?: 0
-                        val up = row.value.startsWith("+")
+                        val n = row.amount
+                        val up = row.up
                         DetailDriver(row.name, if (up || n == 0) row.value else "\u2212$n", null, (if (up) n else -n) / biggest.toFloat())
                     },
                     color, scaleWords(),
@@ -378,7 +369,7 @@ private fun ChargeDetail(
                     note = atWake?.let { stringResource(R.string.glow_detail_at_waking_note, it) },
                 )
                 DetailLineChart(
-                    values, color, HOURS, yRange = 0f..100f,
+                    values, color, DayClock.HOUR_LABELS, yRange = 0f..100f,
                     onScrub = { i ->
                         scrub = i?.let { values[it] }?.let { v ->
                             val shown = chargeShown(v)
@@ -389,9 +380,7 @@ private fun ChargeDetail(
                 )
                 // A figure the day doesn't have (no waking without a night's sleep) is left out, the others share the row.
                 val figures = listOf(
-                    atWake?.toString() to stringResource(
-                        if (c.strapOffOvernight) R.string.glow_recovery_at_start else R.string.glow_recovery_at_waking,
-                    ),
+                    atWake?.toString() to stringResource(R.string.glow_recovery_at_waking),
                     c.highest?.let(::chargeShown)?.toString() to stringResource(R.string.glow_recovery_highest),
                     c.lowest?.let(::chargeShown)?.toString() to stringResource(R.string.glow_recovery_lowest),
                 ).filter { it.first != null }
@@ -400,10 +389,8 @@ private fun ChargeDetail(
         }
         if (now != null) item {
             Column {
-                DetailSentence(DetailCopy.charge(now, atWake, TabCopy.drainedAmount(c.drainedExercise + c.drainedStress + c.drainedLiving).toInt(), c.anchored, isToday, LocalTime.now().hour))
-                InfoCopy.chargeNotes(c).firstOrNull()?.let { note ->
-                    Box(Modifier.clickable { info = true }) { HaloNote(note, variant = NoteVariant.Caveat, dot = color) }
-                }
+                val drained = TabCopy.drainedAmount(c.drained).toInt()
+                DetailSentence(DetailCopy.charge(now, atWake, drained, c.anchored, isToday, LocalTime.now().hour))
             }
         }
         item { ScoreRelated(Score.Energy, state, r, history, onOpen) }
@@ -411,7 +398,7 @@ private fun ChargeDetail(
 
     if (info) InfoSheet(
         InfoCopy.of(Score.Energy), color, now?.let(InfoCopy::chargeBar), now?.let { InfoCopy.HERE },
-        onDismiss = { info = false }, notes = InfoCopy.chargeNotes(c),
+        onDismiss = { info = false },
     )
 }
 
@@ -445,7 +432,7 @@ private fun ScoreRelated(score: Score, state: DayUiState, r: RecoveryResult?, hi
     }
 }
 
-/** The score in a score gauge on a detail header ([ArcGauge], [HorizonArc]): the header's one dotted number. */
+/** The score on a detail header: the header's one dotted number. */
 @Composable
 internal fun DetailScoreNumber(score: Int, day: LocalDate? = null) =
     DayNumber(score.toString(), day, Modifier.detailNumber(score.toString()), BigNumber.Second)

@@ -66,10 +66,6 @@ class SummaryCopyTest {
     }
 
     @Test fun `load against your usual`() {
-        assertEquals("Above your usual of 80", SummaryCopy.loadLine(120, 80f))
-        assertEquals("About your usual", SummaryCopy.loadLine(90, 80f))
-        assertEquals("Below your usual of 80", SummaryCopy.loadLine(40, 80f))
-        assertEquals("Learning your usual", SummaryCopy.loadLine(40, null))
         assertEquals("From this run", SummaryCopy.loadTitle(1))
         assertEquals("From this workout", SummaryCopy.loadTitle(52))
     }
@@ -125,5 +121,15 @@ class SummaryCopyTest {
         assertNull(SummaryCopy.targetLine(null, null, 300))
         listOfNotNull(SummaryCopy.targetLine("k:400", 2290, 431), SummaryCopy.targetLine("k:300", null, 212))
             .forEach { l -> listOf("·", ";", "—").forEach { b -> assertFalse("$l has $b", l.contains(b)) } }
+    }
+
+    @Test
+    fun recoverFigureSplitsTheSpanIntoNumberAndUnit() {
+        assertEquals(RecoverFigure("40 min", 40, "min"), SummaryCopy.recoverFigure(40))
+        assertEquals(RecoverFigure("14 h", 14, "h"), SummaryCopy.recoverFigure(14 * 60))
+        assertEquals("2 h", SummaryCopy.recoverFigure(90)?.text)
+        assertNull(SummaryCopy.recoverFigure(0))
+        assertNull(SummaryCopy.recoverFigure(null))
+        assertEquals(SummaryCopy.recoverFigure(500)?.text, SummaryCopy.recoverSpan(500))
     }
 }

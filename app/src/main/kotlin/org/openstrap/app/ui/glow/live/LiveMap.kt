@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Column
@@ -28,7 +27,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.asPaddingValues
@@ -42,7 +40,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import org.openstrap.app.data.Route
-import org.openstrap.app.data.WorkoutRecorder
 import org.openstrap.app.ui.glow.*
 import org.openstrap.app.ui.dashboard.LocalHeartZones
 import androidx.compose.ui.res.stringResource
@@ -55,7 +52,6 @@ import org.openstrap.app.R
  * pace page ([LiveBottomBar]). A drag on the map pans it and stops following; follow me fits the route again.
  */
 // The GPS lines are built once per screen from the recording, so the list never changes under a recomposition.
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun LiveMapScreen(
     r: WorkoutState.Recording,
@@ -104,7 +100,7 @@ internal fun LiveMapScreen(
                 verticalArrangement = Arrangement.spacedBy(Space.S8),
             ) {
                 LiveTopBar(r, connected, controls, null, time, status, battery, quiet = false)
-                if (heartPill) LitHeartPill(bpm, r.maxHeartRate, r.paused, 36.dp)
+                if (heartPill) LitHeartPill(bpm, r.maxHeartRate, r.paused, connected, 36.dp)
             }
             // On its side the map is short, so the buttons hang under the GPS pill instead of rising into it.
             Column(

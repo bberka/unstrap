@@ -1,9 +1,14 @@
 package org.openstrap.app.export
 
+import org.json.JSONArray
+import org.json.JSONObject
+import org.openstrap.app.BuildConfig
 import org.openstrap.app.data.db.HealthDao
+import org.openstrap.app.data.db.OpenStrapDatabase
 import java.io.OutputStream
 import java.io.Writer
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -16,11 +21,15 @@ class CsvExporter(private val dao: HealthDao) {
     suspend fun exportZip(out: OutputStream, from: Long = 0, to: Long = Long.MAX_VALUE / 2, settings: String? = null) {
         ZipOutputStream(out).use { zip ->
             val w = zip.writer()
+            val tables = JSONArray()
             for (table in CSV_TABLES) {
                 zip.putNextEntry(ZipEntry(table.file))
-                table.writeTo(w, from, to)
+                val rows = table.writeTo(w, from, to)
                 w.flush()
                 zip.closeEntry()
+                tables.put(
+                    JSONObject().put("file", table.file).put("columns", JSONArray(table.header.split(','))).put("rows", rows),
+                )
             }
             if (settings != null) {
                 zip.putNextEntry(ZipEntry(SettingsBackup.FILE))
@@ -28,16 +37,36 @@ class CsvExporter(private val dao: HealthDao) {
                 w.flush()
                 zip.closeEntry()
             }
+            zip.putNextEntry(ZipEntry(MANIFEST))
+            w.write(manifest(tables))
+            w.flush()
+            zip.closeEntry()
         }
     }
 
+    /** What the zip holds, for anything reading it (docs/backup-format.md). Restore doesn't need it. */
+    private fun manifest(tables: JSONArray): String = JSONObject()
+        .put("format", FORMAT)
+        .put("app", BuildConfig.VERSION_NAME)
+        .put("database", OpenStrapDatabase.VERSION)
+        .put("made", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString())
+        .put("tables", tables)
+        .toString(2)
+
     /** The table's file, written a page at a time as the rows are read ([CsvTable.forEachPage]). */
-    private suspend fun <T> CsvTable<T>.writeTo(w: Writer, from: Long, to: Long) {
+    private suspend fun <T> CsvTable<T>.writeTo(w: Writer, from: Long, to: Long): Int {
+        var rows = 0
         w.append(header).append('\n')
-        forEachPage(dao, from, to) { page -> w.writeRows(page.map(row)) }
+        forEachPage(dao, from, to) { page -> rows += page.size; w.writeRows(page.map(row)) }
+        return rows
     }
 
     companion object {
+        const val MANIFEST = "manifest.json"
+
+        /** Goes up when a column or a file goes away (docs/backup-format.md). */
+        const val FORMAT = 1
+
         fun iso(epochSeconds: Long): String = Instant.ofEpochSecond(epochSeconds).toString()
 
         fun stageName(stage: Int) = when (stage) {

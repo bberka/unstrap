@@ -6,8 +6,6 @@
     <string name="core_settings_buzz_long">长振</string>
     <string name="core_settings_call_steady">平稳</string>
     <string name="core_settings_call_pulsed">脉冲</string>
-    <string name="core_settings_call_5s">5 秒</string>
-    <string name="core_settings_call_10s">10 秒</string>
-    <string name="core_settings_call_15s">15 秒</string>
+    <string name="core_settings_call_gentle">轻柔</string>
     <string name="core_settings_call_until_answered">直到接听</string>
 </resources>

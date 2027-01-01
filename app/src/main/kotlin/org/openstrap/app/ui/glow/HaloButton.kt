@@ -39,7 +39,7 @@ import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The one button and the one icon button (docs/design/halo/components-audit.md, 3.7): a text button is [HaloButton] with
+ * The one button and the one icon button (docs/design/halo/components.md): a text button is [HaloButton] with
  * a variant and one of four sizes, a round button holding only an icon is [HaloIconButton], and two side by side are a
  * [ButtonPair]. Every measurement is in [ButtonSpec], so every button of a kind shares one height, one padding, one
  * type and one glyph; only the words and the icon differ. Buttons are pills and icon buttons circles, never squircles.

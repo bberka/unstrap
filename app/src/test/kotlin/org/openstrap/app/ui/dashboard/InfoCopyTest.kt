@@ -28,7 +28,6 @@ class InfoCopyTest {
 
     private val dynamic: List<String> =
         InfoCopy.recoveryNotes(ready(capped = true, fallbackHrv = 41f, weekNights = 4).copy(fallbackRestingHr = 55f), strapScore = 91) +
-            InfoCopy.chargeNotes(null) +
             listOf(
                 InfoCopy.normalLine(History.Normal(51f, 44f, 58f, 30), 30, { Math.round(it).toString() }, "ms", nightly = false),
                 InfoCopy.normalLine(null, 3, { it.toString() }, "%", nightly = true),

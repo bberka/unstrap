@@ -80,7 +80,6 @@ private const val BLANK_STYLE = """{"version":8,"sources":{},"layers":[{"id":"bg
  * Bottom to top: the dark casing, the highlight, the route line, the kilometre markers, then the dots.
  */
 // Callers remember their lists, so a stable list type wouldn't let this skip any more often.
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 fun WorkoutMap(
     stretches: List<Pair<List<Route.Point>, Int>>, routeOnly: Boolean, modifier: Modifier = Modifier, here: Route.Point? = null,

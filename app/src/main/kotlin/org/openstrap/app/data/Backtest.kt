@@ -8,7 +8,7 @@ import java.time.ZoneId
 /**
  * Replays the engine one day at a time over a database (a phone's, pulled over adb, or a restored CSV backup) and
  * puts each day's Readiness and contributors next to the strap's own score, the morning check-in and the day's tags.
- * This is what the strap calibration review decides with (docs/algorithms/readiness-calibration.md). Each day sees
+ * Each day sees
  * only the data a phone would have had that evening, because the engine only looks backwards from the day it scores.
  */
 class Backtest(private val dao: HealthDao, private val zone: ZoneId = ZoneId.systemDefault()) {
@@ -17,6 +17,8 @@ class Backtest(private val dao: HealthDao, private val zone: ZoneId = ZoneId.sys
         val date: LocalDate,
         val result: RecoveryResult,
         val strapScore: Int?,
+        /** What scored it: "4.3" the strap, "4.4" Zepp's phone code. The two combine the parts differently. */
+        val strapAlgorithmVersion: String?,
         val strapHrvScore: Int?,
         val strapRestingHrScore: Int?,
         val strapSkinTemperatureScore: Int?,
@@ -41,8 +43,8 @@ class Backtest(private val dao: HealthDao, private val zone: ZoneId = ZoneId.sys
             // The strap's row for the night scored, by the strap's own day, which a moved night keeps.
             val s = strap[r.tonight?.strapDay ?: date]
             Row(
-                date, r, s?.score, s?.hrvScore, s?.restingHrScore, s?.skinTemperatureScore, s?.breathingScore, s?.sleepHrv,
-                s?.sleepRestingHr, checkIns[date]?.feeling, tags[date].orEmpty(),
+                date, r, s?.score, s?.algorithmVersion, s?.hrvScore, s?.restingHrScore, s?.skinTemperatureScore, s?.breathingScore,
+                s?.sleepHrv, s?.sleepRestingHr, checkIns[date]?.feeling, tags[date].orEmpty(),
             )
         }
     }
@@ -51,21 +53,24 @@ class Backtest(private val dao: HealthDao, private val zone: ZoneId = ZoneId.sys
         /**
          * The rows as CSV: one line per day, a column per Readiness contributor. `readiness` is the score the app shows
          * and `readiness_soft_min` the soft-minimum fusion beside it ([Recovery.softMinimum]), both next to the strap's
-         * `strap_score` for the same day. The `charge_*` columns are that day's Charge: at wake, lowest, at the end of the
-         * day (or the last worn minute), and how much was recharged and drained by each cause; `body_signals` is the
-         * night's body-signal state, which scales Charge in Alert; `charge_off_overnight` marks a day restarted after a night
-         * with the strap off ([Recovery.ChargeDay.strapOffOvernight]).
+         * `strap_score` for the same day and the `strap_algorithm_version` that made it, whose k the fusion uses. The
+         * `charge_*` columns are that day's Charge: at wake, lowest, at the end of the day (or the last worn minute), and
+         * how much was recharged and drained by each cause; `body_signals` is the night's body-signal state, which scales
+         * Charge in Alert.
          */
         fun csv(rows: List<Row>): String = buildString {
             val factors = Recovery.Factor.entries
-            val header = listOf("date", "readiness", "readiness_soft_min", "strap_score", "baseline_nights", "calibrating", "alert", "capped") +
+            val header = listOf(
+                "date", "readiness", "readiness_soft_min", "strap_score", "strap_algorithm_version", "baseline_nights", "calibrating",
+                "alert", "capped",
+            ) +
                 factors.map { "c_" + it.name.snakeCase() } +
                 listOf(
                     "hrv_n", "hrv_samples", "rhr_n", "rhr_mean_sleep", "rhr_p10", "hr_minutes", "asleep_min",
                     "strap_hrv_score", "strap_resting_hr_score", "strap_skin_temperature_score", "strap_breathing_score",
                     "strap_sleep_hrv", "strap_sleep_resting_hr", "check_in", "tags", "load", "load_workout", "load_everyday", "chronic_load", "charge_at_wake",
                     "charge_lowest", "charge_end", "charge_recharged", "charge_drained_exercise", "charge_drained_stress",
-                    "charge_drained_living", "body_signals", "charge_off_overnight",
+                    "charge_drained_living", "body_signals",
                 )
             appendLine(header.joinToString(","))
             for (row in rows) {
@@ -73,7 +78,14 @@ class Backtest(private val dao: HealthDao, private val zone: ZoneId = ZoneId.sys
                 val n = row.result.tonight
                 val c = row.result.charge
                 val byFactor = r.contributors.associate { it.factor to it.score }
-                val cells = listOf(row.date, r.score, r.softMinScore, row.strapScore, r.baselineNights, r.calibrating, r.strainAlert, r.capped) +
+                // Null when the engine withheld the score.
+                val soft = r.softMinScore?.let {
+                    Recovery.softScore(r.contributors, r.strainAlert, Recovery.softMinK(row.strapAlgorithmVersion))
+                }
+                val cells = listOf(
+                    row.date, r.score, soft, row.strapScore, row.strapAlgorithmVersion, r.baselineNights, r.calibrating,
+                    r.strainAlert, r.capped,
+                ) +
                     factors.map { byFactor[it] } +
                     listOf(
                         n?.let(NightMetrics::hrvLn)?.let { "%.4f".format(java.util.Locale.ROOT, it) }, n?.hrvSamples, n?.restingHr.f1(),
@@ -82,7 +94,7 @@ class Backtest(private val dao: HealthDao, private val zone: ZoneId = ZoneId.sys
                         row.strapSleepHrv, row.strapSleepRestingHr, row.checkIn, row.tags.joinToString(";"),
                         row.result.load.f1(), row.result.workoutLoad.f1(), row.result.everydayLoad.f1(), row.result.chronicLoad.f1(), row.result.charge.atWake.f1(),
                         c.lowest.f1(), c.latest.f1(), c.recharged.f1(), c.drainedExercise.f1(), c.drainedStress.f1(), c.drainedLiving.f1(),
-                        r.bodySignals?.state, c.strapOffOvernight,
+                        r.bodySignals?.state,
                     )
                 appendLine(cells.joinToString(",") { it?.toString() ?: "" })
             }

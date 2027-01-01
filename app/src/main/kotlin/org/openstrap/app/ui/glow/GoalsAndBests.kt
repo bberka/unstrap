@@ -1,21 +1,13 @@
 package org.openstrap.app.ui.glow
 
 import org.openstrap.app.ui.theme.Space
-import org.openstrap.app.ui.theme.Greys
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -160,14 +152,12 @@ fun WeeklyGoalSheet(goal: Int, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
             )
         },
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = Space.S8), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        HaloStepper(
+            stringResource(R.string.you_goals_workouts_fewer), stringResource(R.string.you_goals_workouts_more),
+            onLess = { value = (value - 1).coerceIn(Goals.WORKOUTS_PER_WEEK) },
+            onMore = { value = (value + 1).coerceIn(Goals.WORKOUTS_PER_WEEK) },
+            modifier = Modifier.fillMaxWidth().padding(vertical = Space.S8),
         ) {
-            HaloIconButton(
-                AppIcons.Minus, stringResource(R.string.you_goals_workouts_fewer),
-                { value = (value - 1).coerceIn(Goals.WORKOUTS_PER_WEEK) },
-            )
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("$value", color = Color.White, style = GlowType.goalValue, maxLines = 1)
                 Text(
@@ -175,9 +165,6 @@ fun WeeklyGoalSheet(goal: Int, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
                     color = GlowType.noteColor, style = GlowType.body, maxLines = 1,
                 )
             }
-            HaloIconButton(
-                AppIcons.Plus, stringResource(R.string.you_goals_workouts_more), { value = (value + 1).coerceIn(Goals.WORKOUTS_PER_WEEK) },
-            )
         }
         Text(stringResource(R.string.glow_goals_sheet_note), color = GlowType.noteColor, style = GlowType.secondary)
     }
@@ -279,12 +266,7 @@ fun AllBadgesPage(view: RewardsView?, contentPadding: PaddingValues, onBack: () 
                         groupName(group), variant = TitleVariant.OutOfCard,
                         note = stringResource(R.string.glow_goals_earned_count, got, badges.size),
                     )
-                    badges.chunked(GRID_COLUMNS).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
-                            row.forEach { b -> BadgeCell(b, view, { open = it.id }, Modifier.weight(1f)) }
-                            repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
+                    TokenGrid(badges) { b, m -> BadgeCell(b, view, { open = it.id }, m) }
                 }
             }
         }
@@ -389,4 +371,3 @@ fun WeeklyRecapPage(view: RewardsView?, first: LocalDate, contentPadding: Paddin
 }
 
 private val SECTION_GAP = 16.dp
-private const val GRID_COLUMNS = 3

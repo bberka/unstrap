@@ -52,6 +52,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import org.openstrap.app.device.SyncSkip
 import org.openstrap.app.device.SyncState
 import org.openstrap.app.ui.dashboard.DATA_ON_STRAP
 import org.openstrap.app.ui.theme.AppIcons
@@ -65,7 +67,7 @@ class PullSyncState(val fraction: () -> Float, val syncing: () -> Boolean)
 val LocalPullSync = staticCompositionLocalOf<PullSyncState?> { null }
 
 /**
- * Pull down to sync with the strap, and the app's one sync indicator: any sync opens the same gap. There's no floating spinner: [PullSyncReveal], placed in the screen's
+ * Pull down to sync with the strap, and the app's one sync indicator: any sync but a quiet one ([SyncState.Running.quiet]) opens the same gap. There's no floating spinner: [PullSyncReveal], placed in the screen's
  * header, opens as you pull and pushes everything below it down. The pull itself is silent (spec 3.6); release
  * confirms, and a sync that can't start says so.
  */
@@ -74,6 +76,7 @@ val LocalPullSync = staticCompositionLocalOf<PullSyncState?> { null }
 fun PullToSync(
     sync: SyncState,
     connected: Boolean,
+    skipped: Flow<SyncSkip>,
     onSync: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
@@ -85,10 +88,12 @@ fun PullToSync(
     val feedback = rememberHaptics()
     var pulled by remember { mutableStateOf(false) }
     var started by remember { mutableStateOf(false) }
-    val running = sync is SyncState.Running
+    val running = sync is SyncState.Running && !sync.quiet
     // Read from the long-lived effect and lambdas below, which would otherwise keep the first value.
     val runningNow by rememberUpdatedState(running)
     val syncNow by rememberUpdatedState(sync)
+    // Nothing was sent: the gap closes at once, and the app says why.
+    LaunchedEffect(skipped) { skipped.collect { pulled = false } }
     LaunchedEffect(pulled, running) {
         if (!pulled) return@LaunchedEffect
         when {
@@ -109,7 +114,7 @@ fun PullToSync(
     val state = rememberPullToRefreshState()
     val reveal = remember(state) { PullSyncState(fraction = { state.distanceFraction }, syncing = { pulled || runningNow }) }
     PullToRefreshBox(
-        // Every sync opens the gap, pulled or not (on connect, in the background), so it's the one sync indicator.
+        // Every sync but a quiet one opens the gap, pulled or not (on connect, in the background), so it's the one sync indicator.
         isRefreshing = pulled || running,
         onRefresh = {
             if (!connected) {

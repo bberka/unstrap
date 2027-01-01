@@ -54,6 +54,7 @@
     <string name="core_today_own_score_not_ready">你自己的评分尚未就绪。</string>
     <string name="core_today_own_score_not_ready_phrase">你的评分尚未就绪</string>
     <string name="core_today_energy_first_night">度过首晚后即可开启精力。睡眠能为你补充精力。</string>
+    <string name="core_today_energy_none">手环未佩戴时间过长，无法显示精力。佩戴手环睡一整晚后会恢复显示。</string>
     <string name="core_today_energy_plenty">今晚精力依然充沛。</string>
     <string name="core_today_energy_enough">余量足够轻松度过今晚。</string>
     <string name="core_today_energy_low">精力偏低，早点休息会有帮助。</string>
@@ -125,11 +126,6 @@
     <string name="core_today_recover_short_by">预计在 %1$s 恢复</string>
     <string name="core_today_recover_short_tomorrow">预计明天恢复</string>
     <string name="core_today_recover_short_day">预计%1$s恢复</string>
-    <string name="core_today_load_line_learning">正在了解你的常态</string>
-    <string name="core_today_load_line_above">负荷高于你平时</string>
-    <string name="core_today_load_line_usual">负荷接近你平时水平</string>
-    <string name="core_today_load_line_below">负荷低于你平时</string>
-    <string name="core_today_load_line_so_far">今日截至目前的负荷</string>
     <string name="core_today_load_word_learning">了解常态中</string>
     <string name="core_today_week_first">周环比对比将于下个%1$s开始。</string>
     <string name="core_today_steps_up">步数上升 %1$d%%</string>
@@ -148,6 +144,7 @@
     <string name="core_today_night_quiet">平静的一天过去了，该放松下来了。%1$s。</string>
     <string name="core_today_night_steady">平稳的一天过去了，该放松下来了。%1$s。</string>
     <string name="core_today_window_first_night">恢复和精力在你的第一晚之后开始。</string>
+    <string name="core_today_window_none">今天还没有恢复和精力数据。两者都需要佩戴手环睡一整晚。</string>
 
     <string name="core_today_energy_morning_plenty">上午已消耗 %1$d。今晚精力依然充沛。</string>
     <string name="core_today_energy_morning_enough">上午已消耗 %1$d。余量足够轻松度过今晚。</string>

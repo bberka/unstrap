@@ -21,7 +21,7 @@ import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.ui.glow.draw.DotSize
 
 /*
- * The one big number of a screen (docs/design/halo/components-audit.md, 3.18): [HaloBigNumber] at a [BigNumber] size,
+ * The one big number of a screen (docs/design/halo/components.md): [HaloBigNumber] at a [BigNumber] size,
  * with its unit or its words. It draws through [BigNumberText], the low-level DotSpec drawing, which only it and the
  * share pictures call.
  */

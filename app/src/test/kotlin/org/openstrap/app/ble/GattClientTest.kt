@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -153,6 +154,44 @@ class GattClientTest {
         @Suppress("DEPRECATION")
         shadowOf(gatt).gattCallback.onCharacteristicRead(gatt, c, BluetoothGatt.GATT_SUCCESS)
         assertEquals(listOf<Byte>(42), reading.await().toList())
+    }
+
+    private fun batteryService() = BluetoothGattService(StrapUuids.MAIN_SERVICE, BluetoothGattService.SERVICE_TYPE_PRIMARY)
+        .apply { addCharacteristic(BluetoothGattCharacteristic(StrapUuids.BATTERY, BluetoothGattCharacteristic.PROPERTY_READ, 0)) }
+
+    @Test
+    fun theNextOpWaitsForACancelledOnesAnswer() = runTest {
+        val (client, gatt) = connected("AA:BB:CC:00:01:07", batteryService())
+        val c = gatt.getService(StrapUuids.MAIN_SERVICE).getCharacteristic(StrapUuids.BATTERY)
+        val callback = shadowOf(gatt).gattCallback
+        val cancelled = launch { client.read(StrapUuids.MAIN_SERVICE, StrapUuids.BATTERY) }
+        runCurrent()
+        cancelled.cancel()
+        runCurrent()
+        assertTrue("the caller doesn't wait", cancelled.isCompleted)
+
+        // Android is still on the first read: starting another now is refused, so it waits for the first one's answer.
+        val next = async { client.read(StrapUuids.MAIN_SERVICE, StrapUuids.BATTERY) }
+        runCurrent()
+        callback.onCharacteristicRead(gatt, c, byteArrayOf(1), BluetoothGatt.GATT_SUCCESS)
+        runCurrent()
+        assertTrue("the cancelled read's answer isn't the next one's", next.isActive)
+        callback.onCharacteristicRead(gatt, c, byteArrayOf(2), BluetoothGatt.GATT_SUCCESS)
+        assertEquals(listOf<Byte>(2), next.await().toList())
+    }
+
+    @Test
+    fun aCancelledOpThatIsNeverAnsweredDoesntBlockTheNext() = runTest {
+        val (client, gatt) = connected("AA:BB:CC:00:01:08", batteryService())
+        val c = gatt.getService(StrapUuids.MAIN_SERVICE).getCharacteristic(StrapUuids.BATTERY)
+        val cancelled = launch { client.read(StrapUuids.MAIN_SERVICE, StrapUuids.BATTERY) }
+        runCurrent()
+        cancelled.cancel()
+        val next = async { client.read(StrapUuids.MAIN_SERVICE, StrapUuids.BATTERY) }
+        advanceTimeBy(10_001)
+        runCurrent()
+        shadowOf(gatt).gattCallback.onCharacteristicRead(gatt, c, byteArrayOf(3), BluetoothGatt.GATT_SUCCESS)
+        assertEquals(listOf<Byte>(3), next.await().toList())
     }
 
     @Test

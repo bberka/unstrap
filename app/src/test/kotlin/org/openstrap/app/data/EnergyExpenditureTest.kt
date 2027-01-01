@@ -74,6 +74,15 @@ class EnergyExpenditureTest {
         assertTrue(full.palImplausible)
     }
 
+    @Test fun `an unworn minute is resting burn, nothing active, and not data`() {
+        val d = EnergyExpenditure.day((0 until 1440).map { Minute(it * 60L, 0, null, false, worn = it < 1000) }, man, age)!!
+        assertEquals(1000 * 1.15f * b + 440 * b, d.totalKcal, 0.1f)
+        assertEquals(1000 * 0.15f * b, d.activeKcal, 0.1f)
+        assertEquals(1000, d.minutesWithData)
+        assertTrue(d.partial)
+        assertNull(d.pal)
+    }
+
     @Test fun `active kcal is what's above rest, split by hour and source`() {
         // One minute in each of the first four hours (UTC hours by default): asleep, sitting, walking, in a workout.
         val d = EnergyExpenditure.day(

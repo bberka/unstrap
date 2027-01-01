@@ -33,8 +33,6 @@
     <string name="workout_live_figure_pace">Pace</string>
     <!-- A label under a figure in a row of three, on a ride: the speed now in km/h. About 12 characters. -->
     <string name="workout_live_figure_speed">Speed</string>
-    <!-- A label under a figure in a row of three: the metres climbed. About 12 characters. -->
-    <string name="workout_live_figure_climb">m climbed</string>
     <!-- A label under a figure in a row of three, on a paused interval workout. About 12 characters. -->
     <string name="workout_live_figure_sets">Sets</string>
     <string name="workout_live_figure_rounds">Rounds</string>
@@ -103,8 +101,6 @@
     <string name="workout_live_effort_of">Effort <xliff:g id="effort" example="3">%1$d</xliff:g> of 5</string>
     <!-- The effort bar for a screen reader before there's any effort to show. -->
     <string name="workout_live_effort_none">No effort yet</string>
-    <!-- Beside the effort bar before there's any effort to show. -->
-    <string name="workout_live_effort">Effort</string>
 
     <!-- ======================================== Runs and rides ======================================== -->
 
@@ -189,20 +185,10 @@
 
     <!-- ======================================== Heart rate ======================================== -->
 
-    <!-- The live heart card's title. One line. -->
-    <string name="workout_live_zones_title">Time in zones</string>
-    <!-- Right of the Time in zones title on the heart rate line: the line shows the last ten minutes. -->
-    <string name="workout_live_last_10_min">Last 10 min</string>
-    <!-- Under a heart rate line: it shows the last two minutes. -->
-    <string name="workout_live_last_2_min">Last 2 min</string>
     <string name="workout_live_heart_title">Heart rate</string>
     <!-- Beside the heart card's title: the heart rate as a share of your max. -->
     <string name="workout_live_heart_of_max"><xliff:g id="percent" example="78">%1$d</xliff:g>%% of max</string>
     <!-- Under the heart rate in dots, over a faint line of the last ten minutes behind it. One line. -->
-    <!-- At the foot of the heart card with a zone goal: the zone. One line. -->
-    <string name="workout_live_target_zone">Target zone <xliff:g id="v1" example="5">%1$d</xliff:g>, a buzz if you drift</string>
-    <!-- At the foot of the heart card with a goal of a range of zones. One line. -->
-    <string name="workout_live_target_zones">Target zones <xliff:g id="v1" example="5">%1$d</xliff:g> to <xliff:g id="v2" example="5">%2$d</xliff:g>, a buzz if you drift</string>
     <!-- At the foot of the heart card with a time goal: the time so far of the goal's minutes. -->
     <string name="workout_live_time_target"><xliff:g id="time" example="12:30">%1$s</xliff:g> of <xliff:g id="minutes" example="30">%2$d</xliff:g> min</string>
     <!-- One zone's time in the bar of time in zones, for a screen reader, when it has less than a minute. -->
@@ -348,8 +334,6 @@
     <!-- The exercise pill before the sets have a name: a tap names it. About 10 characters. -->
     <!-- A set whose log card was skipped, in the list of sets done, alone. -->
     <string name="workout_live_sets_skipped">Skipped</string>
-    <!-- A skipped set with its time and peak: "Skipped, 0:07, peak 135". -->
-    <string name="workout_live_sets_skipped_line">Skipped, <xliff:g id="rest" example="0:07, peak 135">%1$s</xliff:g></string>
     <string name="workout_live_sets_name_it">Name it</string>
     <!-- A row in the list of sets done, on its left. -->
     <string name="workout_live_sets_row">Set <xliff:g id="set" example="2">%1$d</xliff:g></string>
@@ -410,39 +394,40 @@
     <string name="workout_live_try_again">Try again</string>
     <!-- The total time under the sport's name while paused: the time, then that it is paused. -->
     <string name="workout_live_total_paused"><xliff:g id="time" example="12:40">%1$s</xliff:g>, paused</string>
-
-    <!-- ======================================== The stats page ======================================== -->
-
-    <!-- A label under a figure in a row of three: the lowest heart rate so far. About 12 characters. -->
+    <!-- The live heart rate: its card, chart and what it says without a reading. -->
+    <string name="workout_live_strap_lost">Strap lost</string>
+    <string name="workout_live_in_zone"><xliff:g id="time" example="6:10">%1$s</xliff:g> in zone <xliff:g id="zone" example="4">%2$d</xliff:g></string>
+    <string name="workout_live_whole_workout">Whole workout</string>
+    <string name="workout_live_chart_description">Heart rate since the start</string>
+    <string name="workout_live_chart_start">Start</string>
+    <string name="workout_live_wear_tighter">Wear the strap a little tighter</string>
+    <string name="workout_live_last_2_min_work">Last 2 min, work shaded</string>
+    <string name="workout_live_target_zone_buzz">Target zone <xliff:g id="zone" example="2">%1$d</xliff:g>. The strap buzzes if you drift</string>
+    <string name="workout_live_target_zones_buzz">Target zones <xliff:g id="low" example="2">%1$d</xliff:g> to <xliff:g id="high" example="3">%2$d</xliff:g>. The strap buzzes if you drift</string>
+    <string name="workout_live_target_zone_no_buzz">Target zone <xliff:g id="zone" example="2">%1$d</xliff:g>. No buzzes until it reads again</string>
+    <string name="workout_live_target_zones_no_buzz">Target zones <xliff:g id="low" example="2">%1$d</xliff:g> to <xliff:g id="high" example="3">%2$d</xliff:g>. No buzzes until it reads again</string>
+    <string name="workout_live_figure_climb">m climbed</string>
+    <string name="workout_live_effort">Effort</string>
+    <string name="workout_live_zones_title">Time in zones</string>
+    <string name="workout_live_last_10_min">Last 10 min</string>
+    <string name="workout_live_last_2_min">Last 2 min</string>
+    <string name="workout_live_target_zone">Target zone <xliff:g id="v1" example="5">%1$d</xliff:g>, a buzz if you drift</string>
+    <string name="workout_live_target_zones">Target zones <xliff:g id="v1" example="5">%1$d</xliff:g> to <xliff:g id="v2" example="5">%2$d</xliff:g>, a buzz if you drift</string>
+    <string name="workout_live_sets_skipped_line">Skipped, <xliff:g id="rest" example="0:07, peak 135">%1$s</xliff:g></string>
     <string name="workout_live_figure_min_bpm">Lowest bpm</string>
-    <!-- A label under a figure in a row of three: all the calories of the workout, resting ones included. About 12 characters. -->
     <string name="workout_live_figure_total_kcal">Total kcal</string>
-    <!-- A label under a figure in a row of three: the time spent paused. One word. -->
     <string name="workout_live_figure_paused">Paused</string>
-    <!-- A label under a figure in a row of three, on a strength workout: all the reps so far. About 12 characters. -->
     <string name="workout_live_figure_total_reps">Total reps</string>
-    <!-- A label under a figure in a row of three, on a strength workout: the time under the bar. One short word. -->
     <string name="workout_live_figure_work_time">Work</string>
-    <!-- A label under a figure in a row of three: the metres climbed, on a run or a ride. One word. -->
     <string name="workout_live_figure_elevation">Elevation</string>
-    <!-- A label under a figure in a row of three, on a run: the pace of the quickest whole kilometre. About 12 characters. -->
     <string name="workout_live_figure_fastest_pace">Fastest pace</string>
-    <!-- A label under a figure in a row of three, on a ride: the speed of the quickest whole kilometre. -->
     <string name="workout_live_figure_fastest_speed">Top speed</string>
-    <!-- Where the bar of time in zones goes on the stats page before any zone has a minute. One line. -->
     <string name="workout_live_zones_none">No time in zones yet</string>
-    <!-- A heading over the stats page's calories and the figures that go with them. One word. -->
     <string name="workout_live_stats_energy">Energy</string>
-    <!-- A heading over the stats page's time, distance and heart rate figures. One word. -->
     <string name="workout_live_stats_session">Session</string>
-    <!-- Under the live heart rate figures on the stats page: avg and peak as a percent of max HR. -->
     <string name="workout_live_hr_pct_max">Avg <xliff:g id="avg_pct" example="76">%1$d</xliff:g>%%, peak <xliff:g id="peak_pct" example="91">%2$d</xliff:g>%% of max</string>
-    <!-- A label under a figure on the stats page: live estimated training load (EPOC). -->
     <string name="workout_live_figure_est_load">Est. load</string>
-    <!-- A label under a figure on the stats page: live estimated aerobic training effect. -->
     <string name="workout_live_figure_aerobic_te">Aerobic TE</string>
-    <!-- A label under a figure on the stats page: metres descended on a GPS run or ride. -->
     <string name="workout_live_figure_descent">Descent</string>
-    <!-- A label under a figure on the stats page: average rest between strength sets. -->
     <string name="workout_live_figure_avg_rest">Avg rest</string>
 </resources>

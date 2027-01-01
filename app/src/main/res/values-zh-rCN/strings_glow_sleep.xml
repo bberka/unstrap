@@ -12,11 +12,9 @@
     <string name="glow_sleep_an_hour">次/小时</string>
     <string name="glow_sleep_scrubbed">%1$s%2$s</string>
     <string name="glow_sleep_week_average">最近 7 晚平均</string>
-    <string name="glow_sleep_no_scores">暂无分数</string>
     <string name="glow_sleep_in_last_7_nights">最近 7 晚</string>
     <string name="glow_sleep_no_score">暂无分数</string>
     <string name="glow_sleep_what_shaped">影响分数的因素</string>
-    <string name="glow_sleep_no_scores_week">最近 7 晚暂无睡眠分数。</string>
     <string name="glow_sleep_adjust_times">调整时间</string>
     <string name="glow_sleep_delete_text">%1$s。%2$s</string>
     <string name="glow_sleep_undo">撤销</string>
@@ -35,4 +33,16 @@
     <string name="glow_sleep_use_strap_times">使用手环时间</string>
     <string name="glow_sleep_naps_none">当天无小睡</string>
     <string name="glow_sleep_after_a_night">一晚之后</string>
+    <string name="glow_sleep_hours_asleep">睡眠时长</string>
+    <string name="glow_sleep_goal_line">虚线为你的目标：%1$s</string>
+    <string name="glow_sleep_a_night">每晚</string>
+    <plurals name="glow_sleep_week_nights_so_far">
+        <item quantity="other">目前 %d 晚</item>
+    </plurals>
+    <string name="glow_sleep_week_night_asleep">%1$s，睡了 %2$s</string>
+    <string name="glow_sleep_week_night_none">%1$s，没有睡眠记录</string>
+    <string name="glow_sleep_week_spoken">%1$d 小时 %2$d 分钟</string>
+    <string name="glow_sleep_week_before">前一周</string>
+    <string name="glow_sleep_average_score">平均分数</string>
+    <string name="glow_sleep_longest">最长</string>
 </resources>

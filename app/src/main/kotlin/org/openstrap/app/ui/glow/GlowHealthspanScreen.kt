@@ -1,7 +1,6 @@
 package org.openstrap.app.ui.glow
 
 import org.openstrap.app.ui.theme.IconSize
-import org.openstrap.app.ui.theme.Corner
 import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.ui.theme.Greys
 import androidx.compose.runtime.ReadOnlyComposable
@@ -10,16 +9,12 @@ import androidx.compose.runtime.setValue
 import org.openstrap.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.background
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import org.openstrap.app.presentation.Range
 import org.openstrap.app.presentation.TabCopy
 import org.openstrap.app.ui.dashboard.InfoCopy
@@ -36,8 +31,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import org.openstrap.app.data.Healthspan

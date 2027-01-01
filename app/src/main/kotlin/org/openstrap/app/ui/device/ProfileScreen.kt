@@ -21,7 +21,6 @@ import org.openstrap.app.R
 import org.openstrap.app.data.settings.Units
 import org.openstrap.app.data.settings.UserProfile
 import org.openstrap.app.i18n.Strings
-import org.openstrap.app.ui.glow.GlowLayout
 import org.openstrap.app.ui.glow.HaloConfirmSheet
 import org.openstrap.app.ui.glow.PageGroup
 import org.openstrap.app.ui.glow.NavRow
@@ -29,7 +28,13 @@ import org.openstrap.app.ui.glow.HaloButton
 import org.openstrap.app.ui.glow.HaloButtonSize
 import org.openstrap.app.ui.glow.HaloButtonVariant
 import org.openstrap.app.ui.glow.SwitchRow
+import org.openstrap.app.data.db.WeighIn
+import org.openstrap.app.presentation.WeightCopy
+import org.openstrap.app.ui.glow.HaloRow
+import org.openstrap.app.ui.glow.RowLine
+import org.openstrap.app.ui.glow.RowTrail
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** One line for the settings row: "34 years, male, 72 kg, 178 cm", or a prompt when empty. */
 fun UserProfile.summary(strings: Strings = Strings.app): String =
@@ -55,54 +60,33 @@ fun UserProfile.summary(strings: Strings = Strings.app): String =
  */
 @Composable
 fun ProfileScreen(
-    profile: UserProfile,
-    contentPadding: PaddingValues,
-    onSave: (UserProfile) -> Unit,
-    onBack: () -> Unit,
-    onHeartZones: () -> Unit = {},
-    onWeight: () -> Unit = {},
+    profile: UserProfile, contentPadding: PaddingValues, onSave: (UserProfile) -> Unit, onBack: () -> Unit, onHeartZones: () -> Unit = {},
+    /** The newest weigh-in, shown on the Weight row as seen from [today], which opens the Weight page. */
+    weighIn: WeighIn? = null, today: LocalDate? = null, onWeight: () -> Unit = {},
 ) {
     var age by rememberSaveable { mutableStateOf(profile.age()?.toString().orEmpty()) }
     var sex by rememberSaveable { mutableIntStateOf(when (profile.sex) { UserProfile.Sex.Female -> 0; UserProfile.Sex.Male -> 1; null -> 2 }) }
     var imperial by rememberSaveable { mutableStateOf(profile.usesImperial) }
-    // Entry text in the chosen units; converting on a unit switch keeps what the user typed.
-    var heightCm by rememberSaveable { mutableStateOf(profile.heightCm?.toString().orEmpty()) }
-    val (ft0, in0) = profile.heightCm?.let { Units.cmToFeetInches(it) } ?: (null to null)
-    var feet by rememberSaveable { mutableStateOf(ft0?.toString().orEmpty()) }
-    var inches by rememberSaveable { mutableStateOf(in0?.toString().orEmpty()) }
+    // Kept in cm whatever the units, and only a pick changes it: inches are rounded for showing, so reading them back on
+    // Save would move a height nobody touched.
+    var heightCm by rememberSaveable { mutableStateOf(profile.heightCm) }
     var activity by rememberSaveable { mutableIntStateOf(profile.activityLevel ?: -1) }
     var betaBlocker by rememberSaveable { mutableStateOf(profile.betaBlocker) }
     var pregnant by rememberSaveable { mutableStateOf(profile.pregnant) }
     var sleepNeed by rememberSaveable { mutableStateOf(profile.sleepNeedMinutes?.let { formatNumber(it / 60f) }.orEmpty()) }
 
     val ageValue = age.trim().toIntOrNull()?.takeIf { it in 10..100 }
-    val heightValue = if (imperial) {
-        val f = feet.trim().toIntOrNull()
-        val i = inches.trim().ifEmpty { "0" }.toIntOrNull()?.takeIf { it in 0..11 }
-        if (f != null && i != null) Units.feetInchesToCm(f, i).takeIf { it in 100..250 } else null
-    } else heightCm.trim().toIntOrNull()?.takeIf { it in 100..250 }
-    val heightBlank = if (imperial) feet.isBlank() && inches.isBlank() else heightCm.isBlank()
+    val heightValue = heightCm?.takeIf { it in 100..250 }
     // Hours, so "7.5" is 450 min; only 7-9 h is accepted (Recovery.SLEEP_NEED_MIN..MAX).
     val sleepNeedValue = sleepNeed.trim().replace(',', '.').toFloatOrNull()?.let { Math.round(it * 60) }
         ?.takeIf { it in org.openstrap.app.data.Recovery.SLEEP_NEED_MIN..org.openstrap.app.data.Recovery.SLEEP_NEED_MAX }
-    val valid = (age.isBlank() || ageValue != null) && (heightBlank || heightValue != null) &&
-        (sleepNeed.isBlank() || sleepNeedValue != null)
-
-    fun switchUnits(toImperial: Boolean) {
-        if (toImperial == imperial) return
-        // Carry valid entries across so switching never loses what was typed.
-        heightValue?.let { cm ->
-            heightCm = cm.toString()
-            Units.cmToFeetInches(cm).let { (f, i) -> feet = f.toString(); inches = i.toString() }
-        }
-        imperial = toImperial
-    }
+    val valid = (age.isBlank() || ageValue != null) &&
+        (heightCm == null || heightValue != null) && (sleepNeed.isBlank() || sleepNeedValue != null)
 
     // What the fields held when the page opened, so back knows whether there is anything to lose.
-    val snapshot = listOf(age, sex, imperial, heightCm, feet, inches, activity, betaBlocker, pregnant, sleepNeed)
-        .joinToString("\u0000")
-    val initial = rememberSaveable { snapshot }
-    val dirty = snapshot != initial
+    val fields = listOf(age, sex, imperial, heightCm, activity, betaBlocker, pregnant, sleepNeed).joinToString("\u0000")
+    val initial = rememberSaveable { fields }
+    val dirty = fields != initial
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val back: () -> Unit = { if (dirty) confirmDiscard = true else onBack() }
     BackHandler(onBack = back)
@@ -126,7 +110,6 @@ fun ProfileScreen(
                 activityLevel = activity.takeIf { it in 0..4 },
                 // Saving confirms the answers, so the VO2 max estimate's freshness checks restart.
                 activityAnsweredAt = if (activity in 0..4) System.currentTimeMillis() / 1000 else null,
-                bodyMeasuredAt = if (profile.weightKg != null && heightValue != null) System.currentTimeMillis() / 1000 else null,
                 betaBlocker = betaBlocker,
                 pregnant = pregnant,
             ),
@@ -136,6 +119,7 @@ fun ProfileScreen(
     // Each value opens a picker sheet with Cancel and Save (HaloProfile and HaloProfileAgeSheet boards). A sheet's Save
     // only changes the page's draft; the header's Save pill, shown while there are edits, is what keeps them.
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+    val copy = remember(imperial, today) { today?.let { WeightCopy(imperial, it, ZoneId.systemDefault()) } }
     val notSet = stringResource(R.string.you_profile_not_set)
     val levels = remember { org.openstrap.app.data.Vo2max.ACTIVITY_LEVELS }
     // The row says a word for the level, the picker the whole description.
@@ -181,11 +165,12 @@ fun ProfileScreen(
                     stringResource(if (imperial) R.string.you_profile_units_imperial else R.string.you_profile_units_metric),
                     onClick = { sheet = "units" }, divider = false,
                 )
-                // Logged on the Weight page, with history and Health Connect sync.
-                NavRow(
+                // Not part of the page's draft: weight has a log of its own, and Save here can't put back an older one.
+                HaloRow(
                     stringResource(R.string.you_profile_weight),
-                    profile.weightKg?.let { Units.formatWeightDecimal(it, imperial) } ?: notSet,
-                    onClick = onWeight,
+                    line = if (weighIn == null || copy == null) null else ({ RowLine(copy.logged(weighIn)) }),
+                    value = weighIn?.let { copy?.withUnit(it.kg) } ?: notSet,
+                    trail = { RowTrail.Chevron() }, onClick = onWeight,
                 )
                 NavRow(
                     stringResource(R.string.you_profile_height), heightValue?.let { Units.formatHeight(it, imperial) } ?: notSet,
@@ -246,24 +231,27 @@ fun ProfileScreen(
             stringResource(R.string.you_profile_units),
             listOf(stringResource(R.string.you_profile_units_metric), stringResource(R.string.you_profile_units_imperial)),
             if (imperial) 1 else 0,
-            onSave = { switchUnits(it == 1); sheet = null }, onDismiss = { sheet = null },
+            onSave = { imperial = it == 1; sheet = null }, onDismiss = { sheet = null },
             note = stringResource(R.string.you_profile_units_covers),
         )
-        "height" -> if (imperial) StepperSheet(
-            stringResource(R.string.you_profile_height),
-            heightValue?.let { Units.cmToFeetInches(it).let { (f, i) -> f * 12 + i } } ?: DEFAULT_HEIGHT_IN, 40..98,
-            onSave = { total ->
-                feet = (total / 12).toString(); inches = (total % 12).toString()
-                heightCm = Units.feetInchesToCm(total / 12, total % 12).toString(); sheet = null
-            },
-            onDismiss = { sheet = null }, format = { "${it / 12}′${it % 12}″" },
-            clearLabel = if (!heightBlank) stringResource(R.string.you_profile_clear) else null,
-            onClear = { heightCm = ""; feet = ""; inches = ""; sheet = null },
-        ) else StepperSheet(
+        // Saving the number the sheet opened with leaves the height as it was, unrounded.
+        "height" -> if (imperial) {
+            val shown = heightValue?.let { Units.cmToFeetInches(it).let { (f, i) -> f * 12 + i } }
+            StepperSheet(
+                stringResource(R.string.you_profile_height), shown ?: DEFAULT_HEIGHT_IN, 40..98,
+                onSave = { total ->
+                    if (total != shown) heightCm = Units.feetInchesToCm(total / 12, total % 12)
+                    sheet = null
+                },
+                onDismiss = { sheet = null }, format = { "${it / 12}′${it % 12}″" },
+                clearLabel = if (heightCm != null) stringResource(R.string.you_profile_clear) else null,
+                onClear = { heightCm = null; sheet = null },
+            )
+        } else StepperSheet(
             stringResource(R.string.you_profile_height), heightValue ?: DEFAULT_HEIGHT_CM, 100..250,
-            onSave = { heightCm = it.toString(); sheet = null }, onDismiss = { sheet = null },
-            clearLabel = if (!heightBlank) stringResource(R.string.you_profile_clear) else null,
-            onClear = { heightCm = ""; feet = ""; inches = ""; sheet = null },
+            onSave = { heightCm = it; sheet = null }, onDismiss = { sheet = null },
+            clearLabel = if (heightCm != null) stringResource(R.string.you_profile_clear) else null,
+            onClear = { heightCm = null; sheet = null },
             unit = stringResource(R.string.you_profile_unit_cm),
         )
         "activity" -> RadioSheet(

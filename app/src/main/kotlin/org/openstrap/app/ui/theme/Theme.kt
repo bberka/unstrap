@@ -34,6 +34,8 @@ object MetricColors {
     val spo2 = Color(0xFF38BDF8)
     val stress = Color(0xFFF062C0)
     val hrv = Color(0xFF2DD4BF)
+    /** Weight: sand, a colour no other metric has and one that says nothing about up or down (boards HaloWeight). */
+    val weight = Color(0xFFD9B27C)
     /**
      * Skin temperature at your normal: grey-white. Its colour comes from the reading ([temperatureFor]), cooler toward
      * ice cyan and warmer toward dusty rose, so it never shares Energy's orange (calmer pass, 14 Nov 2026).
@@ -76,6 +78,9 @@ object MetricColors {
     /** Green and amber are for the strap and the sync only, never a health value. */
     val good = Color(0xFF3DDC97)
     val warn = Color(0xFFFFB547)
+    /** The strap's dot while it connects, and once it is out of reach. For the strap only, as [good] and [warn] are. */
+    val strapConnecting = Color(0xFF38BDF8)
+    val strapLost = Color(0xFFFF5A5F)
 
     /** Battery colour: amber up to 40%, green above. */
     fun battery(level: Int?): Color = when {

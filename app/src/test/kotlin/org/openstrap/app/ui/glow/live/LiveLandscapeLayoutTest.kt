@@ -8,6 +8,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertTrue
@@ -18,6 +20,7 @@ import org.openstrap.app.data.db.AppWorkoutRound
 import org.openstrap.app.data.db.AppWorkoutSet
 import org.openstrap.app.device.ConnectionState
 import org.openstrap.app.device.WorkoutState
+import org.openstrap.app.presentation.WorkoutCopy
 import org.openstrap.app.testing.ComposeRules
 import org.openstrap.app.testing.appWorkout
 import org.openstrap.app.ui.workout.ZoneSeconds
@@ -72,6 +75,15 @@ abstract class LiveLandscapeLayoutTest {
         check(WorkoutState.Recording(appWorkout(start = start, end = null, sportType = 2), 190, endPrompt = now - 120), 80)
 
     @Test fun `indoor with the strap away`() = check(recording(2), 150, ConnectionState.Disconnected)
+
+    @Test fun `game with the strap away`() = check(recording(18), 152, ConnectionState.Disconnected)
+
+    @Test fun `distance with the strap away`() = check(gps(), 152, ConnectionState.Disconnected)
+
+    @Test fun `the map says the strap is away`() {
+        check(gps(), 152, ConnectionState.Disconnected, liveView = 1)
+        rules.compose.onAllNodesWithText(WorkoutCopy.noHeartRate(paused = false, connected = false)).onFirst().assertExists()
+    }
 
     @Test fun mind() = check(WorkoutState.Recording(appWorkout(start = start, end = null, sportType = 60, target = "t:600"), 190), 72)
 

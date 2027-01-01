@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -52,7 +51,6 @@ import org.openstrap.app.ui.glow.Celebrations
 import org.openstrap.app.ui.glow.ChooseSport
 import org.openstrap.app.ui.glow.GlowAddWorkoutScreen
 import org.openstrap.app.ui.glow.GlowChooseScreen
-import org.openstrap.app.ui.glow.GlowSportPickerScreen
 import org.openstrap.app.ui.glow.GlowTabletopHeart
 import org.openstrap.app.ui.glow.GlowWorkoutReadyScreen
 import org.openstrap.app.ui.glow.GlowWorkoutSummaryScreen
@@ -70,7 +68,7 @@ import org.openstrap.app.ui.workout.StartCopy
 import org.openstrap.app.ui.workout.WorkoutsViewModel
 
 /** The highest heart rate the add workout chart allows for when yours isn't known. */
-private const val FALLBACK_MAX_HR = 190
+internal const val FALLBACK_MAX_HR = 190
 
 /** Where Choose, Ready and the zones page sit in what popups blur, each over the one before. */
 private const val CHOOSE_Z = 2f
@@ -168,25 +166,7 @@ internal fun AddWorkoutHost(nav: AppNavState, container: AppContainer, workoutsV
                 nav.setAddingOn(null)
             },
             onBack = { nav.setAddingOn(null) },
-            recentSports = recent, sides = sides,
-        )
-    }
-}
-
-/** The sport for a stretch the strap noticed, saved as a workout once picked. */
-@Composable
-internal fun SaveStretchHost(nav: AppNavState, container: AppContainer, workoutsVm: WorkoutsViewModel, rootVm: AppRootViewModel) {
-    val s = nav.savingStretch ?: return
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val (recent, sides) = pickerSports(workoutsVm, rootVm)
-        GlowSportPickerScreen(
-            WindowInsets.navigationBars.asPaddingValues(),
-            onPick = { sport ->
-                container.workout.saveFromHistory(s.first, s.last, sport)
-                nav.setSavingStretch(null)
-            },
-            onBack = { nav.setSavingStretch(null) },
-            recentSports = recent, sides = sides,
+            recentSports = recent, sides = sides, taken = takenTimes(workoutsVm),
         )
     }
 }
@@ -283,6 +263,8 @@ private fun LiveWorkout(
             val zoneSeconds = remember(zoneList) { ZoneSeconds(zoneList) }
             val route by session.route.collectAsStateWithLifecycle()
             val history by session.history.collectAsStateWithLifecycle()
+            val heartLine by session.heartLine.collectAsStateWithLifecycle()
+            val chartLine = remember(heartLine) { org.openstrap.app.ui.components.FixedList(heartLine) }
             val exercises by remember { session.exercises() }.collectAsStateWithLifecycle(emptyList())
             // Folded, the heart card has the standing half: above the fold (drawn with the tabletop heart) or, stood
             // up like a book, the left half here.
@@ -293,7 +275,7 @@ private fun LiveWorkout(
                         onPause = session::pause, onResume = session::resume, onEnd = session::end,
                         onMinimize = minimize,
                         onEndAtPrompt = session::endAtPrompt, onKeepGoing = session::keepGoing,
-                        route = route, history = history,
+                        route = route, history = history, heartLine = chartLine,
                         onStartSet = session::startSet, onSetDone = session::setDone, onExtendRest = session::extendRest,
                         onLap = session::lap,
                         exercises = exercises, onExercise = session::setExercise, onLogSet = session::logSet,
@@ -350,6 +332,7 @@ private fun WorkoutSummary(
         summary, calmDown.takeIf { !state.preview }, if (state.preview) emptyList() else route, workouts, usualDrop, padding,
         onDone = session::dismissSummary, onDelete = { session.discard(state.start) },
         onTrim = { from, to -> session.trim(state.start, from, to) }, onUndoTrim = { session.undoTrim(state.start) },
+        onName = { session.rename(state.start, it) },
         rewards = rewards.takeIf { !state.preview },
         celebrations = Celebrations(
             celebrations.goalMoment, celebrations.weeklyRecap, celebrations.momentWeek,

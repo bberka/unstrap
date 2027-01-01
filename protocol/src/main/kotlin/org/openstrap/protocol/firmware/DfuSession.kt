@@ -26,7 +26,7 @@ sealed interface DfuProgress {
 }
 
 /**
- * One DFU V5 transfer (docs/protocol/03 §3.4), following the brick-safety checklist:
+ * One DFU V5 transfer (docs/protocol.md, "Firmware update"), following the brick-safety checklist:
  * the device must be idle, every step must return success, and D6 is only sent after D5 succeeded.
  */
 class DfuSession(

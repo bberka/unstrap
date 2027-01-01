@@ -12,8 +12,7 @@ import java.util.ServiceLoader
  * text unformatted when no arguments are given, as `getQuantityString(id, count)` does. Pass the count again in
  * [args] for a `%d`.
  *
- * Copy takes it as its last parameter, defaulting to [app], the way it already takes the zone and the locale
- * (docs/audits/2026-11-04-i18n-plan.md, How to move a file).
+ * Copy takes it as its last parameter, defaulting to [app], the way it already takes the zone and the locale.
  */
 interface Strings {
     fun get(@StringRes id: Int): String

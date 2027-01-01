@@ -222,8 +222,7 @@ object RewardsCopy {
 
     /** "27 Oct to 2 Nov": a week from its first day. */
     fun weekRange(first: LocalDate, locale: Locale = Locale.getDefault()): String {
-        val f = Formatters.of("d MMM", locale)
-        return Ranges.of(first.format(f), first.plusDays(6).format(f))
+        return Ranges.of(DayWords.dayMonth(first, locale), DayWords.dayMonth(first.plusDays(6), locale))
     }
 
     /** "Goal met 6 weeks in a row. Best is 9.", or without a run, what the best was. */

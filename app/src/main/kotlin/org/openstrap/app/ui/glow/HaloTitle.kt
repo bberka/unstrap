@@ -20,11 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import org.openstrap.app.ui.components.cardOpening
-import org.openstrap.app.ui.theme.Ink
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The one title (docs/design/halo/components-audit.md, 3.4): a card's title row, a heading over a card, a settings
+ * The one title (docs/design/halo/components.md): a card's title row, a heading over a card, a settings
  * group's label. Text on the left with its mark, the note on the right, dropping under the text when they can't share a
  * line, and what trails it (an (i), an action, the chevron circle of a card that opens) at the end.
  */
@@ -152,7 +151,7 @@ private fun TitleNote(note: String, onNote: (() -> Unit)?) {
     ) {
         Text(note, color = Color.White, style = TitleSpec.Note, maxLines = 1)
         Spacer(Modifier.width(TitleSpec.Gap))
-        TapCaret(Ink.Tertiary)
+        RowTrail.Chevron()
     }
 }
 

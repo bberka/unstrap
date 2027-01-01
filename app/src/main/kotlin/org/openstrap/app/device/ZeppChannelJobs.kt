@@ -1,6 +1,7 @@
 package org.openstrap.app.device
 
 import org.openstrap.app.data.DayKey
+import org.openstrap.app.data.Recovery
 import org.openstrap.app.data.catching
 import org.openstrap.app.data.db.HealthDao
 import org.openstrap.app.data.db.RawRecord
@@ -57,8 +58,23 @@ internal class ZeppChannelJobs(
                 it.skinTemperatureScore, it.breathingScore, it.sleepHrv, it.sleepRestingHr, it.algorithmVersion,
             )
         }
-        if (rows.isNotEmpty()) dao.insertStrapReadiness(rows)
+        val kept = withoutZeppRewrites(rows)
+        if (kept.isNotEmpty()) dao.insertStrapReadiness(kept)
         return scores.maxOfOrNull { it.day } ?: 0
+    }
+
+    /**
+     * [rows] without the days whose saved score is the strap's own and whose new one is from Zepp's phone code. Zepp
+     * writes its score over the strap's, and the two combine the parts differently ([Recovery.softMinK]), so the
+     * strap's stays (#120).
+     */
+    private suspend fun withoutZeppRewrites(rows: List<StrapReadinessRow>): List<StrapReadinessRow> {
+        val zepp = rows.filter { it.algorithmVersion == Recovery.ZEPP_ALGORITHM_VERSION }
+        if (zepp.isEmpty()) return rows
+        val own = dao.strapReadinessOnce(zepp.minOf { it.day }, zepp.maxOf { it.day })
+            .filter { it.score != null && it.algorithmVersion != Recovery.ZEPP_ALGORITHM_VERSION }
+            .mapTo(HashSet()) { it.day }
+        return rows.filterNot { it.algorithmVersion == Recovery.ZEPP_ALGORITHM_VERSION && it.day in own }
     }
 
     /** The newest record's time, 0 for none, null for no reply. */

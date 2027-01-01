@@ -10,14 +10,8 @@
     <string name="glow_today_energy_at_waking">Energy at waking <xliff:g id="energy" example="82">%1$d</xliff:g></string>
     <!-- Title of the Energy hero and the Energy card: the Energy score's name. -->
     <string name="glow_today_energy_title">Energy</string>
-    <!-- The Energy hero's note on its title row: Energy when the day began, estimated because the strap was off overnight. -->
-    <string name="glow_today_energy_at_start"><xliff:g id="energy" example="82">%1$d</xliff:g> at start</string>
     <!-- The Energy hero's note on its title row: Energy when you woke. -->
     <string name="glow_today_energy_waking"><xliff:g id="energy" example="82">%1$d</xliff:g> at waking</string>
-    <!-- Under the Energy hero when the strap was off overnight: one phrase, no full stop. Tapping it explains. -->
-    <string name="glow_today_strap_off">Strap off overnight, start estimated</string>
-    <!-- What tapping the strap off line does, for screen readers. -->
-    <string name="glow_today_about_energy">About Energy</string>
     <!-- Beside Energy now in dots: how much sleep and rest added today. -->
     <string name="glow_today_recharged">Recharged <xliff:g id="amount" example="64">%1$d</xliff:g></string>
     <!-- Beside Energy now in dots, and the Energy card's status: how much the day took. The amount has no minus. -->
@@ -180,12 +174,6 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> of <xliff:g id="days" example="1">%2$d</xliff:g> day at goal</item>
         <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> of <xliff:g id="days" example="7">%2$d</xliff:g> days at goal</item>
     </plurals>
-    <!-- The week card: this week's steps a day against the week before, more. The percent is a whole number. -->
-    <string name="glow_today_week_steps_more"><xliff:g id="percent" example="12">%1$d</xliff:g>%% more steps than the week before.</string>
-    <!-- The week card: this week's steps a day against the week before, fewer. The percent is a whole number. -->
-    <string name="glow_today_week_steps_fewer"><xliff:g id="percent" example="12">%1$d</xliff:g>%% fewer steps than the week before.</string>
-    <!-- The week card: this week's steps a day about the same as the week before. -->
-    <string name="glow_today_week_steps_same">About the same steps as the week before.</string>
     <!-- The note on a body list's title row: each value is compared with your normal. -->
     <string name="glow_today_against_normal">Against your normal</string>
     <!-- The button at the foot of Today that opens Edit Today. -->

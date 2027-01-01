@@ -645,7 +645,4 @@ object Glance {
     fun kmWithUnit(meters: Float, locale: Locale = Locale.getDefault(), strings: Strings = Strings.app): String =
         Units.distance(meters, Units.Precision.Workout, locale = locale)
             ?: Units.minorText(meters.coerceAtLeast(0f), locale, strings)
-
-    /** A pace as a clock in the dot font, "5:42" ([Pace.clock]); null with none, or one too slow to be moving. */
-    fun paceClock(secondsPerKm: Double?): String? = Pace.clock(secondsPerKm, Units.DOT_LOCALE)
 }

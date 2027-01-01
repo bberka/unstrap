@@ -40,9 +40,11 @@ fun peekDay(date: LocalDate, locale: Locale = Locale.getDefault()): String =
 /**
  * What the strap chip in the header shows: a [dot] and a few words, never a bare dot: the battery when it is known, else
  * what the strap is doing ("Connecting", "Connected", "No strap").
- * [description] is read out by a screen reader.
+ * [description] is read out by a screen reader. [busy] while it syncs: the dot keeps its colour and keeps breathing.
  */
-data class StrapChip(val text: String, val dot: Dot, val description: String, val battery: Int? = null) {
+data class StrapChip(
+    val text: String, val dot: Dot, val description: String, val battery: Int? = null, val busy: Boolean = false,
+) {
     enum class Dot {
         /** Connected and all is well. */
         Fine,
@@ -56,11 +58,14 @@ data class StrapChip(val text: String, val dot: Dot, val description: String, va
         /** The strap is there but its last sync failed. Orange. */
         Unsynced,
 
-        /** The strap isn't connected: not seen for a while. Shown as the strap, broken. */
+        /** The strap isn't connected: not seen for a while. */
         Warn,
 
-        /** Nothing to report yet (connecting), or nothing paired. Dim. */
+        /** Nothing to report yet: connecting. */
         Quiet,
+
+        /** No strap paired. */
+        Unpaired,
     }
 
     companion object {
@@ -91,7 +96,7 @@ fun strapChip(
 ): StrapChip {
     if (!paired || connection == ConnectionState.NotPaired) {
         return StrapChip(
-            strings.get(R.string.day_chip_not_paired), StrapChip.Dot.Quiet, strings.get(R.string.day_chip_not_paired_description),
+            strings.get(R.string.day_chip_not_paired), StrapChip.Dot.Unpaired, strings.get(R.string.day_chip_not_paired_description),
         )
     }
     val connecting = {
@@ -130,7 +135,7 @@ fun strapChip(
                     strings.format(R.string.day_chip_battery, battery), StrapChip.Dot.Fine,
                     strings.plural(R.plurals.day_chip_battery_description, battery, battery), battery,
                 )
-            }
+            }.copy(busy = sync is SyncState.Running)
         }
         // A moment's connecting (the app coming to the front) isn't news; a strap gone for minutes is.
         ConnectionState.Connecting, ConnectionState.Authenticating ->

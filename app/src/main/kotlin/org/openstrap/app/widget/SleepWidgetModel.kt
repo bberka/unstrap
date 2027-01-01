@@ -10,7 +10,6 @@ import org.openstrap.app.presentation.StageSpan
 import org.openstrap.app.presentation.AFTER_FIRST_NIGHT
 import org.openstrap.app.presentation.SLEEP_NAMES
 import org.openstrap.app.presentation.TabCopy
-import org.openstrap.app.presentation.TodayCopy
 import org.openstrap.app.ui.glow.draw.DotSize
 import org.openstrap.app.ui.glow.draw.stageTotals
 import java.time.LocalDate
@@ -101,10 +100,6 @@ data class SleepWidgetModel(
 
     companion object {
         val TITLE: String get() = Strings.app.get(R.string.system_widget_sleep_title)
-
-        /** The title while yesterday's night stands in: it isn't last night. */
-        val STALE_TITLE: String get() = Strings.app.get(R.string.widget_sleep_name)
-        val LAST_SYNCED: String get() = Strings.app.get(R.string.system_widget_sleep_last_synced)
 
         /**
          * The widget for [today]'s night, or [yesterday]'s with "Earlier night" as the note while this morning's

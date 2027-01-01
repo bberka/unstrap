@@ -311,7 +311,6 @@ class WidgetFrame(
     val fontScale: Float,
     /** The real cell to fit the content to ([WidgetSizes.fitSize]), dp. */
     val fitWidth: Float = bucket.width.value,
-    val fitHeight: Float = bucket.height.value,
     /** The strap status line to show in the top row (spec 5), null for none. */
     val status: StatusLine? = null,
     /** Where the top row put the status button, for the card's tap target over it ([StatusTapTarget]). */
@@ -392,12 +391,12 @@ private fun CardWidget(
     val id = if (LocalPreview.current) null else LocalGlanceId.current
     val reported = cellSizes(LocalAppWidgetOptions.current, id, context)
     val (w, h) = WidgetSizes.drawSize(bucket, reported)
-    val (fitW, fitH) = WidgetSizes.fitSize(bucket, reported)
+    val (fitW, _) = WidgetSizes.fitSize(bucket, reported)
     val allPixels = WidgetSizes.all.sumOf { (it.width.value * it.height.value).toDouble() } * bitmapExtra * metrics.density * metrics.density
     val density = metrics.density * WidgetSizes.bitmapScale(allPixels.toLong(), WidgetSizes.bitmapBudget(metrics.widthPixels, metrics.heightPixels))
     val corner = WidgetSizes.corner(systemCorner(context))
     val status = LocalStatusLine.current.takeIf { showStatus }
-    val frame = WidgetFrame(bucket, w, h, density, context.resources.configuration.fontScale, fitW, fitH, status)
+    val frame = WidgetFrame(bucket, w, h, density, context.resources.configuration.fontScale, fitW, status)
     Box(
         GlanceModifier.fillMaxSize()
             .appWidgetBackground()

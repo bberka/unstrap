@@ -125,7 +125,7 @@ class RecoveryEngineComputeTest {
         assertEquals((6 downTo 0).map { date.minusDays(it.toLong()) to null }, r.disturbancesWeek)
         assertNull(r.disturbancesUsual)
         // Charge as last night began, at 23:00.
-        assertEquals(47.57f, requireNotNull(r.charge.atBedtime), 0.01f)
+        assertEquals(46.11f, requireNotNull(r.charge.atBedtime), 0.01f)
     }
 
     /** The figures the engine works out, so reading its inputs another way can't change them. */
@@ -144,9 +144,10 @@ class RecoveryEngineComputeTest {
          * at wake moved in the fifth figure on 2026-11-04, when each earlier night began to recharge against its own
          * lowest half hour rather than tonight's. The load (and Strain with it) rose 3 % on 2026-11-04, when the
          * evening walk, an hour at over 30 % of reserve, became a sustained run and its first two minutes counted too,
-         * as Charge drains them.
+         * as Charge drains them. Charge's latest and at wake fell on 2026-12-25, when sleep began to recharge at 0.005
+         * a minute rather than 0.006 (each night here covers the whole sleep need).
          */
-        const val SNAPSHOT = "null|20|[83, 83, 83, 83, 83, 83, null]|52.26888|52.26888|55.833332|50|51.24335|96.531845|241|" +
+        const val SNAPSHOT = "null|20|[83, 83, 83, 83, 83, 83, null]|52.26888|52.26888|55.833332|50|49.6537|94.38816|241|" +
             "5.292476|100|9900|60|7172.55|1728.9844|415.9696|1200|100.0|3|0.0|52.26888|23:00|21"
     }
 }

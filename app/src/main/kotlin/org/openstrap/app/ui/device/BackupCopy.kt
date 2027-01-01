@@ -1,6 +1,8 @@
 package org.openstrap.app.ui.device
 
 import org.openstrap.app.R
+import org.openstrap.app.data.settings.BackupEvery
+import org.openstrap.app.data.settings.BackupKeep
 import org.openstrap.app.data.settings.BackupState
 import org.openstrap.app.export.AutoBackup
 import org.openstrap.app.i18n.Strings
@@ -9,7 +11,6 @@ import java.util.Locale
 import org.openstrap.app.presentation.Stamp
 import org.openstrap.app.presentation.Units
 import org.openstrap.app.data.settings.BackupFailure
-import org.openstrap.app.data.settings.BackupFrequency
 
 /** The words of backup on the You and Backup pages and in its messages. The text is in res/values/strings_you_data.xml. */
 object BackupCopy {
@@ -23,7 +24,9 @@ object BackupCopy {
     ): String {
         if (!state.on) return strings.get(R.string.you_backup_status_off)
         if (state.failed != null) return strings.get(R.string.you_backup_summary_failed)
-        val done = state.lastDone ?: return strings.get(R.string.you_backup_status_waiting)
+        val done = state.lastDone ?: return strings.get(
+            if (state.every == BackupEvery.SYNC) R.string.you_backup_status_waiting_sync else R.string.you_backup_status_waiting,
+        )
         return strings.format(R.string.you_backup_last, whenDone(done, now, zone, locale))
     }
 
@@ -93,25 +96,16 @@ object BackupCopy {
         return strings.format(R.string.you_backup_restored_with_skipped, what, rows)
     }
 
-    /** A backup frequency's name, as the Backup page's row and its choices say it. */
-    fun frequency(f: BackupFrequency, strings: Strings = Strings.app): String = strings.get(
-        when (f) {
-            BackupFrequency.ON_SYNC -> R.string.you_backup_freq_on_sync
-            BackupFrequency.EVERY_15_MINUTES -> R.string.you_backup_freq_15_minutes
-            BackupFrequency.EVERY_30_MINUTES -> R.string.you_backup_freq_30_minutes
-            BackupFrequency.EVERY_HOUR -> R.string.you_backup_freq_hour
-            BackupFrequency.EVERY_6_HOURS -> R.string.you_backup_freq_6_hours
-            BackupFrequency.EVERY_12_HOURS -> R.string.you_backup_freq_12_hours
-            BackupFrequency.DAILY -> R.string.you_backup_freq_daily
+    fun every(every: BackupEvery, strings: Strings = Strings.app): String = strings.get(
+        when (every) {
+            BackupEvery.SYNC -> R.string.you_backup_every_sync
+            BackupEvery.DAY -> R.string.you_backup_every_day
+            BackupEvery.WEEK -> R.string.you_backup_every_week
         },
     )
 
-    /** How many backups cleanup keeps, as the Keep row says it: "Last 7". */
-    fun keep(n: Int, strings: Strings = Strings.app): String = strings.format(R.string.you_backup_keep_value, n)
-
-    /** What the Backup page says about the backups kept: the last few, or that none is deleted. */
-    fun keeping(state: BackupState, strings: Strings = Strings.app): String =
-        if (state.cleanup) strings.format(R.string.you_backup_keep_last, state.keep) else strings.get(R.string.you_backup_keep_all)
+    fun keep(keep: BackupKeep, strings: Strings = Strings.app): String =
+        keep.count?.let { strings.format(R.string.you_backup_keep_last, it) } ?: strings.get(R.string.you_backup_keep_all)
 
     /** The Backup folder row's value. */
     fun folder(state: BackupState, strings: Strings = Strings.app): String =

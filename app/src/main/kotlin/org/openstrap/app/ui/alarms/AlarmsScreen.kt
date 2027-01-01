@@ -17,7 +17,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -26,20 +25,17 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.openstrap.app.R
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.presentation.TimeOfDay
-import org.openstrap.app.ui.glow.HaloButton
-import org.openstrap.app.ui.glow.GlowLayout
 import org.openstrap.app.ui.glow.ActionRow
 import org.openstrap.app.ui.glow.ItemRow
+import org.openstrap.app.ui.glow.NavRow
+import org.openstrap.app.ui.glow.PageGroup
 import org.openstrap.app.ui.glow.HaloConfirmSheet
 import org.openstrap.app.ui.theme.AppIcons
-import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.protocol.services.Alarm
 import org.openstrap.protocol.services.SettingsCodec
 import java.time.LocalTime
@@ -116,12 +112,15 @@ fun healthAlertsSummary(state: AlarmsUiState, strings: Strings = Strings.app): S
 /** The longest value a Strap page row shows beside its name and still keeps to one line on a 360 dp phone. */
 const val ROW_VALUE_MAX = 22
 
-/** The strap's alarms: each with its days and a switch, add and delete all. Opened from the Strap page. */
+/** The strap's alarms: each with its days and a switch, add and delete all, and the way to the bedtime buzz. Opened from the Strap page. */
 @Composable
 fun AlarmsScreen(
     vm: AlarmsViewModel,
     state: AlarmsUiState,
     contentPadding: PaddingValues,
+    /** What the Bedtime buzz row says, null until it's known. */
+    bedtime: String?,
+    onBedtime: () -> Unit,
     onBack: () -> Unit,
 ) {
     BackHandler(onBack = onBack)
@@ -171,14 +170,29 @@ fun AlarmsScreen(
         } }
         if (state.loading) {
             item { HaloCard { HaloNote(stringResource(R.string.you_alarms_reading)) } }
-            return@HaloPageList
-        }
-        // Never read: the alarms are unknown, not empty, so the error above is all there is to show.
-        if (state.read is AlarmsRead.Failed) return@HaloPageList
-        item {
+        } else if (state.read is AlarmsRead.Loaded) item {
+            // Never read, the alarms are unknown, not empty, so the error above is all there is to show of them.
             AlarmsPanel(state, onToggle = vm::setEnabled, onEdit = { editing = it to false }, onAdd = {
                 vm.freeIndex()?.let { editing = Alarm(it, 7, 0, Alarm.WEEKDAYS, enabled = true) to true }
-            }, onDeleteAll = { confirmDeleteAll = true })
+            })
+        }
+        // The phone sends this one, so it's here whether or not the strap's alarms could be read.
+        item {
+            PageGroup(heading = stringResource(R.string.you_bedtime_group)) {
+                NavRow(
+                    stringResource(R.string.you_bedtime_title), bedtime, below = true, icon = AppIcons.Moon, divider = false,
+                    onClick = onBedtime,
+                )
+            }
+        }
+        // Destructive actions sit in a group of their own, last.
+        if (state.read is AlarmsRead.Loaded && state.alarms.size > 1) item {
+            PageGroup {
+                ActionRow(
+                    stringResource(R.string.you_alarms_delete_all), { confirmDeleteAll = true }, icon = AppIcons.Trash, destructive = true,
+                    enabled = !state.busy, divider = false,
+                )
+            }
         }
     }
 }
@@ -209,7 +223,6 @@ private fun AlarmsPanel(
     onToggle: (Alarm, Boolean) -> Unit,
     onEdit: (Alarm) -> Unit,
     onAdd: () -> Unit,
-    onDeleteAll: () -> Unit,
 ) {
     // Plain rows on the black page, the strap's alarms as item rows with a switch each (HaloAlarms board).
     Column(verticalArrangement = Arrangement.spacedBy(Space.S24)) {
@@ -234,13 +247,6 @@ private fun AlarmsPanel(
         }
         if (state.canAdd) HaloCard(fill = CardFill.Rows) {
             ActionRow(stringResource(R.string.you_alarms_add), onAdd, icon = AppIcons.Plus, enabled = !state.busy, divider = false)
-        }
-        // Destructive actions sit in a group of their own, last.
-        if (state.alarms.size > 1) HaloCard(fill = CardFill.Rows) {
-            ActionRow(
-                stringResource(R.string.you_alarms_delete_all), onDeleteAll, icon = AppIcons.Trash, destructive = true,
-                enabled = !state.busy, divider = false,
-            )
         }
     }
 }

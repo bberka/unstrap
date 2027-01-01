@@ -42,7 +42,6 @@
         <item quantity="other">%1$d repeticiones</item>
     </plurals>
     <string name="core_workout_set_peak">pico %1$d</string>
-    <string name="core_workout_list">%1$s, %2$s</string>
     <string name="core_workout_no_zone_paused">Sin zona mientras está en pausa</string>
     <string name="core_workout_no_zone">Aún sin zona</string>
     <string name="core_workout_progress">%1$s de %2$s</string>

@@ -4,12 +4,10 @@ import org.openstrap.app.ui.glow.HaloBigNumber
 import org.openstrap.app.ui.glow.BigNumber
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +35,6 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.openstrap.app.data.WorkoutTarget
@@ -48,10 +45,7 @@ import org.openstrap.app.ui.glow.dotClock
 import androidx.compose.foundation.layout.Row
 import org.openstrap.app.ui.glow.LineDots
 import org.openstrap.app.ui.glow.PlainLine
-import org.openstrap.app.ui.glow.ProgressRing
 import org.openstrap.app.ui.glow.activeSecondsState
-import org.openstrap.app.ui.glow.workoutClock
-import org.openstrap.app.ui.theme.MetricColors
 import androidx.compose.foundation.gestures.detectTapGestures
 import org.openstrap.app.presentation.WorkoutCopy
 import androidx.compose.ui.res.stringResource
