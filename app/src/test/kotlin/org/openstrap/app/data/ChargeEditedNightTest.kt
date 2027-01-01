@@ -21,12 +21,14 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import kotlin.math.pow
 
 /**
  * A night trimmed at its start through [RecoveryEngine], as on the Fold on 3 Nov 2026: 11:05 PM to 8:16 AM cut to
  * 3:00 AM to 8:16 AM, with the night's calmest heart rate in the cut hours. Charge's sleep term measures each minute
- * against the night's lowest half hour, taken from the strap's own night, so the sleep kept recharges at the same rate
- * as the same minutes of the untrimmed night. Before, the trimmed night's own, higher, lowest half hour made the
+ * against the night's lowest half hour, taken from the strap's own night, so the sleep kept counts as exactly as restful
+ * as the same minutes of the untrimmed night. All that slows it is the shorter night itself ([Recovery.sleepLengths],
+ * since 2026-12-25). Before, the trimmed night's own, higher, lowest half hour made the
  * same minutes count as more restful.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -92,7 +94,7 @@ class ChargeEditedNightTest {
         .associate { (a, b) -> a.t to (100 - b.value) / (100 - a.value) }
 
     @Test
-    fun aTrimmedNightsKeptSleepRechargesAsItDidUntrimmed() = runTest {
+    fun aTrimmedNightsKeptSleepRechargesLessOnlyForItsLength() = runTest {
         seed()
         val whole = compute()
         dao.upsertSleepEdit(SleepEdit(bedtime, nap = false, start = cut, end = wake, editedAt = 1))
@@ -107,7 +109,11 @@ class ChargeEditedNightTest {
         val after = rates(trimmed.charge)
         assertTrue("steps ${after.size}", after.size > 50)
         assertEquals(before.keys, after.keys)
-        for ((t, r) in after) assertEquals("at $t", before.getValue(t), r, 1e-4f)
+        // The untrimmed night, 9 h 11 min, covers the whole need; the 5 h 16 min kept cover a share of it, and each
+        // minute's rate is scaled by just that.
+        val share = (wake - cut) / 60f / trimmed.sleepNeed
+        assertTrue("share $share", share in 0.5f..0.9f)
+        for ((t, r) in after) assertEquals("at $t", before.getValue(t).pow(share), r, 1e-4f)
 
         // Less sleep still ends the night lower.
         assertTrue(trimmed.charge.atWake!! < whole.charge.atWake!! - 3f)
@@ -117,6 +123,7 @@ class ChargeEditedNightTest {
      * A night with no edit keeps its own lowest half hour, so its Charge is what it was before the strap's night became
      * the reference. The figures are the ones this night gave then, but for the night before it, which since 2026-11-04
      * recharges against its own lowest half hour (68 bpm) rather than tonight's (54), so the day starts a little higher.
+     * On 2026-12-25 at wake fell from 96.6, when [Recovery.SLEEP_K] went from 0.006 to 0.005.
      * The single night case, where nothing moved, is pinned in [ChargeNightsTest].
      */
     @Test
@@ -129,6 +136,6 @@ class ChargeEditedNightTest {
             java.util.Locale.ROOT, c.atWake, c.latest, c.recharged, c.drainedLiving, c.drainedExercise + c.drainedStress,
             c.points.size, c.points.sumOf { it.value.toDouble() },
         )
-        assertEquals("96.571 68.048 23.597 28.525 0.000 241 20548.5", figures)
+        assertEquals("94.681 66.716 24.380 27.967 0.000 241 20061.6", figures)
     }
 }

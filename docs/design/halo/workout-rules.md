@@ -24,7 +24,7 @@ Top bar: `display:grid; grid-template-columns: 96px minmax(0,1fr) 96px; height: 
 - Right, right-aligned, 12 px #9AA0AA, two lines:
   - Ready: "♥ 72 bpm" (the heart in #FF5A5F) / "Strap 71%".
   - Live: "Strap 71%" / "GPS ±5 m" (second line only for GPS sports).
-  - Summary: a Trim pill (36 high, scissors icon, 13 px).
+  - Summary: a round 44 button with three dots, whose menu has Trim start and end, then Delete workout in red.
 
 Bottom bar: absolute, left 16, right 16, bottom 24, with the 120 px fade to black behind it.
 - Ready: one full-width 64 px white button "Start run" (play icon).
@@ -47,7 +47,7 @@ Bottom bar: absolute, left 16, right 16, bottom 24, with the 120 px fade to blac
    - On Ready the row is last time's figures, with a small "Last time, Fri" caption above it.
 4. **Extras:**
    - Ready: switch rows in one plain panel.
-   - Summary: chips, then the heart rate drop, then Load (plain panel), then Delete.
+   - Summary: chips, then the heart rate drop, then Load (plain panel).
    - Live has none, unless it is the strength or HIIT next-step button.
 
 Live never scrolls (it fits 844). A Live screen that has nothing left to put in a block leaves that block out.
@@ -91,6 +91,5 @@ Top bar, then:
 4. chips
 5. heart rate drop (solid, or teal when it beats usual). Mind and body has none.
 6. Load: a plain panel with Load, "usual 80 to 120" and time to recover
-7. Delete workout (dark pill, red text and icon)
 
 Bottom: Share and Done.

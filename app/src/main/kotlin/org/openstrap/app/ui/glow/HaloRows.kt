@@ -1,42 +1,20 @@
 package org.openstrap.app.ui.glow
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
-import org.openstrap.app.R
 import org.openstrap.app.ui.components.cardNumber
-import org.openstrap.app.ui.theme.Corner
-import org.openstrap.app.ui.theme.Greys
 import org.openstrap.app.ui.theme.IconSize
 import org.openstrap.app.ui.theme.Ink
 
 /*
- * The named rows: [HaloRow] with a slot combination each (docs/design/halo/components-audit.md, 3.5). None has a layout of its own.
+ * The named rows: [HaloRow] with a slot combination each (docs/design/halo/components.md). None has a layout of its own.
  */
 
 

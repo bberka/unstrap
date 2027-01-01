@@ -89,6 +89,8 @@ class ActivityCopyTest {
         assertEquals("today at 18:30", ActivityCopy.ended(today, "18:30", today))
         assertEquals("yesterday at 07:10", ActivityCopy.ended(today.minusDays(1), "07:10", today))
         assertEquals("Counted from your run, which ended Tuesday at 18:30.", ActivityCopy.recover("Run", ActivityCopy.ended(LocalDate.of(2026, 10, 20), "18:30", today, Locale.UK)))
+        // A name you gave it keeps its capitals.
+        assertEquals("Counted from your Climbing, which ended today at 18:30.", ActivityCopy.recover("Climbing", "today at 18:30", "Climbing"))
     }
 
     @Test fun `time to recover names the day as every other line does`() {

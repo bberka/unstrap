@@ -52,8 +52,10 @@ internal class HealthConnectActions(
     val export: () -> Unit,
     /** Auto sync on or off. */
     val auto: (Boolean) -> Unit,
+    /** Reading weigh-ins on or off. */
+    val weight: (Boolean) -> Unit,
     /**
-     * True while Health Connect is there and the optional permissions (calories, breathing rate, VO2 max, skin
+     * True while Health Connect is there and the optional permissions (calories, breathing rate, VO2 max, weight, skin
      * temperature) are not granted: the page offers them again.
      */
     val caloriesMissing: Boolean,
@@ -81,6 +83,7 @@ private val SKIN_TEMPERATURE = HealthPermission.getWritePermission(SkinTemperatu
  * The write permissions are asked for the manual copy and for turning auto sync on, and which one asked survives the
  * activity being recreated behind the permission screen.
  */
+@Suppress("CyclomaticComplexMethod") // a launcher and an answer for each of the four things asked for
 @Composable
 internal fun rememberHealthConnectActions(rootVm: AppRootViewModel, deviceVm: DeviceViewModel): HealthConnectActions {
     val context = LocalContext.current
@@ -120,6 +123,10 @@ internal fun rememberHealthConnectActions(rootVm: AppRootViewModel, deviceVm: De
         if (rootVm.healthConnectReadGranted(granted)) deviceVm.importHealthConnect()
         else Toast.makeText(context, HC_NOT_GRANTED, Toast.LENGTH_LONG).show()
     }
+    val hcWeightLauncher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        if (rootVm.healthConnectWeightGranted(granted)) deviceVm.setWeightRead(true)
+        else Toast.makeText(context, HC_NOT_GRANTED, Toast.LENGTH_LONG).show()
+    }
     val import: () -> Unit = {
         scope.launch {
             when (val hc = rootVm.healthConnectRead()) {
@@ -149,6 +156,17 @@ internal fun rememberHealthConnectActions(rootVm: AppRootViewModel, deviceVm: De
         import = import,
         export = { write(false) },
         auto = { on -> if (on) write(true) else deviceVm.setAutoHealthConnect(false) },
+        weight = { on ->
+            if (!on) deviceVm.setWeightRead(false)
+            else scope.launch {
+                when (val hc = rootVm.healthConnectWeight()) {
+                    HcState.Unavailable -> Toast.makeText(context, HC_UNAVAILABLE, Toast.LENGTH_LONG).show()
+                    HcState.Installable -> Toast.makeText(context, HC_INSTALL_FIRST, Toast.LENGTH_LONG).show()
+                    HcState.Granted -> deviceVm.setWeightRead(true)
+                    is HcState.Needs -> hcWeightLauncher.launch(hc.permissions)
+                }
+            }
+        },
         caloriesMissing = caloriesMissing,
         offersSkinTemperature = offersSkinTemperature,
         offerCalories = {

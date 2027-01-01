@@ -14,7 +14,7 @@ import org.openstrap.app.ui.theme.Corner
 import org.openstrap.app.ui.theme.Space
 
 /**
- * The one sheet (docs/design/halo/components-audit.md, 3.14): its measurements come from [SheetSpec], its variants are
+ * The one sheet (docs/design/halo/components.md): its measurements come from [SheetSpec], its variants are
  * [HaloSheetVariant], and the old sheet composables are gone, so every sheet shares one corner, one grabber, one set
  * of sides and one title.
  */

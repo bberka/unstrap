@@ -1,17 +1,11 @@
 package org.openstrap.app.ui.glow
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
@@ -22,17 +16,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.size
 import org.openstrap.app.R
 import org.openstrap.app.ui.dashboard.TodayCard
 import org.openstrap.app.ui.dashboard.TodayEdits
 import org.openstrap.app.ui.theme.AppIcons
-import org.openstrap.app.ui.theme.Corner
-import org.openstrap.app.ui.theme.Greys
-import org.openstrap.app.ui.theme.Ink
 import kotlin.math.abs
 
 /*
@@ -105,27 +92,12 @@ internal fun Modifier.holdActions(card: TodayCard, actions: TodayHoldActions?): 
  */
 @Composable
 internal fun TodayHoldMenu(open: Boolean, actions: TodayHoldActions, onDismiss: () -> Unit) {
-    DropdownMenu(
-        expanded = open, onDismissRequest = onDismiss,
-        offset = DpOffset(0.dp, 8.dp), shape = Corner.Inner, containerColor = Greys.Control,
-        tonalElevation = 0.dp, shadowElevation = 12.dp, border = BorderStroke(1.dp, Ink.Edge),
-    ) {
-        if (actions.pinnable) HoldItem(
+    HaloMenu(open, onDismiss) {
+        if (actions.pinnable) HaloMenuItem(
             if (actions.pinned) R.string.glow_today_hold_unpin else R.string.glow_today_hold_pin, AppIcons.Pin,
             enabled = actions.canPin,
         ) { onDismiss(); actions.pin() }
-        HoldItem(R.string.glow_today_hold_hide, AppIcons.ViewOff) { onDismiss(); actions.hide() }
-        HoldItem(R.string.glow_today_edit, AppIcons.SlidersHorizontal) { onDismiss(); actions.editToday() }
+        HaloMenuItem(R.string.glow_today_hold_hide, AppIcons.ViewOff) { onDismiss(); actions.hide() }
+        HaloMenuItem(R.string.glow_today_edit, AppIcons.SlidersHorizontal) { onDismiss(); actions.editToday() }
     }
-}
-
-@Composable
-private fun HoldItem(label: Int, icon: ImageVector, enabled: Boolean = true, onClick: () -> Unit) {
-    val ink = if (enabled) Ink.Strong else Ink.Disabled
-    DropdownMenuItem(
-        text = { Text(stringResource(label), style = GlowType.body, color = ink) },
-        onClick = onClick, enabled = enabled,
-        leadingIcon = { Icon(icon, null, Modifier.size(20.dp), tint = ink) },
-        modifier = Modifier.widthIn(min = 220.dp),
-    )
 }

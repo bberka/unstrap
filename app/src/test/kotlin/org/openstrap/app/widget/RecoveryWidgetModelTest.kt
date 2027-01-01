@@ -135,9 +135,7 @@ class RecoveryWidgetModelTest {
     }
 
     @Test fun `week bars stand as high as the day's share of 100, none for a day without a score`() {
-        val values = RecoveryLayout.barValues(listOf(RecoveryWeekDay("M", 100, false), RecoveryWeekDay("T", 50, false), RecoveryWeekDay("W", null, true)))
-        assertEquals(listOf(1f, 0.5f, null), values)
-        val bars = weekBars(values, density = 2f)
+        val bars = weekBars(listOf(1f, 0.5f, null), density = 2f)
         assertEquals(WeekBarsLook.HEIGHT_DP * 2f, bars[0]!!.size.height, 0.01f)
         assertEquals(WeekBarsLook.HEIGHT_DP, bars[1]!!.size.height, 0.01f)
         assertNull(bars[2])

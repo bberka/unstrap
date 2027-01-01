@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.launch
 import org.openstrap.app.ui.theme.Ink
 
+/** The nav bar's glass: near-black, see-through, with a lit top edge. Popups use it over a blurred screen. */
 val GlassEdge = BorderStroke(
     1.dp, Brush.verticalGradient(0f to Ink.Line, 0.5f to Ink.Faint, 1f to Ink.Scrim),
 )

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Weight page, its sheets and Today's Weight card (ui/weight, presentation/WeightCopy.kt). A weigh-in is one time
+  you stood on a scale. Weights come in already written with their unit ("78.4 kg"), days and times as the phone
+  writes them.
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- The Weight page's title, and its row on You. -->
+    <string name="weight_title">Weight</string>
+    <!-- Not shown: how a date is written in a sentence, as a date pattern (day and month in full). -->
+    <string name="weight_date_long">d MMMM</string>
+    <!-- Not shown: the same with the year, for a date in another year. -->
+    <string name="weight_date_long_year">d MMMM yyyy</string>
+    <!-- A weigh-in's line in the list, read from another app: its time, then the app. Example: 06:41, from openScale. -->
+    <string name="weight_from_app"><xliff:g id="time" example="06:41">%1$s</xliff:g>, from <xliff:g id="app" example="openScale">%2$s</xliff:g></string>
+    <!-- The name of the app a weigh-in came from when the app itself is no longer on the phone. -->
+    <string name="weight_health_connect">Health Connect</string>
+    <!-- The sentence under the chart: how much lower, since when. Example: Down 1.2 kg since 16 October. -->
+    <string name="weight_down_since">Down <xliff:g id="weight" example="1.2 kg">%1$s</xliff:g> since <xliff:g id="day" example="16 October">%2$s</xliff:g>.</string>
+    <!-- The sentence under the chart: how much higher, since when. -->
+    <string name="weight_up_since">Up <xliff:g id="weight" example="1.2 kg">%1$s</xliff:g> since <xliff:g id="day" example="16 October">%2$s</xliff:g>.</string>
+    <!-- The sentence under the chart when the weight is the same as at the start. -->
+    <string name="weight_same_since">No change since <xliff:g id="day" example="16 October">%1$s</xliff:g>.</string>
+    <!-- The sentence under the chart with one weigh-in in the week or month shown. -->
+    <string name="weight_one_in_range">Just one weigh-in for this range.</string>
+    <!-- In the chart's place with no weigh-in in the week or month shown. -->
+    <string name="weight_none_in_range">No weigh-ins in this range.</string>
+    <!-- Under the big number while a finger is on the Year chart, where a point is a week's average. Example: Average, week of 5 Oct. -->
+    <string name="weight_week_of">Average, week of <xliff:g id="day" example="5 Oct">%1$s</xliff:g></string>
+    <!-- A label under a figure: how much the weight moved. About 12 characters. -->
+    <string name="weight_change">Change</string>
+    <!-- A label under a figure. About 12 characters. -->
+    <string name="weight_lowest">Lowest</string>
+    <!-- A label under a figure. About 12 characters. -->
+    <string name="weight_highest">Highest</string>
+    <!-- The chart for a screen reader: from which weight and day to which. -->
+    <string name="weight_chart">Weight from <xliff:g id="weight" example="79.6 kg">%1$s</xliff:g> on <xliff:g id="day" example="16 Oct">%2$s</xliff:g> to <xliff:g id="weight" example="78.4 kg">%3$s</xliff:g> on <xliff:g id="day" example="13 Nov">%4$s</xliff:g></string>
+    <!-- The page's sentence with a single weigh-in. -->
+    <string name="weight_one">One more weigh-in and your trend starts here.</string>
+    <!-- In the number's place with no weigh-in. -->
+    <string name="weight_none">No weight yet</string>
+    <!-- The page's sentence with no weigh-in. -->
+    <string name="weight_none_text">Calories and VO2 max need your weight. Log it here, or let a scale\'s app send it through Health Connect.</string>
+    <!-- A button on the empty page: opens the Health Connect page. About 20 characters. -->
+    <string name="weight_use_health_connect">Use Health Connect</string>
+    <!-- The button that adds a weigh-in, and its sheet's title. About 20 characters. -->
+    <string name="weight_log">Log weight</string>
+    <!-- The sheet's title for a weigh-in you typed. -->
+    <string name="weight_edit">Edit weigh-in</string>
+    <!-- A row in the sheet: the day of the weigh-in. -->
+    <string name="weight_day">Day</string>
+    <!-- A row in the sheet, and the title of the sheet it opens: the time of the weigh-in. -->
+    <string name="weight_time">Time</string>
+    <!-- Under the sheet's rows. -->
+    <string name="weight_log_note">Each day\'s calories use the weight you had then.</string>
+    <!-- Under the sheet's rows when the time picked is later than now, so it can't be saved. -->
+    <string name="weight_log_future">That time hasn\'t come yet. Pick an earlier one.</string>
+    <!-- The red button under the rows of the edit sheet. -->
+    <string name="weight_delete_row">Delete weigh-in</string>
+    <!-- Asks before deleting. -->
+    <string name="weight_delete_title">Delete this weigh-in?</string>
+    <!-- Under that question: the weight, its day and its time. Example: 78.8 kg, Mon 9 Nov at 07:20. -->
+    <string name="weight_delete_text"><xliff:g id="weight" example="78.8 kg">%1$s</xliff:g>, <xliff:g id="day" example="Mon 9 Nov">%2$s</xliff:g> at <xliff:g id="time" example="07:20">%3$s</xliff:g>. If you copy to Health Connect, it goes from there too.</string>
+    <!-- The button that deletes. -->
+    <string name="weight_delete_confirm">Delete</string>
+    <!-- What deleting changes: the days, then the weight they take. Example: Calories for 9 and 10 Nov will use 78.7 kg, the weigh-in before it. -->
+    <string name="weight_after_days_before">Calories for <xliff:g id="day" example="9 and 10 Nov">%1$s</xliff:g> will use <xliff:g id="weight" example="78.7 kg">%2$s</xliff:g>, the weigh-in before it.</string>
+    <!-- What deleting changes, for the newest weigh-in: from this day on. -->
+    <string name="weight_after_from_before">Calories from <xliff:g id="day" example="13 Nov">%1$s</xliff:g> on will use <xliff:g id="weight" example="78.7 kg">%2$s</xliff:g>, the weigh-in before it.</string>
+    <!-- What deleting changes, for the oldest weigh-in: up to this day. -->
+    <string name="weight_after_until_next">Calories up to <xliff:g id="day" example="18 Oct">%1$s</xliff:g> will use <xliff:g id="weight" example="78.7 kg">%2$s</xliff:g>, the weigh-in after it.</string>
+    <!-- What deleting changes, for the only weigh-in. -->
+    <string name="weight_after_none_left">It\'s your only one. New days have no calories until you log another.</string>
+    <!-- Two days next to each other, both already written. Example: 9 and 10 Nov. -->
+    <string name="weight_two_days"><xliff:g id="day" example="9">%1$s</xliff:g> and <xliff:g id="day" example="10 Nov">%2$s</xliff:g></string>
+    <!-- In the sheet of a weigh-in read from another app. -->
+    <string name="weight_imported_from">From <xliff:g id="app" example="openScale">%1$s</xliff:g>, through Health Connect.</string>
+    <!-- The same when that app is no longer on the phone. -->
+    <string name="weight_imported_from_unknown">Read from Health Connect.</string>
+    <!-- Under that line. The app's name comes twice. -->
+    <string name="weight_imported_note">Change it in <xliff:g id="app" example="openScale">%1$s</xliff:g> and it changes here too. If you remove it here, <xliff:g id="app" example="openScale">%1$s</xliff:g> keeps it.</string>
+    <!-- The same when that app is no longer on the phone. -->
+    <string name="weight_imported_note_unknown">If you remove it here, Health Connect keeps it.</string>
+    <!-- The red button in that sheet. -->
+    <string name="weight_imported_remove">Remove from unstrap</string>
+    <!-- Under Weight on the profile: the day of the newest weigh-in. Example: Logged today. -->
+    <string name="weight_logged">Logged <xliff:g id="day" example="today">%1$s</xliff:g></string>
+    <!-- Under the number on Today's Weight card. About 26 characters. -->
+    <string name="weight_card_down">Down <xliff:g id="weight" example="1.2 kg">%1$s</xliff:g> since <xliff:g id="day" example="16 Oct">%2$s</xliff:g></string>
+    <!-- Under the number on Today's Weight card. About 26 characters. -->
+    <string name="weight_card_up">Up <xliff:g id="weight" example="1.2 kg">%1$s</xliff:g> since <xliff:g id="day" example="16 Oct">%2$s</xliff:g></string>
+    <!-- Under the number on Today's Weight card. About 26 characters. -->
+    <string name="weight_card_same">No change since <xliff:g id="day" example="16 Oct">%1$s</xliff:g></string>
+    <!-- Under the number on Today's Weight card, with a single weigh-in. -->
+    <string name="weight_card_first">Your first weigh-in</string>
+    <!-- On Today's Weight card with no weigh-in, under No weight yet. -->
+    <string name="weight_card_none">Log your first</string>
+    <!-- The info sheet: what the number is. -->
+    <string name="weight_info_what">Your newest weigh-in, by the time it was taken, whether you typed it or a scale\'s app sent it through Health Connect.</string>
+    <!-- The info sheet: a section's title. -->
+    <string name="weight_info_uses_title">What uses it</string>
+    <!-- The info sheet: what the weight is used for. -->
+    <string name="weight_info_uses">Calories, VO2 max and the strap. Each day uses the weight you had then, so logging today doesn\'t change the days before.</string>
+    <!-- The info sheet: a section's title. -->
+    <string name="weight_info_moves_title">Why it moves</string>
+    <!-- The info sheet: why one weigh-in says less than the line. -->
+    <string name="weight_info_moves">Food, water and the time of day move it from one day to the next. Weigh in at the same time of day, and trust the line over weeks more than any one number.</string>
+</resources>

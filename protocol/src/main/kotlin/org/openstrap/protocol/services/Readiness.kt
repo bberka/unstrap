@@ -39,7 +39,7 @@ object ReadinessCodec {
 
     val versionRequest: ByteArray = byteArrayOf(VERSION.toByte())
 
-    /** The strap answers with its latest score whatever [since] is (seen on fw 3.25.0.3). */
+    /** The strap answers with a record per day, several at once for an older [since] (reported on fw 3.27.0.1, #120). */
     fun scoreRequest(since: Long): ByteArray = ByteWriter().u8(SCORE).u32(since).toByteArray()
 
     /** Readiness data since (`06`, Zepp's ReadinessDataJob). */

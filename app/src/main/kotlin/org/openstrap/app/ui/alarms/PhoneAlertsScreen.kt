@@ -4,6 +4,7 @@ import org.openstrap.app.ui.glow.HaloNote
 import org.openstrap.app.ui.glow.HaloPageHeader
 import org.openstrap.app.ui.glow.HaloPageList
 import org.openstrap.app.ui.glow.PageVariant
+import org.openstrap.app.ui.glow.ButtonPair
 import org.openstrap.app.ui.theme.Space
 import android.Manifest
 import android.content.ComponentName
@@ -23,22 +24,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import org.openstrap.app.R
 import org.openstrap.app.i18n.Strings
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.openstrap.app.data.settings.AppBuzzes
 import org.openstrap.app.data.settings.BuzzPattern
 import org.openstrap.app.data.settings.CallBuzz
-import org.openstrap.app.data.settings.CallBuzzLength
 import org.openstrap.app.data.settings.QuietHours
 import org.openstrap.app.device.BlePermissions
 import org.openstrap.app.device.StrapNotificationListener
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.PaddingValues
 import org.openstrap.app.ui.glow.HaloButton
-import org.openstrap.app.ui.glow.GlowLayout
 import org.openstrap.app.ui.device.SegmentSheet
 import org.openstrap.app.ui.glow.PageGroup
 import org.openstrap.app.ui.glow.NavRow
@@ -56,6 +55,13 @@ fun phoneAlertsSummary(calls: Boolean, notifications: Boolean, strings: Strings 
         else -> R.string.you_value_off
     },
 )
+
+/** The Apps that buzz row's value: "All", or "Only 7" while only the listed ones do. */
+internal fun appBuzzSummary(apps: AppBuzzes, strings: Strings = Strings.app): String = when {
+    !apps.only || apps.apps.isEmpty() -> strings.get(R.string.you_apps_summary_all)
+    apps.buzzing == 0 -> strings.get(R.string.you_apps_summary_none)
+    else -> strings.format(R.string.you_apps_summary_only, apps.buzzing)
+}
 
 /** Minutes after midnight on the phone's clock: "22:00", or "10:00 PM". */
 internal fun quietClock(minutes: Int): String = TimeOfDay.minutes(minutes)
@@ -76,6 +82,7 @@ internal fun quietHoursSummary(q: QuietHours, callsOn: Boolean, strings: Strings
 fun PhoneAlertsScreen(
     vm: PhoneAlertsViewModel,
     contentPadding: PaddingValues,
+    onApps: () -> Unit,
     onQuietHours: () -> Unit = {},
     onBack: () -> Unit,
 ) {
@@ -86,6 +93,7 @@ fun PhoneAlertsScreen(
     val callPermission by vm.callPermission.collectAsStateWithLifecycle()
     val notificationAccess by vm.notificationAccess.collectAsStateWithLifecycle()
     val pattern by vm.pattern.collectAsStateWithLifecycle()
+    val apps by vm.apps.collectAsStateWithLifecycle()
     val callStyle by vm.callStyle.collectAsStateWithLifecycle()
     val callLength by vm.callLength.collectAsStateWithLifecycle()
     val previewError by vm.previewError.collectAsStateWithLifecycle()
@@ -170,6 +178,7 @@ fun PhoneAlertsScreen(
                 )
                 if (notificationsOn) {
                     NavRow(stringResource(R.string.you_phone_pattern), pattern.label, onClick = { picking = "pattern" })
+                    NavRow(stringResource(R.string.you_phone_apps), appBuzzSummary(apps), onClick = onApps)
                 }
             }
         }
@@ -192,19 +201,35 @@ fun PhoneAlertsScreen(
         }
     }
 
-    // A sheet's Save is what writes the choice (and plays it once, as picking did before); Cancel leaves it as it was.
+    // A sheet's Save is what writes the choice (and plays it, as picking did before); Cancel leaves it as it was.
     when (picking) {
         "callBuzz" -> SegmentSheet(
             stringResource(R.string.you_phone_call_buzz), CallBuzz.entries.map { it.label }, callStyle.ordinal,
             onSave = { vm.pickCallBuzz(CallBuzz.entries[it]); picking = null }, onDismiss = { picking = null },
         )
-        "callLength" -> SegmentSheet(
-            stringResource(R.string.you_phone_call_length), CallBuzzLength.entries.map { it.label }, callLength.ordinal,
-            onSave = { vm.pickCallLength(CallBuzzLength.entries[it]); picking = null }, onDismiss = { picking = null },
+        "callLength" -> BuzzLengthSheet(
+            callLength, onSave = { vm.pickCallLength(it); picking = null }, onDismiss = { picking = null },
         )
         "pattern" -> SegmentSheet(
             stringResource(R.string.you_phone_pattern), BuzzPattern.entries.map { it.label }, pattern.ordinal,
             onSave = { vm.pickPattern(BuzzPattern.entries[it]); picking = null }, onDismiss = { picking = null },
         )
+    }
+}
+
+/** One end of the quiet hours on two wheels (HaloQuietHoursSheet board), then Cancel and Save. */
+@Composable
+internal fun QuietTimeSheet(title: String, minutes: Int, note: String, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
+    var picked by remember { mutableIntStateOf(minutes) }
+    HaloSheet(
+        onDismiss, title,
+        footer = {
+            ButtonPair(
+                stringResource(R.string.you_action_cancel), onDismiss, stringResource(R.string.you_action_save), { onSave(picked) },
+            )
+        },
+    ) {
+        TimeWheels(minutes, { picked = it })
+        HaloNote(note)
     }
 }

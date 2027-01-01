@@ -63,7 +63,6 @@
     <string name="glow_summary_load_usual">负荷，通常 %1$s</string>
     <string name="glow_summary_load_tag_usual">接近平时</string>
     <string name="glow_summary_recover_label">恢复所需时间</string>
-    <string name="glow_summary_zone_minutes">区间 %1$d，%2$d 分钟</string>
     <string name="glow_summary_exercise_total">%1$s 千克</string>
     <string name="glow_summary_rest_on_time">休息在倒计时结束时结束。</string>
     <string name="glow_summary_rest_average">平均 %1$s</string>
@@ -96,4 +95,5 @@
     <string name="glow_route_map_note_offline">无法加载道路，所以按记录绘制。</string>
     <string name="glow_route_map_note_matching">正在将路线匹配到道路</string>
     <string name="glow_route_map_note_gps">按 GPS 记录绘制。</string>
+    <string name="glow_summary_times_paused">%1$s，暂停 %2$s</string>
 </resources>

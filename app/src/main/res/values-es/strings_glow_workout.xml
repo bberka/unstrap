@@ -7,9 +7,19 @@
     <string name="glow_workout_zone_under">bajo %1$d lpm</string>
     <string name="glow_workout_zone_range">%1$s lpm</string>
     <string name="glow_workout_suggestion_title">Parece un entrenamiento</string>
-    <string name="glow_workout_suggestion_text">%1$s, %2$s, sobre todo zona %3$d, %4$d lpm de promedio</string>
-    <string name="glow_workout_suggestion_save">Guardar como entrenamiento</string>
     <string name="glow_workout_suggestion_dismiss">No es un entrenamiento</string>
+    <string name="glow_workout_suggestion_text">%1$s, sobre todo zona %2$d</string>
+    <string name="glow_workout_suggestion_text_day">%1$s, %2$s, sobre todo zona %3$d</string>
+    <string name="glow_workout_suggestion_see">Verlo</string>
+    <string name="glow_workout_suggestion_figures">%1$d min, promedio %2$d, máx. %3$d lpm</string>
+    <string name="glow_workout_suggestion_hint">Arrastra los controles hasta donde empezó y terminó.</string>
+    <string name="glow_workout_handle_start">Inicio del tramo</string>
+    <string name="glow_workout_handle_end">Final del tramo</string>
+    <string name="glow_workout_handle_earlier">Mover un minuto antes</string>
+    <string name="glow_workout_handle_later">Mover un minuto después</string>
+    <string name="glow_workout_suggestion_zone">Zona %1$d, %2$s</string>
+    <string name="glow_workout_suggestion_choose">Elegir</string>
+    <string name="glow_workout_add_taken">Ya tienes un entrenamiento en este tiempo. Aparta los controles de él para guardar.</string>
     <string name="glow_workout_add_title">Añadir un entrenamiento</string>
     <string name="glow_workout_add_no_heart">La banda todavía no ha enviado la frecuencia cardíaca de este día. Sincroniza e inténtalo de nuevo.</string>
     <string name="glow_workout_add_sport">Deporte</string>
@@ -18,7 +28,7 @@
     <string name="glow_workout_add_range_note">%1$d min, promedio %2$d lpm</string>
     <string name="glow_workout_add_when">¿Cuándo fue?</string>
     <string name="glow_workout_add_hint">Arrastra los controles hasta donde empezó y terminó el entrenamiento. Su frecuencia cardíaca proviene de los registros por minuto de la banda.</string>
-    <string name="glow_workout_delete">Eliminar este entrenamiento</string>
+    <string name="glow_workout_delete">Eliminar entrenamiento</string>
     <string name="glow_workout_delete_confirm">¿Eliminar este entrenamiento?</string>
     <string name="glow_workout_delete_phone">Su frecuencia cardíaca y sus horas se eliminarán de unstrap. Se conservará el historial propio de la banda.</string>
     <string name="glow_workout_delete_strap">Su frecuencia cardíaca y sus horas se eliminarán de unstrap, y la próxima sincronización no los recuperará. Se conservará el historial propio de la banda.</string>
@@ -30,7 +40,6 @@
     <string name="glow_workout_trim_car">Terminó a las %1$s. Se dejaron fuera %2$s de conducción.</string>
     <string name="glow_workout_trim_auto">Terminó a las %1$s, cuando te detuviste. Se dejaron fuera %2$s posteriores.</string>
     <string name="glow_workout_trim_range">Recortado, ahora de %1$s. No se elimina nada.</string>
-    <string name="glow_workout_heart_by_zone">Coloreado por zona</string>
     <string name="glow_workout_heart_at">A las %1$s</string>
     <string name="glow_workout_heart_at_after">A las %1$s, tras el final</string>
     <string name="glow_workout_unit_bpm_average">lpm promedio</string>
@@ -52,4 +61,8 @@
     <string name="glow_workout_capsule_pause">Pausar</string>
     <string name="glow_workout_capsule_next">Siguiente</string>
     <string name="glow_workout_capsule_lines">%1$s, %2$s</string>
+    <string name="glow_name_title">Ponle nombre a este entrenamiento</string>
+    <string name="glow_name_used">Nombres que ya has usado</string>
+    <string name="glow_name_empty">Déjalo vacío para que vuelva a mostrarse %1$s.</string>
+    <string name="glow_name_subtitle">%1$s, %2$s</string>
 </resources>

@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.openstrap.app.OpenStrapApp
+import org.openstrap.app.data.WeightLog
 import org.openstrap.app.data.catching
 import org.openstrap.app.data.settings.HealthConnectAuto
 import org.openstrap.app.data.settings.SettingsStore
@@ -85,11 +86,14 @@ class HealthConnectAutoSync(
     private val settings: SettingsStore,
     private val exporter: HealthConnectExporter,
     strap: StrapController,
+    /** The weigh-ins: a change goes across at once, not on the next sync. */
+    weightLog: WeightLog,
     /** The app's scope ([org.openstrap.app.AppContainer.appScope]): the writes outlive any screen. */
     private val scope: CoroutineScope,
 ) {
     init {
         scope.launch { strap.syncEnded.collect { syncEnded() } }
+        scope.launch { weightLog.changed.collect { guarded("weight") { copyWeights() } } }
     }
 
     /** A strap sync ended: queues a write of the recent days, unless one is queued already. */
@@ -140,35 +144,13 @@ class HealthConnectAutoSync(
         }
     }
 
-    /**
-     * A measurement was logged, moved or replaced: writes just it now, so Health Connect has it without waiting for a
-     * sync, and an edit updates the record its id wrote before.
-     */
-    fun weightSaved(row: org.openstrap.app.data.db.BodyWeightRow) {
-        scope.launch {
-            guarded("weight ${row.id}") {
-                val n = exporter.exportWeight(row)
-                Log.i(TAG, "health connect: wrote weight ${row.id}, $n records")
-            }
-        }
-    }
-
-    /** A logged measurement was deleted: takes its record out of Health Connect now, as it is deleted now. */
-    fun weightDeleted(row: org.openstrap.app.data.db.BodyWeightRow) {
-        scope.launch {
-            guarded("weight ${row.id} deleted") {
-                exporter.deleteWeight(row)
-                Log.i(TAG, "health connect: took out weight ${row.id}")
-            }
-        }
-    }
-
     /** Writes the recent days ([AutoHealthConnect.range]); from [HealthConnectWorker]. */
     suspend fun syncRecent() {
         guarded("recent days") {
             val now = System.currentTimeMillis() / 1000
             val (from, to) = AutoHealthConnect.range(now, settings.healthConnectAuto.first().lastSynced)
-            val n = exporter.export(from, to)
+            // Weigh-ins first: a day Health Connect turns down must not hold them back.
+            val n = copyWeights() + exporter.export(from, to)
             settings.setHealthConnectSynced(now)
             Log.i(TAG, "health connect: auto sync wrote $n records")
         }
@@ -180,11 +162,25 @@ class HealthConnectAutoSync(
      * records written.
      */
     suspend fun turnOn(): Int {
-        val now = System.currentTimeMillis() / 1000
-        val n = exporter.export(now - AutoHealthConnect.MAX_S, now)
+        val n = copyNow()
         settings.setHealthConnectAuto(true)
+        return n
+    }
+
+    /** The last 30 days and every typed weigh-in, written now. Returns the records written, and throws when it fails. */
+    suspend fun copyNow(): Int {
+        val now = System.currentTimeMillis() / 1000
+        val n = copyWeights(all = true) + exporter.export(now - AutoHealthConnect.MAX_S, now)
         settings.setHealthConnectSynced(now)
         return n
+    }
+
+    /** The weigh-ins changed since the last copy, or [all]. A weigh-in is a tap a day at most, so all of them is little. */
+    private suspend fun copyWeights(all: Boolean = false): Int {
+        val after = if (all) 0 else settings.lastSync(WeightLog.HEALTH_CONNECT_SENT) ?: 0
+        val written = exporter.exportWeights(after) ?: return 0
+        if (written.upTo != after) settings.setLastSync(WeightLog.HEALTH_CONNECT_SENT, written.upTo)
+        return written.records
     }
 
     /**

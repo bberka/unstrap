@@ -176,30 +176,30 @@ enum class DataPreview(val extra: String, val pair: PairStep? = null) {
 
 /** This day as the [preview] shows it: no night for first nights and no sleep, the real day otherwise. */
 fun DayUiState.previewed(preview: DataPreview?): DayUiState = when (preview) {
-    DataPreview.FirstNights -> withoutNight().copy(nights = nights.map { it.copy(session = null) }, baselines = Baselines())
+    DataPreview.FirstNights -> withoutNight().copy(nights = nights.map { it.copy(session = null) })
     DataPreview.NoSleep -> withoutNight().copy(nights = nights.map { if (it.date == date) it.copy(session = null) else it })
     else -> this
 }
 
 private fun DayUiState.withoutNight() = copy(
-    sleep = null, previousSleepScore = null, sleepStages = emptyList(), sleepBreakdown = null, sleepSpo2 = emptyList(),
-    osaResult = null, osaEvents = emptyList(), sleepHeartRate = emptyList(), sleepHeartMinutes = emptyList(), sleepHrv = emptyList(),
+    sleep = null, sleepStages = emptyList(), sleepBreakdown = null, sleepSpo2 = emptyList(),
+    sleepHeartRate = emptyList(), sleepHeartMinutes = emptyList(), sleepHrv = emptyList(),
     sleepSkinTemperature = emptyList(),
 )
 
 /**
  * This Recovery as the [preview] shows it. First nights: no score, Charge not yet anchored. No sleep: no score today,
- * Charge restarted from an estimate as it is with the strap off overnight. The real one otherwise.
+ * no Charge as with the strap off overnight. The real one otherwise.
  */
 fun RecoveryResult.previewed(preview: DataPreview?): RecoveryResult = when (preview) {
     DataPreview.FirstNights -> copy(
         readiness = readiness.copy(score = null, contributors = emptyList(), baselineNights = 0, phase = Recovery.Phase.Withheld, strainAlert = false, withheld = false),
-        charge = charge.copy(anchored = false, atWake = null, strapOffOvernight = false),
+        charge = charge.copy(anchored = false, atWake = null),
         readinessTrend = readinessTrend.map { it.first to null }, tonight = null, breathingDisturbances = null, regularity = null,
     )
     DataPreview.NoSleep -> copy(
         readiness = readiness.copy(score = null, contributors = emptyList(), strainAlert = false),
-        charge = charge.copy(strapOffOvernight = true),
+        charge = Recovery.ChargeDay(emptyList(), null, null, 0f, 0f, 0f, 0f, null, null, anchored = true),
         readinessTrend = readinessTrend.map { if (it.first == date) it.first to null else it }, tonight = null, breathingDisturbances = null,
     )
     else -> this

@@ -165,18 +165,21 @@ class RecoveryTest {
         assertNull(Recovery.readiness(null, history()).score)
     }
 
+    /** The sleep balance score after 14 nights of [asleep] minutes against an 8 h need. */
+    private fun balanceAfter(asleep: Int): Int =
+        Recovery.readiness(night(14, asleep = asleep), (1..13).map { night(it, asleep = asleep) })
+            .contributors.first { it.factor == Factor.SleepBalance }.score
+
     @Test
-    fun sleepDebtLowersSleepBalance() {
-        val short = (1..13).map { night(it, asleep = 330) }
-        val rested = (1..13).map { night(it, asleep = 480) }
-        val debt = Recovery.readiness(night(14, asleep = 330), short).contributors.first { it.factor == Factor.SleepBalance }.score
-        val none = Recovery.readiness(night(14, asleep = 480), rested).contributors.first { it.factor == Factor.SleepBalance }.score
-        assertEquals(100, none)
-        assertEquals(0, debt) // 2.5 h short for 14 nights is far more than 6 h of debt
-        // 30 min short every night settles near 4 h of debt: low, but not 0 as a flat 25 points an hour gave.
-        val slightly = (1..13).map { night(it, asleep = 450) }
-        val mild = Recovery.readiness(night(14, asleep = 450), slightly).contributors.first { it.factor == Factor.SleepBalance }.score
-        assertEquals(40, mild)
+    fun sleepBalanceFallsWithTheAverageShortfall() {
+        assertEquals(100, balanceAfter(480))
+        assertEquals(100, balanceAfter(465)) // 15 min a night is free
+        assertEquals(86, balanceAfter(450))
+        assertEquals(71, balanceAfter(435)) // 45 min a night used to score 0, as hours a night did
+        assertEquals(57, balanceAfter(420))
+        assertEquals(29, balanceAfter(390))
+        assertEquals(0, balanceAfter(360))
+        assertEquals(0, balanceAfter(330))
     }
 
     @Test
@@ -215,26 +218,30 @@ class RecoveryTest {
     }
 
     @Test
-    fun sleepDebtFollowsTheRecursion() {
-        val l = Recovery.SLEEP_DEBT_DECAY
+    fun sleepShortfallIsARecencyWeightedAverage() {
+        val l = Recovery.SLEEP_BALANCE_DECAY.toFloat()
         assertEquals(0.906f, l, 0.001f)
         fun nights(vararg asleep: Int) = asleep.mapIndexed { i, a -> night(i + 1, asleep = a) }
-        // Five ordinary nights, then two nights 2 h short: debt = 120·λ + 120.
-        assertEquals(120 * l + 120, Recovery.sleepDebtMinutes(nights(480, 480, 480, 480, 480, 360, 360), 7 * day)!!, 0.01f)
-        // A 10 h night repays its whole 2 h surplus (capped at 2 h).
-        assertEquals(max0(120 * l * l + 120 * l - 120), Recovery.sleepDebtMinutes(nights(480, 480, 480, 480, 360, 360, 600), 7 * day)!!, 0.01f)
-        // Naps count, missing nights are skipped, and fewer than 7 nights withholds it.
+        // The weights of nights 0..6 days old.
+        val all = (0..6).sumOf { Math.pow(l.toDouble(), it.toDouble()) }.toFloat()
+        assertEquals(30f, Recovery.sleepShortfall(nights(450, 450, 450, 450, 450, 450, 450), 7 * day)!!, 0.01f)
+        // The same short night counts more last night than six nights ago.
+        assertEquals(120 / all, Recovery.sleepShortfall(nights(480, 480, 480, 480, 480, 480, 360), 7 * day)!!, 0.01f)
+        assertEquals(120 * Math.pow(l.toDouble(), 6.0).toFloat() / all, Recovery.sleepShortfall(nights(360, 480, 480, 480, 480, 480, 480), 7 * day)!!, 0.01f)
+        // A long night makes up for at most 2 h, and extra sleep never goes past none short.
+        assertEquals((120 * l - 120 + 120 * l * l).coerceAtLeast(0f) / all, Recovery.sleepShortfall(nights(480, 480, 480, 480, 360, 360, 660), 7 * day)!!, 0.01f)
+        assertEquals(0f, Recovery.sleepShortfall(nights(540, 540, 540, 540, 540, 540, 540), 7 * day)!!, 0.01f)
+        // Naps count.
         val napped = nights(480, 480, 480, 480, 480, 480, 360).mapIndexed { i, n -> if (i == 6) n.copy(napMinutes = 120) else n }
-        assertEquals(0f, Recovery.sleepDebtMinutes(napped, 7 * day)!!, 0.01f)
-        val gappy = nights(480, 480, 480, 480, 480, 480, 480, 360).filterIndexed { i, _ -> i != 3 }
-        assertEquals(120f, Recovery.sleepDebtMinutes(gappy, 8 * day)!!, 0.01f)
-        assertNull(Recovery.sleepDebtMinutes(nights(480, 480, 480, 480, 480, 360), 6 * day))
+        assertEquals(0f, Recovery.sleepShortfall(napped, 7 * day)!!, 0.01f)
+        // A missing night doesn't change an even average, and fewer than 7 nights withholds it.
+        val gappy = nights(450, 450, 450, 450, 450, 450, 450, 450).filterIndexed { i, _ -> i != 3 }
+        assertEquals(30f, Recovery.sleepShortfall(gappy, 8 * day)!!, 0.01f)
+        assertNull(Recovery.sleepShortfall(nights(480, 480, 480, 480, 480, 360), 6 * day))
         // Only the last 14 nights count.
         val old = (1..20).map { night(it, asleep = if (it <= 6) 0 else 480) }
-        assertEquals(0f, Recovery.sleepDebtMinutes(old, 20 * day)!!, 0.01f)
+        assertEquals(0f, Recovery.sleepShortfall(old, 20 * day)!!, 0.01f)
     }
-
-    private fun max0(v: Float) = if (v < 0) 0f else v
 
     @Test
     fun lateHeartRateNadirLowersRecoveryIndex() {
@@ -285,6 +292,60 @@ class RecoveryTest {
         val night = run(450) { Minute(it * 60L, 54, 0, null, stages[(it / 25) % 4]) }
         val r = Recovery.charge(night, params, 0L..450 * 60L, start = 30f)
         assertTrue("charge ${r.latest}", r.latest!! in 85f..96f)
+    }
+
+    /** The wake value of a light-sleep night of [asleep] minutes from 50, against a 7-hour need. */
+    private fun wakeAfter(asleep: Int): Float {
+        val lengths = Recovery.sleepLengths(listOf(Recovery.SleepSpan(0, asleep * 60L, asleep, main = true)), need = 420)
+        val night = run(asleep) { Minute(it * 60L, 57, 0, null, SleepStage.LIGHT) }
+        return Recovery.charge(night, params.copy(sleepLengths = lengths), 0L..asleep * 60L, start = 50f).latest!!
+    }
+
+    @Test
+    fun aShortNightEndsClearlyLowerThanAFullOne() {
+        val full = wakeAfter(420)
+        assertTrue("full $full", full in 88f..93f)
+        assertTrue("5 h ${wakeAfter(300)}", wakeAfter(300) in 73f..81f)
+        assertTrue("3 h ${wakeAfter(180)}", wakeAfter(180) in 58f..66f)
+        // Past the need, only the extra hour itself counts.
+        assertTrue("8 h ${wakeAfter(480)}", wakeAfter(480) - full in 0f..3f)
+    }
+
+    @Test
+    fun aNightTheStrapSplitCountsAsOneAndNapsRechargeInFull() {
+        val h = 3600L
+        val first = Recovery.SleepSpan(0, 4 * h, 240, main = true)
+        // Awake for an hour, then two more hours that came as a sleep of their own: 6 of 7 hours in all.
+        val second = Recovery.SleepSpan(5 * h, 7 * h, 120, main = false)
+        val nap = Recovery.SleepSpan(15 * h, 16 * h, 60, main = false)
+        val lengths = Recovery.sleepLengths(listOf(nap, second, first), need = 420)
+        assertEquals(listOf((0 until 4 * h) to 6 / 7f, (5 * h until 7 * h) to 6 / 7f), lengths)
+        // A long night is the whole need, never more, and a night with no minutes asleep recorded isn't judged.
+        assertEquals(1f, Recovery.sleepLengths(listOf(first.copy(asleepMinutes = 600)), 420).single().second, 0f)
+        assertTrue(Recovery.sleepLengths(listOf(first.copy(asleepMinutes = 0)), 420).isEmpty())
+        // The nap's minutes recharge as they would with no night listed.
+        val napMinutes = run(60) { Minute(15 * h + it * 60L, 57, 0, null, SleepStage.LIGHT) }
+        val window = 15 * h..16 * h
+        assertEquals(
+            Recovery.charge(napMinutes, params, window, start = 50f).latest!!,
+            Recovery.charge(napMinutes, params.copy(sleepLengths = lengths), window, start = 50f).latest!!, 0f,
+        )
+    }
+
+    @Test
+    fun aNightIsMeasuredAgainstTheUsualHeartRateWhenThatIsLower() {
+        fun night(day: Long, bpm: Float) =
+            Recovery.Night(day * 86_400, day * 86_400, day * 86_400 + 7 * 3600, 420, hrv = 50f, restingHr = bpm, hrvSamples = 40, hrMinutes = 420)
+        val nights = (1L..8L).map { night(it, 57f + it % 3) } + night(9, 80f)
+        val watch = { day: Long -> if (day == 9 * 86_400L) BodySignals.State.Watch else BodySignals.State.Normal }
+        // The median of the nights before, without the one in Watch, and nothing until there are enough of them.
+        assertEquals(58f, Recovery.usualNightRestingHr(nights, 10 * 86_400L, watch)!!, 0.01f)
+        assertNull(Recovery.usualNightRestingHr(nights, 7 * 86_400L, watch))
+
+        assertEquals(58f, Recovery.chargeNightReference(71f, 58f)!!, 0f)
+        assertEquals(55f, Recovery.chargeNightReference(55f, 58f)!!, 0f)
+        assertEquals(71f, Recovery.chargeNightReference(71f, null)!!, 0f)
+        assertNull(Recovery.chargeNightReference(null, 58f))
     }
 
     @Test
@@ -412,31 +473,50 @@ class RecoveryTest {
         val off = run(660) { Minute((2640 + it) * 60L, null, 0, null, null, offWrist = true) }
         val minutes = sleep(0) + awake(450, 990) + sleep(1440) + awake(1890, 750) + off + awake(3300, 900)
         val p = params.copy(
-            mainSleepEnds = listOf(450 * 60L, 1890 * 60L),
+            mainSleeps = listOf(0L until 450 * 60L, 1440 * 60L until 1890 * 60L),
             usualSleep = listOf(0L..450 * 60L, 1440 * 60L..1890 * 60L, 2880 * 60L..3330 * 60L),
         )
         return minutes to p
     }
 
     @Test
-    fun aNightWithTheStrapOffIsNotASleeplessNight() {
+    fun aNightWithTheStrapOffLeavesTheDayWithoutEnergy() {
         val (minutes, p) = strapOffNight()
-        val window = 2880 * 60L until 4320 * 60L
-        val r = Recovery.charge(minutes, p, window, start = 50f)
-        assertTrue(r.strapOffOvernight)
-        // Restarted from the median wake value: the second night's (the first carries the starting guess).
-        val wake = Recovery.charge(minutes, p, 1890 * 60L..1890 * 60L, start = 50f).points.single().value
-        assertEquals(wake, r.atWake!!, 0.5f)
-        // No number while the strap was off, and a sensible day after it.
-        assertTrue(r.points.none { it.t < 3300 * 60L })
-        assertTrue("lowest ${r.lowest}", r.lowest!! > 45f)
-        // Treated as awake (the old rule) the same night would leave the day far lower.
-        val asAwake = minutes.map { if (it.offWrist) it.copy(hr = 66, offWrist = false) else it }
-        assertTrue(Recovery.charge(asAwake, p, window, start = 50f).lowest!! < r.lowest - 15f)
-        // The day before isn't flagged: its evening just stops when the strap comes off.
+        // Worn from the morning on, and still no number: only a full night brings it back, as in Zepp.
+        val r = Recovery.charge(minutes, p, 2880 * 60L until 4320 * 60L, start = 50f)
+        assertTrue(r.points.isEmpty())
+        assertNull(r.latest)
+        assertNull(r.atWake)
+        // There have been nights before, so it isn't the first one it waits for.
+        assertTrue(r.anchored)
+        // The day before keeps its Energy until the strap comes off in the evening.
         val before = Recovery.charge(minutes, p, 1440 * 60L until 2880 * 60L, start = 50f)
-        assertTrue(!before.strapOffOvernight)
+        assertTrue(before.points.any { it.t in 2600 * 60L until 2640 * 60L })
         assertTrue(before.points.none { it.t >= 2640 * 60L })
+    }
+
+    @Test
+    fun aNapAfterANightOffDoesNotBringEnergyBackButTheNextNightDoes() {
+        val (minutes, p) = strapOffNight()
+        val nap = 3700 * 60L until 3760 * 60L
+        val night = 4200 * 60L until 4650 * 60L
+        val slept = minutes.map { if (it.t in nap) Minute(it.t, 54, 0, null, SleepStage.LIGHT) else it }.filter { it.t < night.first } +
+            run(450) { Minute((4200 + it) * 60L, 54, 0, null, SleepStage.LIGHT) } +
+            run(120) { Minute((4650 + it) * 60L, 66, 0, 45, null) }
+        val r = Recovery.charge(slept, p.copy(mainSleeps = p.mainSleeps + listOf(night)), 2880 * 60L until 4770 * 60L, start = 50f, sampleSeconds = 60)
+        assertEquals(night.first, r.points.first().t)
+        assertEquals(Recovery.RESTART_BEFORE_SLEEP, r.points.first().value, 1f)
+        assertTrue("latest ${r.latest}", r.latest!! > 60f)
+    }
+
+    @Test
+    fun aNapOnAWornDayRefillsEnergy() {
+        val (minutes, p) = strapOffNight()
+        val nap = 2300 * 60L until 2360 * 60L
+        val napped = minutes.map { if (it.t in nap) Minute(it.t, 54, 0, null, SleepStage.LIGHT) else it }
+        val day = 1440 * 60L until 2600 * 60L
+        val with = Recovery.charge(napped, p, day, start = 50f)
+        assertTrue(with.latest!! > Recovery.charge(minutes, p, day, start = 50f).latest!! + 3f)
     }
 
     @Test
@@ -449,7 +529,6 @@ class RecoveryTest {
         val atOn = r.points.first { it.t == 180 * 60L }.value
         val atOff = r.points.first { it.t == 59 * 60L }.value
         assertEquals(120 * Recovery.NO_WEAR_DRIFT_HIGH, atOn - atOff, 0.3f)
-        assertTrue(!r.strapOffOvernight)
         // A heart-rate dropout under ten minutes holds instead.
         val dropout = run(30) { Minute(it * 60L, if (it in 10 until 15) null else 64, 0, 40, null) }
         assertEquals(0, Recovery.notWorn(dropout).count { it })
@@ -486,16 +565,15 @@ class RecoveryTest {
     }
 
     @Test
-    fun aLongDaytimeStretchOffIsAGapUntilTheNextSleep() {
-        // Seven hours off in the day (no usual sleep there): drift for 384 minutes, then nothing until the next sleep.
+    fun aLongDaytimeStretchOffIsAGapUntilTheNextNight() {
+        // Seven hours off in the day (no usual sleep there): drift for 384 minutes, then nothing until the next night.
         val minutes = run(60) { Minute(it * 60L, 64, 0, 40, null) } +
             run(420) { Minute((60 + it) * 60L, null, 0, null, null, offWrist = true) } +
             run(120) { Minute((480 + it) * 60L, 64, 0, 40, null) } +
             run(60) { Minute((600 + it) * 60L, 54, 0, null, SleepStage.LIGHT) }
-        val r = Recovery.charge(minutes, params.copy(usualSleep = listOf(1000 * 60L..1500 * 60L)), 0L until 660 * 60L, start = 80f, sampleSeconds = 60, requireAnchor = false)
+        val r = Recovery.charge(minutes, params.copy(usualSleep = listOf(1000 * 60L..1500 * 60L), mainSleeps = listOf(600 * 60L until 660 * 60L)), 0L until 660 * 60L, start = 80f, sampleSeconds = 60, requireAnchor = false)
         assertTrue(r.points.none { it.t in (60 + Recovery.NO_WEAR_LIMIT_MINUTES) * 60L until 600 * 60L })
         assertTrue(r.points.any { it.t == 600 * 60L && it.state == State.Sleep })
-        assertTrue(!r.strapOffOvernight)
     }
 
     private fun withSignal(signal: BodySignals.State) = params.copy(bodySignals = listOf(-60L to signal))

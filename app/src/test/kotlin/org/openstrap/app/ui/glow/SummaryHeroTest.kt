@@ -54,6 +54,15 @@ class SummaryHeroTest {
     }
 
     @Test
+    fun onlyAHeroWithTheActiveKcalShowsIt() {
+        val s = summary(1800, 52, 141).let { it.copy(analysis = it.analysis.copy(activeKcal = 212f)) }
+        assertEquals(true, showsKcal(summaryHero(Workouts.Family.IndoorCardio, s, null)))
+        assertEquals(true, showsKcal(summaryHero(Workouts.Family.Strength, s, null)))
+        // Without a round done its three places go to the time, the average and the peak, so the page lists the calories itself.
+        assertEquals(false, showsKcal(summaryHero(Workouts.Family.Intervals, s, null)))
+    }
+
+    @Test
     fun noFigureEverReadsNone() {
         Workouts.Family.entries.forEach { f ->
             summaryHero(f, summary(69, 2), null).figures.forEach { (v, _) -> assertEquals(false, v == "None") }

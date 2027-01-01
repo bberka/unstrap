@@ -131,18 +131,8 @@ fun offTag(words: OffWords, status: OffStatus, strings: Strings = Strings.app): 
     return NewsTag(strings.get(id), goal = false)
 }
 
-/** Whether an off value lights the rim: only when its off tag is news (high blood oxygen isn't). */
-fun rimLit(words: OffWords, status: OffStatus): Boolean = offTag(words, status, NoStrings) != null
-
 /** One tag per number: the goal wins over off. */
 fun newsTag(goal: NewsTag?, off: NewsTag?): NewsTag? = goal ?: off
-
-/** Strings that are never read, for [rimLit], which only asks whether a tag exists. */
-private object NoStrings : Strings {
-    override fun get(id: Int) = ""
-    override fun format(id: Int, vararg args: Any) = ""
-    override fun plural(id: Int, count: Int, vararg args: Any) = ""
-}
 
 /** A body signal's off words: blood oxygen only says Below, the rest Above or Below normal. */
 fun bodyWords(metric: org.openstrap.app.presentation.Metric): OffWords =

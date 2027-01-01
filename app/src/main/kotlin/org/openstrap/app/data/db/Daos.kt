@@ -8,6 +8,11 @@ import kotlinx.coroutines.flow.Flow
 import org.openstrap.app.data.HeartRate
 import java.time.LocalDate
 
+private const val OFF_WRIST_SLEEPS = "SELECT * FROM sleep_session AS s WHERE s.`end` BETWEEN :from AND :to " +
+    "AND NOT EXISTS (SELECT 1 FROM hrv WHERE timestamp BETWEEN s.start AND s.`end`) " +
+    "AND (SELECT COUNT(*) FROM skin_temperature WHERE timestamp BETWEEN s.start AND s.`end`) >= :readings " +
+    "AND (SELECT AVG(celsius) FROM skin_temperature WHERE timestamp BETWEEN s.start AND s.`end`) < :celsius ORDER BY s.start"
+
 // A DAO is its queries, one function each: splitting it by count would only scatter them.
 @Suppress("TooManyFunctions", "LargeClass")
 @Dao
@@ -160,9 +165,11 @@ interface HealthDao : RangedReads {
     @Query("SELECT * FROM workout_hr WHERE workoutStart = :start ORDER BY timestamp")
     suspend fun workoutHeartRateOnce(start: Long): List<WorkoutHeartRate>
 
-    /** Every strap workout's readings in [from, to], whichever workout they are in: for the export's heart rate. */
-    @Query("SELECT * FROM workout_hr WHERE timestamp BETWEEN :from AND :to ORDER BY timestamp")
-    suspend fun workoutHeartRateBetween(from: Long, to: Long): List<WorkoutHeartRate>
+    /** The readings of every strap workout in [from, to], as [appWorkoutHeartRateIn]. */
+    @Query(
+        "SELECT * FROM workout_hr WHERE workoutStart BETWEEN :from - 86400 AND :to AND timestamp BETWEEN :from AND :to ORDER BY timestamp",
+    )
+    suspend fun workoutHeartRateIn(from: Long, to: Long): List<WorkoutHeartRate>
 
     /** Last HR sample per workout: the strap records three minutes past the end, so this places the end. */
     @Query("SELECT workoutStart, MAX(timestamp) AS timestamp, 0 AS bpm FROM workout_hr GROUP BY workoutStart")
@@ -199,6 +206,18 @@ interface HealthDao : RangedReads {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAppWorkoutHeartRateIfMissing(samples: List<AppWorkoutHeartRate>)
 
+    /**
+     * A phone workout whose live readings were put right from the strap's record: all its [readings], the figures worked out
+     * from them and its [rounds], together, so it is never left with one and not the other.
+     */
+    @androidx.room.Transaction
+    suspend fun storeCorrectedWorkout(w: AppWorkout, readings: List<AppWorkoutHeartRate>, rounds: List<AppWorkoutRound>) {
+        deleteAppWorkoutHeartRate(w.start)
+        insertAppWorkoutHeartRate(readings)
+        if (rounds.isNotEmpty()) upsertRounds(rounds)
+        upsertAppWorkout(w)
+    }
+
     /** Finished phone workouts, newest first. */
     @Query("SELECT * FROM app_workout WHERE `end` IS NOT NULL ORDER BY start DESC")
     fun appWorkouts(): Flow<List<AppWorkout>>
@@ -230,9 +249,15 @@ interface HealthDao : RangedReads {
     @Query("SELECT * FROM app_workout_hr WHERE workoutStart = :start ORDER BY timestamp")
     suspend fun appWorkoutHeartRateOnce(start: Long): List<AppWorkoutHeartRate>
 
-    /** Every phone workout's readings in [from, to], whichever workout they are in: for the export's heart rate. */
-    @Query("SELECT * FROM app_workout_hr WHERE timestamp BETWEEN :from AND :to ORDER BY timestamp")
-    suspend fun appWorkoutHeartRateBetween(from: Long, to: Long): List<AppWorkoutHeartRate>
+    /**
+     * The live readings of every phone workout in [from, to], without the minutes filled in from the strap's history.
+     * The workout's start, at most a day before, keeps the search inside the table's key.
+     */
+    @Query(
+        "SELECT * FROM app_workout_hr WHERE workoutStart BETWEEN :from - 86400 AND :to AND timestamp BETWEEN :from AND :to " +
+            "AND fromHistory = 0 ORDER BY timestamp",
+    )
+    suspend fun appWorkoutHeartRateIn(from: Long, to: Long): List<AppWorkoutHeartRate>
 
     /** Each phone workout's HR stream in brief, as [workoutHeartRateMarks]; gap filling adds rows, so it changes then too. */
     @Query("SELECT workoutStart, MAX(timestamp) AS lastSample, COUNT(*) AS samples, SUM(bpm) AS bpmSum FROM app_workout_hr GROUP BY workoutStart")
@@ -561,6 +586,28 @@ interface HealthDao : RangedReads {
     @Query("DELETE FROM sleep_edit WHERE strapStart = :strapStart")
     suspend fun deleteSleepEdit(strapStart: Long)
 
+    /** The weigh-ins, newest first, the removed ones left out. Two at one time go by which was changed last. */
+    @Query("SELECT * FROM weigh_in WHERE deleted = 0 ORDER BY time DESC, updatedAt DESC, id")
+    fun weighIns(): Flow<List<WeighIn>>
+
+    /** [weighIns], read once. */
+    @Query("SELECT * FROM weigh_in WHERE deleted = 0 ORDER BY time DESC, updatedAt DESC, id")
+    suspend fun weighInsOnce(): List<WeighIn>
+
+    /** Every weigh-in with the removed ones, oldest first, for the backup and Health Connect. */
+    @Query("SELECT * FROM weigh_in ORDER BY time, id")
+    suspend fun weighInsAll(): List<WeighIn>
+
+    @Query("SELECT * FROM weigh_in WHERE id = :id")
+    suspend fun weighInOnce(id: String): WeighIn?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWeighIns(entries: List<WeighIn>)
+
+    /** Takes [ids] out for good, for weigh-ins their own app removed. The user's removals keep their row ([WeighIn.deleted]). */
+    @Query("DELETE FROM weigh_in WHERE id IN (:ids)")
+    suspend fun purgeWeighIns(ids: List<String>)
+
     /** Sessions the strap started in [from, to], for finding the one a delete removes for good. */
     @Query("SELECT * FROM sleep_session WHERE start BETWEEN :from AND :to ORDER BY start")
     suspend fun sleepSessionsStartingOnce(from: Long, to: Long): List<SleepSession>
@@ -782,6 +829,12 @@ interface HealthDao : RangedReads {
     @Query("SELECT MAX(`end`) FROM sleep_session")
     fun latestSleepEnd(): Flow<Long?>
 
+    @Query("SELECT MAX(timestamp) FROM hrv")
+    fun latestHrvTime(): Flow<Long?>
+
+    @Query("SELECT MAX(timestamp) FROM skin_temperature")
+    fun latestSkinTemperatureTime(): Flow<Long?>
+
     // Morning check-in, day tags and OpenStrap's own nightly inputs (evidence-review.md, implementation step 1).
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCheckIns(rows: List<CheckInRow>)
@@ -886,36 +939,6 @@ interface HealthDao : RangedReads {
             " FROM night_metrics WHERE day BETWEEN :fromDay AND :toDay)",
     )
     suspend fun dataFingerprint(from: Long, to: Long, fromDay: LocalDate, toDay: LocalDate): String
-
-    // Body weight, logged by the user. Its id is stable, so a row written again keeps its Health Connect record.
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertBodyWeight(row: BodyWeightRow)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertBodyWeights(rows: List<BodyWeightRow>)
-
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertBodyWeightsIfMissing(rows: List<BodyWeightRow>): List<Long>
-
-    @Query("DELETE FROM body_weight WHERE id = :id")
-    suspend fun deleteBodyWeight(id: String)
-
-    /** Every weight, newest first, for the list and the chart. */
-    @Query("SELECT * FROM body_weight ORDER BY timestamp DESC")
-    fun bodyWeights(): Flow<List<BodyWeightRow>>
-
-    @Query("SELECT * FROM body_weight ORDER BY timestamp DESC")
-    suspend fun bodyWeightsAll(): List<BodyWeightRow>
-
-    @Query("SELECT * FROM body_weight WHERE timestamp BETWEEN :from AND :to ORDER BY timestamp")
-    suspend fun bodyWeightsOnce(from: Long, to: Long): List<BodyWeightRow>
-
-    @Query("SELECT * FROM body_weight WHERE id = :id")
-    suspend fun bodyWeightOnce(id: String): BodyWeightRow?
-
-    @Query("SELECT * FROM body_weight ORDER BY timestamp DESC, id DESC LIMIT 1")
-    suspend fun latestBodyWeightOnce(): BodyWeightRow?
 }
 
 /**
@@ -924,6 +947,17 @@ interface HealthDao : RangedReads {
  */
 @Suppress("TooManyFunctions") // As HealthDao: one function per query.
 interface RangedReads {
+    /**
+     * The sleeps ending in [from, to] that the strap logged while it was off the body: not one HRV reading, and at
+     * least [readings] skin temperatures averaging under [celsius] ([org.openstrap.app.data.SleepSource.WORN_SKIN_C]).
+     */
+    @Query(OFF_WRIST_SLEEPS)
+    suspend fun offWristSleepsOnce(from: Long, to: Long, readings: Int, celsius: Float): List<SleepSession>
+
+    /** [offWristSleepsOnce] as it changes: a sleep's temperatures can sync after the sleep itself. */
+    @Query(OFF_WRIST_SLEEPS)
+    fun offWristSleeps(from: Long, to: Long, readings: Int, celsius: Float): Flow<List<SleepSession>>
+
     /** Whether any workout is stored, strap or finished phone one, without reading them. */
     @Query("SELECT EXISTS(SELECT 1 FROM workout) OR EXISTS(SELECT 1 FROM app_workout WHERE `end` IS NOT NULL)")
     suspend fun anyWorkoutOnce(): Boolean

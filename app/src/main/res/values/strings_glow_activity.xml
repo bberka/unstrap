@@ -65,12 +65,6 @@
     <string name="glow_activity_add_workout">Add a workout you didn\'t record</string>
     <!-- A row in the Workouts list that opens every workout. -->
     <string name="glow_activity_all_workouts">All workouts</string>
-    <!-- A row the strap noticed: a stretch of raised heart rate nobody started as a workout. -->
-    <string name="glow_activity_suggestion">Looks like a workout</string>
-    <!-- Under Looks like a workout: when it was, its heart rate zone (1 to 5) and its average heart rate. -->
-    <string name="glow_activity_suggestion_line"><xliff:g id="times" example="07:10 to 07:45">%1$s</xliff:g>, mostly zone <xliff:g id="zone" example="3">%2$d</xliff:g>, <xliff:g id="bpm" example="132">%3$d</xliff:g> bpm on average</string>
-    <!-- A small button beside Save on that row: it wasn't a workout. -->
-    <string name="glow_activity_not_a_workout">Not a workout</string>
 
     <!-- Heart points detail -->
 

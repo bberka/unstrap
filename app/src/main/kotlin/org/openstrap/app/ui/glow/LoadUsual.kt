@@ -5,21 +5,16 @@ import org.openstrap.app.ui.theme.Greys
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.Icon
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.size
 import org.openstrap.app.presentation.Ranges
 import org.openstrap.app.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -95,8 +90,9 @@ internal fun WorkoutLoadCard(a: WorkoutAnalysis, usual: Float?, drop: String? = 
             )
         }
         if (load != null) {
-            val recover = SummaryCopy.recoverSpan(a.recoveryMinutes)
-            val (number, unit) = recover?.split(" ", limit = 2)?.let { it[0] to it.getOrNull(1) } ?: (null to null)
+            val recover = SummaryCopy.recoverFigure(a.recoveryMinutes)
+            val number = recover?.number?.toString()
+            val unit = recover?.unit
             HaloFigures(
                 listOfNotNull(
                     "$load" to (range?.let { stringResource(R.string.glow_summary_load_usual, it.words()) }

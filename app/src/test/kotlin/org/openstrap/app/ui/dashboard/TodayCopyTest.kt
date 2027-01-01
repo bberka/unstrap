@@ -76,7 +76,11 @@ class TodayCopyTest {
         assertEquals("Nothing drained since waking. Running low. An early night helps.", TodayCopy.charge(20, 0, true, 15))
         assertEquals("Plenty left for this evening.", TodayCopy.charge(80, null, true, 13))
         assertEquals("Energy starts after your first night. Sleep is what fills it.", TodayCopy.charge(80, 80, false, 13))
-        assertEquals("Energy starts after your first night. Sleep is what fills it.", TodayCopy.charge(null, null, true, 13))
+        // A day without Energy after that is the strap being off, not the first night.
+        assertEquals("The strap was off too long to show Energy. It comes back after a full night with it on.", TodayCopy.charge(null, null, true, 13))
+        assertEquals("Energy starts after your first night. Sleep is what fills it.", TodayCopy.charge(null, null, false, 13))
+        assertEquals("No Recovery or Energy yet today. Both need a full night with the strap on.", TodayCopy.windowSentence(null, null, firstNights = false))
+        assertEquals("Recovery and Energy start after your first night.", TodayCopy.windowSentence(null, null, firstNights = true))
     }
 
     @Test fun `workout window names the usual sport and the charge`() {
@@ -104,14 +108,6 @@ class TodayCopyTest {
         assertEquals(LoadBand.Below, TodayCopy.loadStatus(10f, 40f, endOfDay = true))
         assertEquals(LoadBand.Usual, TodayCopy.loadStatus(45f, 40f, endOfDay = true))
         assertNull(TodayCopy.loadStatus(45f, null, endOfDay = true))
-    }
-
-    @Test fun `the load line says it's a Load`() {
-        assertEquals("Learning your usual", TodayCopy.loadLine(null))
-        assertEquals("Load above your usual", TodayCopy.loadLine(LoadBand.Above))
-        assertEquals("Load so far today", TodayCopy.loadLine(LoadBand.SoFar))
-        assertEquals("Load near your usual", TodayCopy.loadLine(LoadBand.Usual))
-        assertEquals("Load below your usual", TodayCopy.loadLine(LoadBand.Below))
     }
 
     @Test fun `evening tells the day`() {
@@ -183,10 +179,6 @@ class TodayCopyTest {
         assertEquals("Steps up 10%", TodayCopy.stepsChange(1100.0, 1000.0))
         assertEquals("Steps held steady", TodayCopy.stepsChange(1001.0, 1000.0))
         assertNull(TodayCopy.stepsChange(1000.0, null))
-        assertEquals("10% more steps than the week before.", TodayCopy.weekStepsLine(1100.0, 1000.0))
-        assertEquals("3% fewer steps than the week before.", TodayCopy.weekStepsLine(970.0, 1000.0))
-        assertEquals("About the same steps as the week before.", TodayCopy.weekStepsLine(1001.0, 1000.0))
-        assertNull(TodayCopy.weekStepsLine(null, 1000.0))
         assertEquals("Score 83, 7 h 40", TodayCopy.lastNight((7 * 60 + 40) * 60L, 83))
         assertEquals("6 h", TodayCopy.lastNight(6 * 3600L, null))
         assertNull(TodayCopy.lastNight(null, 83))

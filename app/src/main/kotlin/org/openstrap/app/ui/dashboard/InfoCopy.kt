@@ -70,7 +70,7 @@ object InfoCopy {
     /** Which bar of [RECOVERY_SCALE] a score is in. */
     fun recoveryBar(score: Int): Int = RecoveryBands.bar(score)
 
-    /** Which bar of [CHARGE_SCALE] a Charge is in, by quarters. */
+    /** Which bar of [chargeWords] a Charge is in, by quarters. */
     fun chargeBar(charge: Int): Int = (charge / 25).coerceIn(0, 3)
 
     /**
@@ -282,13 +282,14 @@ object InfoCopy {
         off = strings.format(R.string.day_info_disturbances_off, org.openstrap.app.data.BodySignalsCopy.DISCLAIMER),
     )
 
+    /** Habit Age's bands, against your age: [habitAgeBar] says which one you're in. */
     private fun habitAgeScale(strings: Strings = Strings.app) = listOf(
         strings.get(R.string.day_info_scale_habit_younger),
         strings.get(R.string.day_info_scale_habit_same),
         strings.get(R.string.day_info_scale_habit_older),
     )
 
-    /** Which bar of [HABIT_AGE_SCALE] an estimate [years] younger than your age is in. */
+    /** Which bar of [habitAgeScale] an estimate [years] younger than your age is in. */
     fun habitAgeBar(years: Int): Int = when {
         years > 0 -> 0
         years < 0 -> 2
@@ -356,9 +357,4 @@ object InfoCopy {
         ready.fallbackRestingHr?.let { add(strings.format(R.string.day_info_recovery_note_resting_hr, it.toInt())) }
         if (ready.hrvWeekThin) add(strings.format(R.string.day_info_recovery_note_week_thin, ready.hrvWeekNights))
     }
-
-    /** What's particular about today's Charge: an estimated start after a night with the strap off. */
-    fun chargeNotes(c: Recovery.ChargeDay?, strings: Strings = Strings.app): List<String> = listOfNotNull(
-        strings.get(R.string.day_info_charge_note_estimated).takeIf { c?.strapOffOvernight == true },
-    )
 }

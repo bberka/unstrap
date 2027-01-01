@@ -122,6 +122,8 @@
 
     <!-- The Energy hero before the first night. -->
     <string name="core_today_energy_first_night">Energy starts after your first night. Sleep is what fills it.</string>
+    <!-- The Energy hero, card and chart on a day without any Energy, once there has been a night: the strap was off. -->
+    <string name="core_today_energy_none">The strap was off too long to show Energy. It comes back after a full night with it on.</string>
     <!-- The Energy hero with 50 or more left. -->
     <string name="core_today_energy_plenty">Plenty left for this evening.</string>
     <!-- The Energy hero with 25 to 49 left. -->
@@ -262,16 +264,6 @@
     <!-- Time to recover on a small card: ready on a weekday, "Friday". -->
     <string name="core_today_recover_short_day">Ready <xliff:g id="weekday" example="Friday">%1$s</xliff:g></string>
 
-    <!-- The line under Load today's number before there is a usual Load. A phrase. -->
-    <string name="core_today_load_line_learning">Learning your usual</string>
-    <!-- The line under Load today's number. -->
-    <string name="core_today_load_line_above">Load above your usual</string>
-    <!-- The line under Load today's number. -->
-    <string name="core_today_load_line_usual">Load near your usual</string>
-    <!-- The line under Load today's number. -->
-    <string name="core_today_load_line_below">Load below your usual</string>
-    <!-- The line under Load today's number, before the evening. -->
-    <string name="core_today_load_line_so_far">Load so far today</string>
     <!-- A small card's word for Load before there is a usual Load. One word. -->
     <string name="core_today_load_word_learning">Learning usual</string>
 
@@ -308,6 +300,8 @@
     <string name="core_today_night_steady">Time to wind down after a steady day. <xliff:g id="list" example="A workout and 6,000 steps">%1$s</xliff:g>.</string>
     <!-- The workout window hero's sentence before a first night, when there is no Recovery or Energy to say. -->
     <string name="core_today_window_first_night">Recovery and Energy start after your first night.</string>
+    <!-- The same once there has been a night, on a day the strap was off. -->
+    <string name="core_today_window_none">No Recovery or Energy yet today. Both need a full night with the strap on.</string>
 
     <!-- The Energy hero's two sentences as one string each: what the morning or the day drained, then what is left. -->
     <string name="core_today_energy_morning_plenty">The morning drained <xliff:g id="amount" example="22">%1$d</xliff:g>. Plenty left for this evening.</string>

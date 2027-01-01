@@ -45,6 +45,10 @@
     <string name="day_pull_sync_failed">Couldn\'t sync. <xliff:g id="data_on_strap" example="Your data is still on the strap.">%1$s</xliff:g></string>
     <!-- A message when pulling to sync while the strap isn't connected. -->
     <string name="day_pull_not_connected">The strap isn\'t connected.</string>
+    <!-- A message after a pull to sync or Sync now when the last sync was under 2 minutes ago, so nothing was fetched. -->
+    <string name="day_pull_up_to_date">Already up to date.</string>
+    <!-- The same when the last sync failed under a minute ago. -->
+    <string name="day_pull_just_tried">Just tried. Try again in a minute.</string>
     <!-- Under the header while pulling down: the line while a sync runs. One line. -->
     <string name="day_pull_syncing">Syncing strap</string>
     <!-- The same once the pull is far enough. -->

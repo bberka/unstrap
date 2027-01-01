@@ -16,7 +16,6 @@ import org.openstrap.app.R
 internal class StepSetting(val name: String, val value: String, val onLess: (() -> Unit)?, val onMore: (() -> Unit)?)
 
 /** The settings under the hero, one stepper row each, in a plain card. Nothing for none. */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun ReadySettings(settings: List<StepSetting>) {
     if (settings.isEmpty()) return

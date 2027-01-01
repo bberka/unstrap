@@ -38,8 +38,6 @@ import org.openstrap.app.data.Today
 import org.openstrap.app.data.catching
 import org.openstrap.app.data.db.DailyPai
 import org.openstrap.app.data.db.HealthAlertRow
-import org.openstrap.app.data.db.OsaEventRow
-import org.openstrap.app.data.db.OsaResultRow
 import org.openstrap.app.data.db.PaiSample
 import org.openstrap.app.data.db.SleepSession
 import org.openstrap.app.data.db.SleepStage
@@ -55,9 +53,6 @@ import org.openstrap.app.presentation.Range
 
 /** Nights of sleep loaded for the week view and the in-sleep vitals' usual values. */
 const val SLEEP_NIGHTS = SleepHistory.NIGHTS
-
-/** The data layer's, kept under its old name for the screens. */
-typealias Baselines = org.openstrap.app.data.Baselines
 
 /** The data layer's, kept under its old name for the screens. */
 typealias SleepNight = org.openstrap.app.data.SleepNight
@@ -80,11 +75,8 @@ data class DayUiState(
     /** True when [restingHeartRate] is our own estimate rather than the strap's value. */
     val restingEstimated: Boolean = false,
     val restingTrend: List<TrendPoint> = emptyList(),
-    val hrvTrend: List<TrendPoint> = emptyList(),
     /** The main sleep, carrying the strap's own score and stage totals when it reported them. */
     val sleep: SleepSession? = null,
-    /** The strap's score for the night before, to show which way sleep moved. */
-    val previousSleepScore: Int? = null,
     val naps: List<SleepSession> = emptyList(),
     /** Each nap's stages and totals, keyed by the nap's start. */
     val napStages: Map<Long, List<StageSpan>> = emptyMap(),
@@ -108,21 +100,12 @@ data class DayUiState(
     val skinTemperature: List<ChartPoint> = emptyList(),
     val breathRate: List<ChartPoint> = emptyList(),
     val pai: PaiSample? = null,
-    val baselines: Baselines = Baselines(),
     /** Blood oxygen measured during the night's sleep (type 38), separate from daytime [spo2]. */
     val sleepSpo2: List<ChartPoint> = emptyList(),
-    /** HRV as SDNN (type 78). On a real strap these come every hour or two through the day, not once a night. */
-    val hrvSdnn: List<ChartPoint> = emptyList(),
-    /** The strap's sleep-apnea summary for the night; units unverified, see [OsaResultRow]. */
-    val osaResult: OsaResultRow? = null,
-    /** Oxygen-drop events during the night. */
-    val osaEvents: List<OsaEventRow> = emptyList(),
     /** The day's highest exercise heart rate as the strap reported it. */
     val dailyMaxHeartRate: Int? = null,
     /** Distance walked from the extended activity record (cm per minute, about 75 cm a step); null without data. */
     val distanceMeters: Int? = null,
-    /** Calories from the extended activity record; looks like active kcal per minute, not yet verified. */
-    val activeCalories: Int? = null,
     /** Alerts the strap pushed during the day. */
     val alerts: List<HealthAlertRow> = emptyList(),
     /** The [SLEEP_NIGHTS] nights ending on this day, oldest first; nights without sleep have no session. */
@@ -537,9 +520,7 @@ class DayViewModel(
                 restingHeartRate = data.restingTrend.lastOrNull()?.value?.toInt(),
                 restingEstimated = data.restingEstimated.lastOrNull() ?: false,
                 restingTrend = data.restingTrend.trend(),
-                hrvTrend = data.hrvTrend.trend(),
                 sleep = sleep.main,
-                previousSleepScore = sleep.previousScore,
                 naps = sleep.naps,
                 napStages = sleep.napStages.mapValues { (_, st) -> st.spans() },
                 napBreakdowns = sleep.napStages.filterValues { it.isNotEmpty() }.mapValues { (_, st) -> Summaries.sleepBreakdown(st) },
@@ -556,14 +537,9 @@ class DayViewModel(
                 skinTemperature = data.skin.map { ChartPoint(it.timestamp, it.celsius) },
                 breathRate = data.breath.map { ChartPoint(it.timestamp, it.perMinute.toFloat()) },
                 pai = data.pai,
-                baselines = data.baselines,
                 sleepSpo2 = data.sleepSpo2.map { ChartPoint(it.timestamp, it.percent.toFloat()) },
-                hrvSdnn = data.hrvSdnn.map { ChartPoint(it.timestamp, it.milliseconds) },
-                osaResult = data.osaResult,
-                osaEvents = data.osaEvents,
                 dailyMaxHeartRate = data.dailyMaxHeartRate,
                 distanceMeters = data.distanceMeters,
-                activeCalories = data.activeCalories,
                 alerts = data.alerts,
                 nights = data.nights,
                 sleepHeartRate = Summaries.bucketAverage(nightSeries).map {

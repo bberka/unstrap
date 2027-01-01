@@ -31,7 +31,7 @@ class SleepWeekTest {
             SleepRegularity.grid(noon, listOf(Triple(noon + 690 * 60L, noon + 1140 * 60L, SleepStage.LIGHT))) { true }
         }
         val result = SleepRegularity.result(grids, emptyList())
-        val w = sleepWeek(state, 8 * 3600L, result, zone)!!
+        val w = sleepWeek(state, result, zone)!!
         assertEquals(result.sri, w.sri)
         assertEquals(100f, w.sri!!, 1e-4f)
         assertEquals(SleepRegularity.Band.VeryRegular, w.band)
@@ -43,14 +43,14 @@ class SleepWeekTest {
     }
 
     @Test fun `withheld SRI shows no score and says why`() {
-        val w = sleepWeek(state, 8 * 3600L, SleepRegularity.Result(null, 3360, 12f), zone)!!
+        val w = sleepWeek(state, SleepRegularity.Result(null, 3360, 12f), zone)!!
         assertNull(w.sri)
         assertNull(w.band)
         assertTrue(InfoCopy.regularityNotes(w.regularity).first().contains("56 h of the 120 h it needs"))
     }
 
     @Test fun `while the SRI loads there is neither score nor note`() {
-        val w = sleepWeek(state, 8 * 3600L, null, zone)!!
+        val w = sleepWeek(state, null, zone)!!
         assertNull(w.sri)
         assertEquals(emptyList<String>(), InfoCopy.regularityNotes(w.regularity))
     }

@@ -12,7 +12,9 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.openstrap.app.data.db.HrvSample
 import org.openstrap.app.data.db.OpenStrapDatabase
+import org.openstrap.app.data.db.SkinTemperature
 import org.openstrap.app.testing.appWorkout
 import org.openstrap.app.testing.inMemoryDb
 import org.robolectric.RobolectricTestRunner
@@ -57,6 +59,11 @@ class PhoneWorkoutChangesTest {
     @Test fun `a trim refreshes`() = refreshes { db.healthDao().upsertAppWorkout(walk.copy(shownStart = START + 300, end = START + 1800)) }
 
     @Test fun `a delete refreshes`() = refreshes { db.healthDao().deleteAppWorkoutRow(START) }
+
+    /** They land last in a sync, and can take a sleep logged on a table back out of the scores. */
+    @Test fun `skin temperatures refresh`() = refreshes { db.healthDao().insertSkinTemperature(listOf(SkinTemperature(START, 24f))) }
+
+    @Test fun `HRV refreshes`() = refreshes { db.healthDao().insertHrv(listOf(HrvSample(START, 50))) }
 
     private companion object {
         const val START = 1_768_460_400L

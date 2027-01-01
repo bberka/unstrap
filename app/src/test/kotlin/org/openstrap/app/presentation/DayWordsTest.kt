@@ -153,4 +153,10 @@ class DayWordsTest(private val locale: Locale) {
         if (locale.language == "de") assertEquals("Freitag", DayWords.relative(LocalDate.of(2026, 3, 27), DST_START))
         assertEquals(DayOfWeek.FRIDAY.getDisplayName(TextStyle.FULL, locale), DayWords.relative(LocalDate.of(2026, 3, 27), DST_START))
     }
+
+    @Test
+    fun narrowWeekdayIsTheLanguagesOwn() {
+        val friday = LocalDate.of(2026, 3, 27)
+        assertEquals(DayOfWeek.FRIDAY.getDisplayName(TextStyle.NARROW, locale), DayWords.weekdayNarrow(friday, locale))
+    }
 }

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -46,15 +45,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.style.TextOverflow
 import org.openstrap.app.ui.glow.draw.LightAngle
 import org.openstrap.app.ui.glow.draw.heroStyle
 import org.openstrap.app.ui.theme.Ink
 import org.openstrap.app.ui.workout.SplitRow
-import org.openstrap.app.ui.theme.FunnelSans
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -133,6 +129,10 @@ internal fun summaryHero(family: Workouts.Family, summary: PhoneSummary, usualLo
     }
 }
 
+/** Whether [hero]'s row has the active kcal: intervals without a round done use its places for other figures. */
+internal fun showsKcal(hero: SummaryHero, strings: Strings = Strings.app): Boolean =
+    strings.get(R.string.glow_summary_figure_active_kcal).let { name -> hero.figures.any { it.second == name } }
+
 /** What every kind's hero draws on, read once: the figures of [summary] and the labels they take. */
 private class HeroParts(val summary: PhoneSummary, val strings: Strings) {
     private val a = summary.analysis
@@ -151,11 +151,11 @@ private class HeroParts(val summary: PhoneSummary, val strings: Strings) {
     fun distance(): SummaryHero {
         val m = summary.distanceMeters
         val pace = Pace.clock(Pace.of(FamilySummary.gpsDistance(m, summary.distanceFromSteps), active))
-        if (m == null || m <= 0f) return byTime(listOf(avg to w.avgBpm, kcal to w.activeKcal(kcal != null)))
+        if (m == null || m <= 0f) return byTime(listOf(kcal to w.activeKcal(kcal != null), peak to w.peak))
         val figure = Units.figure(m, Units.Precision.Workout, Units.DOT_LOCALE, strings)
         return SummaryHero(
             figure?.number ?: m.toInt().toString(), figure?.unit ?: Units.minorUnit(strings),
-            listOf(time to w.time, if (pace != null) pace to w.avgPace else kcal to w.activeKcal(kcal != null), avg to w.avgBpm),
+            listOf(time to w.time, pace?.let { it to w.avgPace } ?: (peak to w.peak), kcal to w.activeKcal(kcal != null)),
             pace = pace, title = strings.get(R.string.glow_summary_hero_distance),
         )
     }
@@ -175,14 +175,15 @@ private class HeroParts(val summary: PhoneSummary, val strings: Strings) {
         return when {
             lifted != null -> SummaryHero(
                 Units.count(Math.round(lifted), Units.DOT_LOCALE), strings.get(R.string.glow_summary_unit_kg_lifted),
-                listOf(time to w.time, "$sets" to strings.get(R.string.glow_summary_figure_sets), avg to w.avgBpm),
+                listOf(time to w.time, "$sets" to strings.get(R.string.glow_summary_figure_sets), kcal to w.activeKcal(kcal != null)),
                 title = strings.get(R.string.glow_summary_hero_lifted),
             )
             sets > 0 -> SummaryHero(
                 "$sets", strings.plural(R.plurals.glow_summary_unit_sets, sets),
-                listOf(time to w.time, avg to w.avgBpm, peak to w.peak), title = strings.get(R.string.glow_summary_figure_sets),
+                listOf(time to w.time, kcal to w.activeKcal(kcal != null), peak to w.peak),
+                title = strings.get(R.string.glow_summary_figure_sets),
             )
-            else -> byTime(listOf(avg to w.avgBpm, peak to w.peak))
+            else -> byTime(listOf(kcal to w.activeKcal(kcal != null), peak to w.peak))
         }
     }
 
@@ -271,7 +272,10 @@ internal fun SummaryHeroCard(
                     hero.title.orEmpty(), Modifier.weight(1f, fill = false), color = Color.White, style = GlowType.heroTitle, maxLines = 1,
                 )
                 if (note != null) {
-                    Text(note, Modifier.padding(start = Space.S12), color = GlowType.noteInk, style = GlowType.noteSmall, maxLines = 1)
+                    Text(
+                        note, Modifier.padding(start = Space.S12), color = GlowType.noteInk, style = GlowType.noteSmall, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             HaloBigNumber(hero.value, BigNumber.Detail, unit = hero.unit, unitColor = GlowType.noteInk, unitLines = 2, fit = true)
@@ -318,33 +322,31 @@ private fun CaptionRow(start: String, end: String, mid: String? = null) {
  * a calm session's week.
  */
 // The lists arrive whole with the workout and never change in place.
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun FamilySection(
     family: Workouts.Family, summary: PhoneSummary, liveRoute: List<Route.Point>, others: List<WorkoutAnalysis>, weekStarts: List<Long>,
-    /** False on a past workout's page, whose heart rate card has the line already: the lines under it stay. */
+    /** False on a past workout's page, whose heart rate card has a calm session's line already: the lines under it stay. */
     heartLine: Boolean = true,
     week: Rewards.WeekLine? = null,
     figures: List<Pair<String?, String>> = emptyList(),
+    /** The heart rate card, between the kind's own card and the figures (board HaloSummaryRunMore). */
+    heart: @Composable () -> Unit = {},
 ) {
     val a = summary.analysis
     val readings = remember(summary) { FamilySummary.readings(summary) }
-    // The stored time in zones, as the hero and the share card read it, so the page shows one total.
-    val zones = remember(a) { ZoneSeconds(a.zoneSeconds) }
     when (family) {
-        // A run with no route, splits or laps (no GPS) has the indoor card: zones and the heart line, as indoors.
-        Workouts.Family.Distance -> if (!runCard(summary, liveRoute)) {
-            IndoorCard(zones, a.maxHeartRate, readings, indoorTarget(a), chart = heartLine)
-        }
-        Workouts.Family.IndoorCardio -> IndoorCard(zones, a.maxHeartRate, readings, indoorTarget(a), chart = heartLine)
+        // A run with no route, splits or laps (no GPS) shows what indoor cardio does.
+        Workouts.Family.Distance -> if (!runCard(summary, liveRoute)) indoorTarget(a)?.let { TargetCard(it) }
+        Workouts.Family.IndoorCardio -> indoorTarget(a)?.let { TargetCard(it) }
         Workouts.Family.Strength -> StrengthCard(summary, readings)
         Workouts.Family.Intervals -> IntervalsCard(summary, readings)
         Workouts.Family.MindBody -> {
             val settled = FamilySummary.settled(readings, a.shownStart, a.end)
             HeartLineCard(readings, MetricColors.evening, a.shownStart, a.end, settled, chart = heartLine)
         }
-        Workouts.Family.Games -> GamesCard(summary, readings, zones)
+        Workouts.Family.Games -> GamesCard(summary, readings)
     }
+    heart()
     HaloFigures(figures)
     // What each kind says after its figures: how indoor cardio compares with last time, a calm session's week.
     if (family == Workouts.Family.IndoorCardio) {
@@ -415,31 +417,17 @@ private fun IntervalsCard(summary: PhoneSummary, readings: List<Pair<Long, Int>>
     }
 }
 
-/** A game's card (board HaloSummaryGames): each half or period, then the time in zones. */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
+/** A game's card (board HaloSummaryGames): each half or period. */
 @Composable
-private fun GamesCard(summary: PhoneSummary, readings: List<Pair<Long, Int>>, zones: ZoneSeconds) {
+private fun GamesCard(summary: PhoneSummary, readings: List<Pair<Long, Int>>) {
     val heartZones = LocalHeartZones.current
     val a = summary.analysis
     // Named out of the periods it was set up with, not the ones played, so ending early doesn't rename them.
     val of = (summary.structure as? Structure.Periods)?.rounds ?: summary.rounds.count { it.workEnd != null }
     val periods = remember(summary, heartZones) { FamilySummary.periods(summary.rounds, readings, a.maxHeartRate, of, heartZones) }
     val read = FamilySummary.gameRead(readings, a.shownStart, a.end)
-    val showPeriods = periods.isNotEmpty() || read != null
-    val showZones = zones.sum() > 0
-    if (!showPeriods && !showZones) return
-    HaloCard {
-        if (showPeriods) PeriodsBlock(periods, of, read, a.maxHeartRate)
-        if (showPeriods && showZones) CardDivider()
-        if (showZones) ZoneStripBlock(zones)
-    }
-}
-
-/** Whether a distance workout has a run card ([runCard]): a route, splits or laps. Without one it has the indoor card. */
-internal fun hasRunCard(summary: PhoneSummary, liveRoute: List<Route.Point> = emptyList()): Boolean {
-    if (Route.mappable(summary.route)) return true
-    val rows = splitRowsOf(summary, liveRoute)
-    return rows.isNotEmpty() || manualLaps(summary, rows).isNotEmpty()
+    if (periods.isEmpty() && read == null) return
+    HaloCard { PeriodsBlock(periods, of, read, a.maxHeartRate) }
 }
 
 /**
@@ -511,7 +499,6 @@ private val SplitTimeWidth = 44.dp
  * part kilometre at the end has its time and no bar. The dot is the zone its average heart rate sat in.
  */
 // The rows arrive whole with the workout and never change in place.
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 private fun SplitBars(rows: List<SplitRow>, fastest: Int?, maxHr: Int) {
     val heartZones = LocalHeartZones.current
@@ -570,37 +557,16 @@ internal fun ZonesBlock(zones: ZoneSeconds, maxHr: Int) {
     }
 }
 
-/**
- * Indoor cardio's card (board HaloSummaryIndoor): the zones, then under a hairline the heart rate with its peak marked,
- * then the kcal [target] with a tick when it was reached. Without the line ([chart] off, or too few readings) the
- * target alone. Nothing when there is none of them.
- */
-// The lists arrive whole with the workout and never change in place.
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
+/** An indoor workout's kcal [target], with a tick when it was reached. */
 @Composable
-private fun IndoorCard(zones: ZoneSeconds, maxHr: Int, readings: List<Pair<Long, Int>>, target: Pair<String, Boolean>?, chart: Boolean) {
-    val hasZones = zones.sum() > 0
-    val line = chart && readings.size >= 10
-    if (!hasZones && !line && target == null) return
-    val values = remember(readings) { FamilySummary.heartLine(readings, HeartPoints, window = 3) }
-    HaloCard {
-        if (hasZones) ZonesBlock(zones, maxHr)
-        if (hasZones && (line || target != null)) CardDivider()
-        if (line) {
-            val range = Ranges.of("${readings.minOf { it.second }}", "${readings.maxOf { it.second }}")
-            HaloTitle(stringResource(R.string.glow_summary_heart_rate), note = range)
-            PlainLine(values, MetricColors.heart, 90.dp, dots = LineDots.Highest)
-            CaptionRow(clock(readings.first().first), clock(readings.last().first))
-        }
-        target?.let { (text, reached) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(20.dp).background((if (reached) MetricColors.good else Color.White).copy(alpha = 0.16f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(if (reached) AppIcons.Tick02 else AppIcons.Target, null, tint = if (reached) MetricColors.good else Color.White, modifier = Modifier.size(12.dp)) }
-                Text(text, color = Color.White, style = GlowType.secondary, modifier = Modifier.padding(start = Space.S8))
-            }
-        }
+private fun TargetCard(target: Pair<String, Boolean>) = HaloCard {
+    val (text, reached) = target
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(20.dp).background((if (reached) MetricColors.good else Color.White).copy(alpha = 0.16f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(if (reached) AppIcons.Tick02 else AppIcons.Target, null, tint = if (reached) MetricColors.good else Color.White, modifier = Modifier.size(12.dp)) }
+        Text(text, color = Color.White, style = GlowType.secondary, modifier = Modifier.padding(start = Space.S8))
     }
 }
 
@@ -793,32 +759,10 @@ private fun PeriodsBlock(periods: List<PeriodLine>, of: Int, read: String?, maxH
 }
 
 /**
- * Time in zones for a game or a past workout, as the part of a card (boards HaloSummaryGames, HaloPastWorkout): the zone
- * with the most time in the title row, the strip, then the lowest, the longest and the highest zone's minutes under it.
- */
-@Composable
-internal fun ZoneStripBlock(zones: ZoneSeconds) {
-    Column(verticalArrangement = Arrangement.spacedBy(Space.S12)) {
-        val minutes = remember(zones) { FamilySummary.zoneMinutes(zones) }
-        HaloTitle(stringResource(R.string.glow_summary_time_in_zones), note = FamilySummary.mostlyZone(zones))
-        ZoneBar(zones, ZONE_COLORS, height = 8.dp, gap = 2.dp, corner = 4.dp, ends = 4.dp)
-        val shown = zones.indices.filter { zones[it] > 0 }
-        val most = shown.maxByOrNull { zones[it] }
-        val keys = listOfNotNull(shown.firstOrNull(), most, shown.lastOrNull()).distinct().sorted()
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (keys.size == 1) Arrangement.Start else Arrangement.SpaceBetween) {
-            keys.forEach { z ->
-                Text(stringResource(R.string.glow_summary_zone_minutes, z + 1, minutes[z]), color = CaptionInk, style = GlowType.caption)
-            }
-        }
-    }
-}
-
-/**
  * The heart rate over a calm session (board HaloSummaryMind): its range or how far it came down in the title row, a
  * smooth line with its two ends marked, then the clocks of its start and end. Without the line ([chart] off, or too few
  * readings) nothing.
  */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 private fun HeartLineCard(
     readings: List<Pair<Long, Int>>, color: Color, start: Long, end: Long, settled: Pair<Int, Int>? = null, chart: Boolean = true,

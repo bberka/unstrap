@@ -27,8 +27,6 @@ class ChartSpecTest {
         assertEquals(4, g.rowY.size)
         // Round: the corner is half the band.
         g.bands.forEach { assertEquals(it.size.height / 2, it.corner, 1e-6f) }
-        // Three changes of row, three joins for the white version.
-        assertEquals(3, g.joins.size)
         assertNull(hypnogramGeometry(emptyList(), 4, 100f, 100f, density, 0f, false))
     }
 
@@ -138,19 +136,5 @@ class ChartSpecTest {
         val short = pillBar(0f, pitch = 10f, bottom = 100f, height = 1f, maxWidth = 100f)
         assertEquals(short.size.width * 2, short.size.height, 1e-4f)
         assertEquals(100f, short.topLeft.y + short.size.height, 1e-4f)
-    }
-
-    @Test fun `hour pills light the latest hour with steps, or the picked one`() {
-        val hourly = List(24) { h -> if (h in 7..15 && h != 12) (h * 100).toFloat() else 0f }
-        val g = hourPills(hourly, picked = null, width = 318f * density, height = 56f * density, density = density)!!
-        assertEquals(8, g.bars.size)
-        assertEquals(listOf(false, false, false, false, false, false, false, true), g.bars.map { it.second })
-        // The busiest hour reaches the top.
-        assertEquals(0f, g.bars.minOf { it.first.topLeft.y }, 1e-3f)
-        assertEquals(56f * density - 0.5f * density, g.baselineY, 1e-4f)
-        val picked = hourPills(hourly, picked = 9, width = 318f * density, height = 56f * density, density = density)!!
-        assertEquals(1, picked.bars.count { it.second })
-        assertTrue(picked.bars.first { it.second }.first.topLeft.x < picked.bars.last().first.topLeft.x)
-        assertNull(hourPills(emptyList(), null, 100f, 100f, 1f))
     }
 }

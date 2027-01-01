@@ -99,8 +99,6 @@
 
     <!-- The Energy card's line before the first night. -->
     <string name="core_tab_charge_first_night">Energy starts after your first night. Sleep is what fills it.</string>
-    <!-- The Energy card's line before there is enough heart rate. -->
-    <string name="core_tab_charge_waiting">Energy shows once the strap has a few hours of heart rate.</string>
     <!-- The Energy card's line when there is no waking level to compare with. Short. -->
     <string name="core_tab_charge_now">Now</string>
     <!-- The Energy card's line: how much it fell since waking. -->

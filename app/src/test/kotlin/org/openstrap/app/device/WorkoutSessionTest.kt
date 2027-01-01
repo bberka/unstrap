@@ -31,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.openstrap.app.data.settings.CallBuzz
 import org.openstrap.app.data.Activity
 import org.openstrap.app.data.HeartZones
 import org.openstrap.app.data.db.ActivityMinute
@@ -444,7 +445,7 @@ class WorkoutSessionTest {
     @Test
     fun theLiveKcalIsKeptWhileRecording() {
         val settings = SettingsStore(context)
-        runBlocking { settings.saveProfile(profile()) }
+        runBlocking { settings.saveProfile(profile()); settings.setWeight(70f, null) }
         try {
             val s = session(settings = settings)
             s.start(sportType = 1)
@@ -457,7 +458,7 @@ class WorkoutSessionTest {
             s.end()
             s.state.await { it !is WorkoutState.Recording }
         } finally {
-            runBlocking { settings.saveProfile(org.openstrap.app.data.settings.UserProfile()) }
+            runBlocking { settings.saveProfile(org.openstrap.app.data.settings.UserProfile()); settings.setWeight(null, null) }
         }
     }
 
@@ -479,6 +480,34 @@ class WorkoutSessionTest {
         s.end()
         s.state.await { it is WorkoutState.Ended }
         assertEquals(clock.now, stored(t0)!!.end)
+    }
+
+    @Test
+    fun theLiveChartsLineComesBackFromTheStoredReadingsAndStartsAgainWithTheNextWorkout() {
+        val t0 = clock.now - 600
+        runBlocking {
+            db.healthDao().upsertAppWorkout(AppWorkout(start = t0, end = null, sportType = 1))
+            db.healthDao().insertAppWorkoutHeartRate((0 until 600).map { AppWorkoutHeartRate(t0, t0 + it, 100 + it / 10) })
+        }
+        val s = session()
+        s.restore()
+        s.restored.await { it }
+        s.recording()
+        val line = s.heartLine.value
+        // Ten minutes in steps of ten seconds, the last point the latest reading itself.
+        assertEquals(60, line.size)
+        assertEquals(t0 + 599 to 159, line.last())
+        assertEquals(100, line.first().second)
+
+        s.end()
+        s.state.await { it is WorkoutState.Ended }
+        s.dismissSummary()
+        s.start(sportType = 1)
+        s.recording { it.workout.start != t0 }
+        assertEquals(emptyList<Pair<Long, Int?>>(), s.heartLine.value)
+        clock.advance(Duration.ofSeconds(1))
+        reading(s, 150)
+        assertEquals(listOf(clock.now to 150), s.heartLine.value)
     }
 
     @Test
@@ -718,7 +747,7 @@ class WorkoutSessionTest {
     @Test
     fun aRestartAddsToTheDistanceStoredBeforeIt() {
         val settings = SettingsStore(context)
-        runBlocking { settings.saveProfile(profile()) }
+        runBlocking { settings.saveProfile(profile()); settings.setWeight(70f, null) }
         try {
             // Killed ten minutes into a walk with 1 km stored from steps, and the app comes back at once.
             val t0 = clock.now - 600
@@ -743,7 +772,7 @@ class WorkoutSessionTest {
             assertEquals(1_000 + 500 * Activity.stepLength(100, 175), saved.distanceMeters!!, 0.5f)
             assertTrue(saved.distanceFromSteps)
         } finally {
-            runBlocking { settings.saveProfile(org.openstrap.app.data.settings.UserProfile()) }
+            runBlocking { settings.saveProfile(org.openstrap.app.data.settings.UserProfile()); settings.setWeight(null, null) }
         }
     }
 
@@ -1200,6 +1229,7 @@ class WorkoutSessionTest {
         val readings = MutableSharedFlow<Int>(replay = 1, extraBufferCapacity = 64)
         override val connection = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
         override val sync: StateFlow<SyncState> = MutableStateFlow(SyncState.Idle)
+        override val syncSkipped = MutableSharedFlow<SyncSkip>()
         override val syncRecord: StateFlow<SyncRecord> = MutableStateFlow(SyncRecord())
         /** A sync's end, for the test to send. */
         val synced = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
@@ -1254,7 +1284,7 @@ class WorkoutSessionTest {
 
         val sportStates: MutableList<Pair<SportSession.State, Boolean>> = Collections.synchronizedList(mutableListOf())
         override suspend fun sportSessionKeepAlive() = Unit
-        override suspend fun startCallBuzz(pulsed: Boolean) = Unit
+        override suspend fun startCallBuzz(style: CallBuzz) = Unit
         override suspend fun stopCallBuzz() = Unit
         override suspend fun findStrap() = Unit
         override suspend fun stopFindingStrap() = Unit

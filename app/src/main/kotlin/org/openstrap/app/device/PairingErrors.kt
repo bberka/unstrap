@@ -4,7 +4,7 @@ import org.openstrap.app.R
 import org.openstrap.app.i18n.Strings
 import org.openstrap.protocol.auth.AuthException
 
-/** Turns the strap's auth status codes (docs/protocol/01 §3.4) into what the user should do next. */
+/** Turns the strap's auth status codes (docs/protocol.md, "Login") into what the user should do next. */
 object PairingErrors {
     private const val WORKOUT_RUNNING = 5
     private const val NO_KEY = 7

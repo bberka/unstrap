@@ -212,6 +212,11 @@ class WorkoutSession(
     val zoneSeconds: StateFlow<List<Int>> = _zoneSeconds
     private var lastReading: Pair<Long, Int>? = null
 
+    /** The whole workout's heart rate for the live chart, thinned ([org.openstrap.app.data.HeartTrace]). */
+    private val trace = org.openstrap.app.data.HeartTrace()
+    private val _heartLine = MutableStateFlow<List<Pair<Long, Int?>>>(emptyList())
+    val heartLine: StateFlow<List<Pair<Long, Int?>>> = _heartLine
+
     /**
      * Active and total kcal so far ([WorkoutRecorder.liveKcalTick]), worked out every [KCAL_TICK_MS] from the readings
      * and steps so far, pauses left out; it never goes down. Null without weight, height and age.
@@ -310,6 +315,10 @@ class WorkoutSession(
             val maxHr = maxHeartRate()
             _zoneSeconds.value = WorkoutRecorder.liveZoneSeconds(live, maxHr, heartZones.value).toList()
             lastReading = live.lastOrNull()
+            // The line covers the whole workout, minutes filled from the strap's history too.
+            trace.clear()
+            stored.sortedBy { it.timestamp }.forEach { trace.add(it.timestamp, it.bpm) }
+            _heartLine.value = trace.points()
             // Never down: kept when this very workout's figure is still in memory (a second try after a failure),
             // else it comes back from what was kept ([keepLive]), as does the rest time added. A question open
             // and "in a car" start afresh: a restart mustn't ask at once ([askSince]).
@@ -382,6 +391,8 @@ class WorkoutSession(
                 count = 0
                 _zoneSeconds.value = List(org.openstrap.app.data.Workouts.ZONES) { 0 }
                 lastReading = null
+                trace.clear()
+                _heartLine.value = emptyList()
                 _kcal.value = null
                 // Started late: the strap's total where the effort began, so the steps since count.
                 stepTotals = listOfNotNull(seedSteps?.let { w.start to it })
@@ -1087,6 +1098,9 @@ class WorkoutSession(
     /** Shows a saved workout from [from] to [to], both inside what was recorded; nothing is deleted. */
     fun trim(start: Long, from: Long, to: Long) = editor.trim(start, from, to)
 
+    /** Calls the free training [start] [name], or by its sport again when that is blank. */
+    fun rename(start: Long, name: String) = editor.rename(start, name)
+
     fun dismissSummary() {
         _state.update { if (it is WorkoutState.Ended) WorkoutState.Idle else it }
         endCalmDown()
@@ -1442,6 +1456,8 @@ class WorkoutSession(
             t, WorkoutRecorder.liveZone(bpm, r.maxHeartRate, heartZones.value), WorkoutRecorder.activeSeconds(r.workout, t),
         )?.let(::cue)
         _stats.value = WorkoutRecorder.Stats(Math.round(sum.toDouble() / count).toInt(), maxOf(_stats.value?.max ?: 0, bpm), minOf(_stats.value?.min ?: bpm, bpm))
+        trace.add(t, bpm)
+        _heartLine.value = trace.points()
         // Last, so whoever sees the reading in [recent] also sees its zone time and stats.
         _recent.value = (_recent.value + (t to bpm)).dropWhile { it.first < t - RECENT_S }
     }

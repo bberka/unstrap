@@ -190,7 +190,7 @@ private fun GpxButton(summary: PhoneSummary, modifier: Modifier = Modifier) {
 }
 
 /** Splits and a hint, then the kilometres as chips, the [selected] one white; a tap picks one or clears it. */
-@Suppress("UnstableCollections", "ComposeUnstableCollections") // the split rows are built once per summary and never change
+// the split rows are built once per summary and never change
 @Composable
 private fun Splits(rows: List<SplitRow>, selected: Int?, maxHr: Int, onPick: (Int) -> Unit) {
     val heartZones = LocalHeartZones.current

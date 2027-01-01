@@ -10,13 +10,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.openstrap.app.data.catching
-import java.io.ByteArrayOutputStream
+import org.openstrap.app.net.Http
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
 import java.util.zip.GZIPInputStream
 import kotlin.math.PI
 import kotlin.math.atan
@@ -130,11 +128,8 @@ class RoadTiles(
 
     private suspend fun get(url: String): ByteArray {
         download?.let { return it(url) }
-        val conn = URL(url).openConnection() as HttpURLConnection
+        val conn = Http.open(url, READ_MS, mapOf("User-Agent" to userAgent))
         try {
-            conn.connectTimeout = CONNECT_MS
-            conn.readTimeout = READ_MS
-            conn.setRequestProperty("User-Agent", userAgent)
             val code = conn.responseCode
             if (code !in HTTP_OK) throw IOException("HTTP $code from $url")
             return conn.inputStream.use { limited(it) }
@@ -164,7 +159,6 @@ class RoadTiles(
         const val KEEP_DAYS = 30L
         private const val DAY_MS = 24 * 3600 * 1000L
         private const val PARALLEL = 4
-        private const val CONNECT_MS = 15_000
         private const val READ_MS = 20_000
         private val HTTP_OK = 200..299
         /** A z14 tile of a dense city centre is about 250 kB; anything past this isn't one. */
@@ -173,7 +167,6 @@ class RoadTiles(
         private const val PRUNE_TO_SHARE = 0.75
         private const val GZIP_1 = 0x1f
         private const val GZIP_2 = 0x8b
-        private const val BUFFER = 64 * 1024
 
         /** The `tiles` URL of a TileJSON reply, when it is OpenFreeMap's over HTTPS; else it throws. */
         fun tilesFrom(json: String): String {
@@ -193,16 +186,6 @@ class RoadTiles(
             return if (gzip) GZIPInputStream(bytes.inputStream()).use { limited(it) } else bytes
         }
 
-        private fun limited(input: InputStream): ByteArray {
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(BUFFER)
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                out.write(buf, 0, n)
-                if (out.size() > MAX_TILE_BYTES) throw IOException("tile too large")
-            }
-            return out.toByteArray()
-        }
+        private fun limited(input: InputStream): ByteArray = Http.readBytes(input, MAX_TILE_BYTES, "tile")
     }
 }

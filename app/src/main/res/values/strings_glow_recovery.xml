@@ -29,8 +29,6 @@
     <!-- Under the Energy battery's number while its curve is scrubbed: the time picked. -->
     <!-- Under the Energy battery's number before the day has a start: the value is Energy now. One word. -->
     <string name="glow_recovery_now">Now</string>
-    <!-- Under the Energy battery's number: Energy when the day began, estimated because the strap was off overnight. -->
-    <string name="glow_recovery_charge_at_start"><xliff:g id="energy" example="82">%1$d</xliff:g> at start</string>
     <!-- Under the Energy battery's number: Energy when you woke. -->
     <string name="glow_recovery_charge_at_waking"><xliff:g id="energy" example="82">%1$d</xliff:g> at waking</string>
     <!-- Title of the small card with what sleep and rest added to Energy today. One word. -->
@@ -69,15 +67,13 @@
     <!-- Under Waiting: when Energy starts. -->
     <string name="glow_recovery_after_first_night">After your first night</string>
     <!-- Under No reading in the Energy detail: why there's none. -->
-    <string name="glow_recovery_needs_heart_rate">Needs a few hours of heart rate</string>
+    <string name="glow_recovery_needs_night">Needs a full night</string>
     <!-- Under Energy's number, lower case: the time of the reading. -->
     <string name="glow_recovery_at_time">at <xliff:g id="time" example="14:30">%1$s</xliff:g></string>
     <!-- Under today's Energy number, lower case: the reading is now. -->
     <string name="glow_recovery_now_lower">now</string>
     <!-- Under an earlier day's Energy number, lower case. -->
     <string name="glow_recovery_end_of_day">at the end of the day</string>
-    <!-- Under a figure in the Energy detail: Energy when the day began, estimated because the strap was off overnight. -->
-    <string name="glow_recovery_at_start">At start</string>
     <!-- Under a figure in the Energy detail: Energy when you woke. -->
     <string name="glow_recovery_at_waking">At waking</string>
     <!-- Under a figure in the Energy detail: the day's highest Energy. -->

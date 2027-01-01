@@ -3,10 +3,7 @@
     <string name="glow_today_recovery_title">恢复</string>
     <string name="glow_today_energy_at_waking">起床时精力 %1$d</string>
     <string name="glow_today_energy_title">精力</string>
-    <string name="glow_today_energy_at_start">开始时 %1$d</string>
     <string name="glow_today_energy_waking">起床时 %1$d</string>
-    <string name="glow_today_strap_off">昨夜未佩戴，起点为估算</string>
-    <string name="glow_today_about_energy">关于精力</string>
     <string name="glow_today_recharged">已恢复 %1$d</string>
     <string name="glow_today_drained">已消耗 %1$s</string>
     <string name="glow_today_now">当前</string>
@@ -89,9 +86,6 @@
     <plurals name="glow_today_week_at_goal">
         <item quantity="other">%2$d 天中有 %1$d 天达标</item>
     </plurals>
-    <string name="glow_today_week_steps_more">比上一周步数多 %1$d%%。</string>
-    <string name="glow_today_week_steps_fewer">比上一周步数少 %1$d%%。</string>
-    <string name="glow_today_week_steps_same">步数与上一周基本持平。</string>
     <string name="glow_today_against_normal">对比你的常态</string>
     <string name="glow_today_edit">编辑今日</string>
     <string name="glow_today_edit_note">可在顶栏卡片下方置顶最多两张卡片，并拖动排序。其余卡片随一天的时间变化。</string>

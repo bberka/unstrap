@@ -14,9 +14,6 @@ import org.openstrap.app.data.db.DailyAggregate
 import org.openstrap.app.data.db.DailyMaxHr
 import org.openstrap.app.data.db.DailyPai
 import org.openstrap.app.data.db.HealthAlertRow
-import org.openstrap.app.data.db.HrvSdnnSample
-import org.openstrap.app.data.db.OsaEventRow
-import org.openstrap.app.data.db.OsaResultRow
 import org.openstrap.app.data.db.BreathRate
 import org.openstrap.app.data.db.CheckInRow
 import org.openstrap.app.data.db.HealthDao
@@ -163,13 +160,17 @@ class HealthRepository(
 
 
     /**
-     * Emits whenever new heart-rate, stress or sleep data lands, a strap workout comes or goes, a sleep's times are
+     * Emits whenever new heart-rate, stress, sleep, HRV or skin temperature data lands, a strap workout comes or goes, a sleep's times are
      * changed, or a finished phone workout is saved, trimmed, ended earlier or deleted, so derived scores can refresh.
-     * A phone workout moves Recovery, Load and Energy as much as a strap one (data integrity item 19).
+     * A phone workout moves Recovery, Load and Energy as much as a strap one (data integrity item 19). A weigh-in does
+     * too, as it can change the weight of the day shown without changing yours now. The temperatures sync last, and with
+     * the HRV they say whether a sleep was on the body at all ([SleepSource.offWristOnce]).
      */
     fun changes(): Flow<Unit> = kotlinx.coroutines.flow.combine(
         dao.latestHeartRateTime(), dao.latestStressTime(), dao.latestSleepEnd(), dao.workoutCountFlow().distinctUntilChanged(),
-        dao.sleepEdits().distinctUntilChanged(), dao.appWorkouts().distinctUntilChanged(),
+        dao.sleepEdits().distinctUntilChanged(),
+        dao.latestHrvTime().distinctUntilChanged(), dao.latestSkinTemperatureTime().distinctUntilChanged(),
+        combine(dao.appWorkouts().distinctUntilChanged(), dao.weighIns().distinctUntilChanged()) { w, k -> w to k },
     ) { }
 
     /**
@@ -244,20 +245,9 @@ class HealthRepository(
     fun breathRate(w: DayWindow): Flow<List<BreathRate>> = dao.breathRate(w.from, w.to)
     fun latestPai(before: Long): Flow<PaiSample?> = dao.latestPai(before)
 
-    fun hrvSdnn(w: DayWindow): Flow<List<HrvSdnnSample>> = dao.hrvSdnn(w.from, w.to)
-    fun osaEvents(w: DayWindow): Flow<List<OsaEventRow>> = dao.osaEvents(w.from, w.to)
     fun activityExtended(w: DayWindow): Flow<List<ActivityExtendedMinute>> = dao.activityExtended(w.from, w.to)
     fun healthAlerts(w: DayWindow): Flow<List<HealthAlertRow>> = dao.healthAlerts(w.from, w.to)
     fun dailyMaxHr(date: LocalDate): Flow<DailyMaxHr?> = dao.dailyMaxHr(date, date).map { it.lastOrNull() }
-
-    /**
-     * The strap's sleep-apnea summary for the strap's night [strapDay] ([SleepHistory.strapDay]): its belongTime + 2 h
-     * falls on that day.
-     */
-    fun osaResultOf(strapDay: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Flow<OsaResultRow?> {
-        val d = DayWindow.of(strapDay, zone)
-        return dao.osaResults(d.from - 2 * 3600, d.to - 2 * 3600).map { it.lastOrNull() }
-    }
 
     /** One value per local day from [from] to [to], for week, month and year views. Days without data are absent. */
     fun daily(metric: DailyMetric, from: LocalDate, to: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Flow<List<DayStat>> {
@@ -355,7 +345,7 @@ class HealthRepository(
         val RECOVERY_TABLES = arrayOf(
             "activity_minute", "heart_rate", "stress", "hrv", "skin_temperature", "breath_rate", "resting_hr", "pai",
             "spo2", "osa_result", "strap_readiness", "wear_event", "daily_max_hr", "workout", "workout_hr",
-            "app_workout", "app_workout_hr", "sleep_session", "sleep_edit", "sleep_stage",
+            "app_workout", "app_workout_hr", "sleep_session", "sleep_edit", "sleep_stage", "weigh_in",
         )
 
         // Built once, at app start, so the spread's copy of the table names costs nothing.

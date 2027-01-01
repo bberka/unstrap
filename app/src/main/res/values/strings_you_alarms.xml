@@ -115,6 +115,14 @@
     <string name="you_phone_call_buzz">Call buzz</string>
     <!-- Above the choice of how long the strap buzzes for a ringing call. -->
     <string name="you_phone_call_length">Buzz length</string>
+    <!-- On the two sides of the switch over the buzz length: pick a number of seconds. The other side is "Until answered". -->
+    <string name="you_phone_call_length_set">Set seconds</string>
+    <!-- Said by a screen reader for the wheel the seconds are picked on. -->
+    <string name="you_phone_call_length_wheel">Seconds</string>
+    <!-- Under the wheel: what the picked number of seconds does. -->
+    <string name="you_phone_call_length_set_note">The strap buzzes for <xliff:g id="seconds" example="3">%1$d</xliff:g> s, or less if you answer sooner.</string>
+    <!-- Under "Until answered": what it does, and the most seconds the strap ever buzzes. -->
+    <string name="you_phone_call_length_until_note">The strap buzzes until you answer or the call ends, for <xliff:g id="seconds" example="60">%1$d</xliff:g> s at most.</string>
     <!-- The notifications switch's title. -->
     <string name="you_phone_notifications">Notifications</string>
     <string name="you_phone_notifications_note">Buzzes for notifications that make a sound.</string>
@@ -147,4 +155,67 @@
         <item quantity="one">%1$d of %2$d alarm</item>
         <item quantity="other">%1$d of %2$d alarms</item>
     </plurals>
+    <!-- Phone alerts, under Buzz pattern: the row that opens the Apps page. Its value is one of the next three. -->
+    <string name="you_phone_apps">Apps that buzz</string>
+    <!-- Every app buzzes. -->
+    <string name="you_apps_summary_all">All</string>
+    <!-- No app buzzes: only the listed ones may, and each of them is set to Don't buzz. -->
+    <string name="you_apps_summary_none">None</string>
+    <!-- Only the listed apps buzz: how many. -->
+    <string name="you_apps_summary_only">Only <xliff:g id="count" example="7">%1$d</xliff:g></string>
+    <!-- The Apps page's title. The page lists phone apps the user added, each with its own buzz. -->
+    <string name="you_apps_title">Apps</string>
+    <!-- A switch, and the line under it. -->
+    <string name="you_apps_only">Only buzz for these apps</string>
+    <string name="you_apps_only_note">Other apps stay silent</string>
+    <!-- Heading over the apps whose buzz the user changed. -->
+    <string name="you_apps_changed">Changed by you</string>
+    <!-- Heading over the apps that follow the Buzz pattern setting, and the choice that makes an app follow it. "Buzz pattern" is that setting's name. -->
+    <string name="you_apps_same">Same as Buzz pattern</string>
+    <!-- A choice: the strap stays still for this app. -->
+    <string name="you_apps_never">Don\'t buzz</string>
+    <!-- Under the lists. "The switch" is Only buzz for these apps. -->
+    <string name="you_apps_note">Only apps you add are listed. With the switch off, every app buzzes.</string>
+    <!-- The page before any app is added. -->
+    <string name="you_apps_empty">Every app uses your buzz pattern.</string>
+    <string name="you_apps_add">Add an app</string>
+    <!-- The search field's hint, and what the page says when no app has that name. -->
+    <string name="you_apps_search">Search apps</string>
+    <string name="you_apps_no_match">No app with that name.</string>
+    <!-- A small button by the sheet's title: plays the picked buzz on the strap. -->
+    <string name="you_apps_try">Try it</string>
+    <!-- Under the choices while Try it can't work. -->
+    <string name="you_apps_try_offline">Connect the strap to try a buzz.</string>
+    <!-- Takes the app off the list. -->
+    <string name="you_apps_remove">Remove from the list</string>
+    <!-- The Alarms page's group for the bedtime buzz, under the strap's alarms. -->
+    <string name="you_bedtime_group">Bedtime</string>
+    <!-- One buzz on the strap a while before bed: the Alarms page's row, the page it opens and that page's switch. -->
+    <string name="you_bedtime_title">Bedtime buzz</string>
+    <!-- The row's second line: when the strap buzzes, and how long before bed that is, "22:39, 30 min before bed". -->
+    <string name="you_bedtime_summary"><xliff:g id="time" example="22:39">%1$s</xliff:g>, <xliff:g id="minutes" example="30">%2$d</xliff:g> min before bed</string>
+    <!-- Under the switch: when the next one comes. "Today" is for someone who sleeps by day. -->
+    <string name="you_bedtime_tonight">Tonight at <xliff:g id="time" example="22:39">%1$s</xliff:g></string>
+    <string name="you_bedtime_today">Today at <xliff:g id="time" example="08:30">%1$s</xliff:g></string>
+    <string name="you_bedtime_tomorrow">Tomorrow at <xliff:g id="time" example="22:39">%1$s</xliff:g></string>
+    <!-- Under the switch while it's off. -->
+    <string name="you_bedtime_off">One buzz when it\'s time to wind down</string>
+    <!-- Under the switch while it's on but there's no bedtime to go by: no sleep was recorded in the last week. -->
+    <string name="you_bedtime_none">Needs a bedtime</string>
+    <!-- Rows of the page: the bedtime, how many minutes before it the strap buzzes, and the buzz's pattern (Single, Double). -->
+    <string name="you_bedtime_time">Bedtime</string>
+    <string name="you_bedtime_before">Buzz before</string>
+    <string name="you_bedtime_pattern">Buzz</string>
+    <!-- The Bedtime row's value: the usual bedtime from the last nights, "Usual, 23:09". The second is for when there is none yet. -->
+    <string name="you_bedtime_usual">Usual, <xliff:g id="time" example="23:09">%1$s</xliff:g></string>
+    <string name="you_bedtime_usual_none">Usual</string>
+    <!-- Under the page's rows. -->
+    <string name="you_bedtime_note">Your phone sends it. Skipped with Do Not Disturb on, in a workout or with the strap off.</string>
+    <!-- The bedtime sheet's two sides: go by the usual bedtime, or pick one. -->
+    <string name="you_bedtime_my_usual">My usual</string>
+    <string name="you_bedtime_set_time">Set a time</string>
+    <!-- Under the sheet's two sides: with a time being set, with the usual picked, and with no usual bedtime yet. -->
+    <string name="you_bedtime_set_note">Your usual is <xliff:g id="time" example="23:09">%1$s</xliff:g> and moves with your nights. A time you set stays.</string>
+    <string name="you_bedtime_usual_note">Your usual is <xliff:g id="time" example="23:09">%1$s</xliff:g> and moves with your nights.</string>
+    <string name="you_bedtime_no_usual_note">You can pick your usual bedtime after a night with the strap on.</string>
 </resources>

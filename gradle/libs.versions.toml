@@ -16,7 +16,7 @@ robolectric = "4.17"
 androidxTestCore = "1.7.0"
 bouncycastle = "1.86"
 coreKtx = "1.19.1"
-# Squircle corners for the Halo design (docs/design/halo/plan.md, section 2).
+# Squircle corners for the Halo design (docs/design/halo/components.md).
 squircleShape = "5.4.0"
 haze = "2.0.1"
 window = "1.5.1"

@@ -2,6 +2,7 @@ package org.openstrap.app.ui.glow
 
 import org.openstrap.app.ui.theme.Greys
 import androidx.compose.animation.core.Animatable
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import org.openstrap.app.R
 import org.openstrap.app.data.Rewards
 import org.openstrap.app.presentation.RewardsCopy
 import org.openstrap.app.ui.components.Motion
@@ -134,37 +136,8 @@ internal object Emblems {
     )
 }
 
-/** Each badge's line picture, by id. The weekly runs have none: their number, in the laurel, is the picture. */
-private val BADGE_EMBLEMS: Map<String, Emblem> = mapOf(
-    "first_workout" to Emblems.Sunrise,
-    "first_10k_steps" to Emblems.Steps,
-    "workouts_10" to Emblems.RankOne,
-    "workouts_50" to Emblems.RankTwo,
-    "workouts_100" to Emblems.RankThree,
-    "workouts_500" to Emblems.Star,
-    "km_100" to Emblems.Road,
-    "km_500" to Emblems.Road,
-    "km_1000" to Emblems.Road,
-    "steps_1m" to Emblems.Steps,
-    "goal_first" to Emblems.Check,
-    "first_run" to Emblems.Runner,
-    "first_5k" to Emblems.Finish,
-    "first_10k" to Emblems.Finish,
-    "first_indoor" to Emblems.Indoor,
-    "first_log" to Emblems.Barbell,
-    "first_tabata" to Emblems.Interval,
-    "first_reps" to Emblems.Track,
-    "first_mind" to Emblems.Lotus,
-    "first_game" to Emblems.Ball,
-)
-
-/** The badges whose art carries their number or distance under the picture ("10", "1000", "5K"). */
-private val LABELLED_BADGES = setOf(
-    "first_10k_steps", "workouts_10", "workouts_50", "workouts_100", "workouts_500", "km_100", "km_500", "km_1000",
-    "steps_1m", "goal_4", "goal_12", "goal_26", "goal_52", "first_5k", "first_10k",
-)
-
-private const val GOAL_FIRST = "goal_first"
+/** The first weekly goal's id: its art shows the goal it was met at ("3/3") in place of its tick when there is one. */
+internal const val GOAL_FIRST = "goal_first"
 
 /** Lime, for counts, distance and goals (rules A1). */
 internal val RewardLime = SportColors.distance
@@ -174,15 +147,53 @@ private val IntervalInk = SportColors.intervals
 private val MindInk = SportColors.mindBody
 private val GamesInk = SportColors.games
 
+/**
+ * What a badge's art and sheet need beyond its definition in [Rewards.BADGES]: its line [emblem] (the weekly runs have
+ * none, their number in the laurel is the picture), whether its art carries its number or distance under the picture
+ * ([labelled]: "10", "1000", "5K"), its [ink], the sentence on [how] it is earned when it is one thing done (a string
+ * resource, null when the sheet builds it from the count) and whether it counts the strap's [steps], not workouts.
+ */
+internal class BadgeArt(
+    val emblem: Emblem?,
+    val labelled: Boolean = false,
+    val ink: Color = RewardLime,
+    @StringRes val how: Int? = null,
+    val steps: Boolean = false,
+)
+
+/** Every badge's art, by id: the one place its picture, label, colour, how-text and steps flag are set. */
+private val BADGE_ART: Map<String, BadgeArt> = mapOf(
+    "first_workout" to BadgeArt(Emblems.Sunrise, how = R.string.core_badge_how_first_workout),
+    "first_10k_steps" to BadgeArt(Emblems.Steps, labelled = true, how = R.string.core_badge_how_first_10k_steps, steps = true),
+    "workouts_10" to BadgeArt(Emblems.RankOne, labelled = true),
+    "workouts_50" to BadgeArt(Emblems.RankTwo, labelled = true),
+    "workouts_100" to BadgeArt(Emblems.RankThree, labelled = true),
+    "workouts_500" to BadgeArt(Emblems.Star, labelled = true),
+    "km_100" to BadgeArt(Emblems.Road, labelled = true),
+    "km_500" to BadgeArt(Emblems.Road, labelled = true),
+    "km_1000" to BadgeArt(Emblems.Road, labelled = true),
+    "steps_1m" to BadgeArt(Emblems.Steps, labelled = true, how = R.string.core_badge_how_steps_1m, steps = true),
+    GOAL_FIRST to BadgeArt(Emblems.Check, how = R.string.core_badge_how_goal_first),
+    "goal_4" to BadgeArt(null, labelled = true),
+    "goal_12" to BadgeArt(null, labelled = true),
+    "goal_26" to BadgeArt(null, labelled = true),
+    "goal_52" to BadgeArt(null, labelled = true),
+    "first_run" to BadgeArt(Emblems.Runner, how = R.string.core_badge_how_first_run),
+    "first_5k" to BadgeArt(Emblems.Finish, labelled = true, how = R.string.core_badge_how_first_5k),
+    "first_10k" to BadgeArt(Emblems.Finish, labelled = true, how = R.string.core_badge_how_first_10k),
+    "first_indoor" to BadgeArt(Emblems.Indoor, ink = IndoorInk, how = R.string.core_badge_how_first_indoor),
+    "first_log" to BadgeArt(Emblems.Barbell, ink = StrengthInk, how = R.string.core_badge_how_first_log),
+    "first_tabata" to BadgeArt(Emblems.Interval, ink = IntervalInk, how = R.string.core_badge_how_first_tabata),
+    "first_reps" to BadgeArt(Emblems.Track, how = R.string.core_badge_how_first_reps),
+    "first_mind" to BadgeArt(Emblems.Lotus, ink = MindInk, how = R.string.core_badge_how_first_mind),
+    "first_game" to BadgeArt(Emblems.Ball, ink = GamesInk, how = R.string.core_badge_how_first_game),
+)
+
+/** [id]'s art row, or null for an id the table doesn't know. */
+internal fun badgeArt(id: String): BadgeArt? = BADGE_ART[id]
+
 /** A badge's colour: lime for counts, distance and goals, the sport's colour for a sport's first (rules A1). */
-internal fun badgeInk(b: Rewards.Badge): Color = when (b.id) {
-    "first_indoor" -> IndoorInk
-    "first_log" -> StrengthInk
-    "first_tabata" -> IntervalInk
-    "first_mind" -> MindInk
-    "first_game" -> GamesInk
-    else -> RewardLime
-}
+internal fun badgeInk(b: Rewards.Badge): Color = BADGE_ART[b.id]?.ink ?: RewardLime
 
 /** A personal best's colour: the sport colour of what it measures (rules A1), lime for distance, time and steps. */
 internal fun bestInk(kind: String): Color = when {
@@ -197,8 +208,9 @@ internal fun bestInk(kind: String): Color = when {
  */
 internal fun badgeLook(b: Rewards.Badge, face: String): MedalLook {
     val goalShown = b.id == GOAL_FIRST && '/' in face
-    val emblem = if (goalShown) null else BADGE_EMBLEMS[b.id]
-    val label = face.takeIf { goalShown || b.id in LABELLED_BADGES }
+    val art = BADGE_ART[b.id]
+    val emblem = if (goalShown) null else art?.emblem
+    val label = face.takeIf { goalShown || art?.labelled == true }
     return MedalLook(MedalShape.Tile, badgeInk(b), emblem, label)
 }
 

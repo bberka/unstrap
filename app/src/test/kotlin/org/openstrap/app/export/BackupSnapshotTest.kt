@@ -18,6 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.openstrap.app.data.WeightLog
 import org.openstrap.app.data.db.ActivityMinute
 import org.openstrap.app.data.db.HeartRateSample
 import org.openstrap.app.data.settings.SettingsStore
@@ -25,7 +26,6 @@ import org.openstrap.app.testing.inMemoryDb
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.io.FilterOutputStream
 import java.util.zip.ZipInputStream
 
@@ -82,7 +82,7 @@ class BackupSnapshotTest {
                 w.execSQL("INSERT INTO activity_minute (timestamp, steps, intensity, kind) VALUES (${t + 3600}, 99, 0, 0)")
             }
         }
-        CsvBackups(context, db, settings, CsvExporter(db.healthDao()), logged::add).writeZip(during)
+        CsvBackups(context, db, settings, CsvExporter(db.healthDao()), WeightLog(db.healthDao(), settings, scope), logged::add).writeZip(during)
         val zip = out.toByteArray()
 
         assertTrue(synced)

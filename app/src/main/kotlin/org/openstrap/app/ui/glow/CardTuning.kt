@@ -25,7 +25,7 @@ private const val PERCENT = 100f
 private const val PADDING_SETTLE_PASSES = 4
 
 /**
- * The card rule, one for every card, grey or lit (docs/design/halo/components-audit.md, 3.2 and 3.3): a squircle whose
+ * The card rule, one for every card, grey or lit (docs/design/halo/components.md): a squircle whose
  * corner is [CORNER] percent of the shorter side, never past [cornerCap], at [SMOOTHING]. The code once had 55 for
  * grey and lit cards here and 65 for [GlowLayout.CardShape]; it is 65 ([GlowLayout.SMOOTHING]) everywhere now, the
  * sheet's corner included. Held as state so a tuning tool can move it live.
@@ -90,7 +90,9 @@ internal fun Modifier.cornerPadding(percent: () -> Float): Modifier = layout { m
     }
     val fixedH = cs.hasFixedHeight
     val topGuess = if (fixedH) CardTuning.paddingFor(cornerDp(pct, w, cs.maxHeight.toDp().value)).dp.roundToPx() else 0
-    val inner = cs.copy(minHeight = 0, minWidth = 0).offset(-2 * side, if (fixedH) -2 * topGuess else 0)
+    // A card held to a height gives its content that height less the padding, so a weighted part gives way inside it
+    // instead of running under the card's foot.
+    val inner = cs.copy(minHeight = 0, minWidth = 0).offset(-2 * side, -2 * if (fixedH) topGuess else side)
     val p = measurable.measure(inner)
     val top = if (fixedH) topGuess else vertical(p.height)
     val width = (p.width + 2 * side).coerceIn(cs.minWidth, cs.maxWidth)

@@ -1,5 +1,7 @@
 package org.openstrap.app.widget
 
+import org.openstrap.app.presentation.DayWords
+import org.openstrap.app.presentation.DayClock
 import org.openstrap.app.R
 import org.openstrap.app.data.Summaries
 import org.openstrap.app.i18n.Strings
@@ -8,9 +10,7 @@ import org.openstrap.app.ui.glow.draw.DotSize
 import org.openstrap.app.ui.glow.draw.WeekBarsLook
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
-import java.time.format.TextStyle
 import java.util.Locale
-import kotlin.math.ceil
 import org.openstrap.app.data.Weeks
 import org.openstrap.app.presentation.Units
 
@@ -85,7 +85,6 @@ data class StepsWidgetModel(
     companion object {
         val TITLE: String get() = Strings.app.get(R.string.widget_steps_name)
         val TODAY: String get() = Strings.app.get(R.string.system_widget_steps_today)
-        val GOAL_MET: String get() = Strings.app.get(R.string.system_widget_steps_goal_met)
         val THIS_WEEK: String get() = Strings.app.get(R.string.system_widget_this_week)
 
         /**
@@ -158,7 +157,7 @@ data class StepsWidgetModel(
         /** The days of [today]'s week, from [locale]'s first day ([Weeks]), each as it stands against [goal]. */
         fun week(today: LocalDate, steps: Int, goal: Int, past: Map<LocalDate, Int>, locale: Locale): List<StepsWeekDay> =
             Weeks.days(today, Weeks.firstDay(locale)).map { d ->
-                val letter = d.dayOfWeek.getDisplayName(TextStyle.NARROW, locale)
+                val letter = DayWords.weekdayNarrow(d, locale)
                 when {
                     d > today -> StepsWeekDay(d, letter, null, StepsDay.ToCome)
                     d == today -> StepsWeekDay(d, letter, steps, StepsDay.Today)
@@ -205,7 +204,7 @@ object StepsLayout {
     const val MIN_LINE_DP = 20f
 
     /** The hours under the day's dots, as the Steps card's, a Caption each; the gap above them. */
-    val HOUR_LABELS = listOf("00", "06", "12", "18", "24")
+    val HOUR_LABELS = DayClock.HOUR_LABELS
     const val HOUR_LABELS_GAP_DP = 4f
 
     /** The least the dots' picture is, dp, for the hours to go under it. */
@@ -294,13 +293,6 @@ object StepsLayout {
         return NumberRow(fitDot(stepsText, width - right, maxDot), word = false)
     }
 
-    /**
-     * How tall the Wide's line can be in [height] dp under the title and [row]: up to [LINE_DP], null when less than
-     * [MIN_LINE_DP] is left, so a large font drops the line before anything clips.
-     */
-    fun wideLine(height: Float, row: NumberRow, fontScale: Float): Float? =
-        lineIn(height - WidgetText.line(WidgetText.TITLE_SP, fontScale) - row.height(fontScale) - 2 * MIN_GAP_DP)
-
     /** The Large's week: the bars' column width, whether "This week" fits beside the count, and the height. */
     data class Week(val column: Float, val title: Boolean, val height: Float)
 
@@ -321,10 +313,6 @@ object StepsLayout {
         val bars = ringHeight(column) + 4f + WidgetText.line(WidgetText.CAPTION_SP, fontScale)
         return Week(column, title, WidgetText.line(sp, fontScale) + WEEK_LINE_GAP_DP + bars)
     }
-
-    /** How tall the Large's line can be in [height] dp, as [wideLine] with the [week] row under it too. */
-    fun largeLine(height: Float, row: NumberRow, week: Week, fontScale: Float): Float? =
-        lineIn(height - WidgetText.line(WidgetText.TITLE_SP, fontScale) - row.height(fontScale) - week.height - 3 * MIN_GAP_DP)
 
     private fun lineIn(room: Float): Float? = room.coerceAtMost(LINE_DP).takeIf { it >= MIN_LINE_DP }
 

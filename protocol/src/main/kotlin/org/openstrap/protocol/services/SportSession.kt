@@ -6,9 +6,9 @@ import org.openstrap.protocol.bytesOf
 import org.openstrap.protocol.u8
 
 /**
- * SportModule 0x0019 (Zepp `kb70`, "SportShow"; docs/protocol/04-workout-session.md): how Zepp tells the strap a
- * workout started on the phone, so the strap runs a session of its own alongside. Every reply is
- * `10 <request opcode> <status> …`, status 1 = OK. **Not verified on hardware yet**: from static analysis only.
+ * Workouts on 0x0019 (docs/protocol.md, "Workouts"): tells the strap a workout started on the phone, so it runs a
+ * session of its own alongside. Every reply is `10 <request opcode> <status> …`, status 1 = OK. Seen on the strap
+ * (firmware 3.27.0.1), except for [DEVICE_DATA], [PAUSE_KEEP_ALIVE] and [DEVICE_STATUS].
  */
 object SportSession {
     const val ENDPOINT = 0x0019
@@ -123,9 +123,10 @@ object SportSession {
         /**
          * Live data; only the heart rate is read here (bit 5 of the first mask). [heartRate] is null when the frame
          * has none or it isn't plausible. [noReading] is true when the strap sent 0: it has no reading, e.g. it is off
-         * the body (seen on hardware for the first seconds of a session).
+         * the body (seen on hardware for the first seconds of a session). [masks] is how many masks led the frame: one
+         * for an indoor fitness session, two for rowing (both seen on the strap).
          */
-        data class Data(val heartRate: Int?, val noReading: Boolean = false) : Push
+        data class Data(val heartRate: Int?, val noReading: Boolean = false, val masks: Int = 1) : Push
     }
 
     fun parsePush(p: ByteArray): Push? {
@@ -133,22 +134,41 @@ object SportSession {
         return when (p.u8(0)) {
             DEVICE_STATE -> p.takeIf { it.size >= 2 }?.let { s -> State.entries.firstOrNull { it.code == s.u8(1) }?.let(Push::StateChanged) }
             DEVICE_STATUS -> p.takeIf { it.size >= 2 }?.let { Push.Status(it.u8(1)) }
-            DEVICE_DATA, DEVICE_DATA_2 -> if (p.size <= 6) null else dataHeartRate(p).let { hr ->
-                Push.Data(hr?.takeIf { it in PLAUSIBLE_HR }, noReading = hr == 0)
+            DEVICE_DATA, DEVICE_DATA_2 -> dataMasks(p)?.let { masks ->
+                val hr = dataHeartRate(p, masks)
+                Push.Data(hr?.takeIf { it in PLAUSIBLE_HR }, noReading = hr == 0, masks = masks.size)
             }
             else -> null
         }
     }
 
     /**
-     * Heart rate from `12 xx <mask u32> <fields in bit order>`: fields before bit 5 are bit 0 (u32), 1 (u32), 2 (u32)
-     * and 3 (u32); bit 5 is a u8. Only the first mask is meaningful (later masks alias it in Zepp's decoder).
+     * The field masks of a live data frame `12 xx <mask u32>… <fields>`: bit 31 of one means another follows, and the
+     * fields start after the last (Zepp's `dr60`). Null for a frame too short for its masks, or with nothing after them.
      */
-    private fun dataHeartRate(p: ByteArray): Int? {
-        val r = ByteReader(p, 2)
-        val mask = r.u32()
-        if (mask and (1L shl 5) == 0L) return null
-        for (bit in 0..3) if (mask and (1L shl bit) != 0L) r.u32()
-        return r.u8()
+    fun dataMasks(p: ByteArray): List<Long>? {
+        val r = ByteReader(p, DATA_MASKS_AT)
+        val masks = mutableListOf<Long>()
+        do {
+            if (r.remaining < MASK_SIZE) return null
+            masks += r.u32()
+        } while (masks.last() and MASK_CONTINUES != 0L)
+        return masks.takeIf { r.remaining > 0 }
     }
+
+    /**
+     * Heart rate from the fields after [masks]: the first mask's come first, in bit order, and those before bit 5 are bit
+     * 0, 1, 2 and 3 (u32 each); bit 5 is a u8. The later masks' fields come after it, so they aren't read.
+     */
+    private fun dataHeartRate(p: ByteArray, masks: List<Long>): Int? {
+        val mask = masks.first()
+        if (mask and (1L shl HEART_RATE_BIT) == 0L) return null
+        val at = DATA_MASKS_AT + masks.size * MASK_SIZE + (0..3).count { mask and (1L shl it) != 0L } * Int.SIZE_BYTES
+        return if (at < p.size) p.u8(at) else null
+    }
+
+    private const val DATA_MASKS_AT = 2
+    private const val MASK_SIZE = 4
+    private const val MASK_CONTINUES = 1L shl 31
+    private const val HEART_RATE_BIT = 5
 }

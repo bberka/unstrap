@@ -31,9 +31,6 @@
     <string name="glow_activity_no_workouts_note">Aquí aparecen los entrenamientos registrados</string>
     <string name="glow_activity_add_workout">Agrega un entrenamiento que no hayas registrado</string>
     <string name="glow_activity_all_workouts">Todos los entrenamientos</string>
-    <string name="glow_activity_suggestion">Parece un entrenamiento</string>
-    <string name="glow_activity_suggestion_line">%1$s, principalmente por zona %2$d, %3$d lpm de media</string>
-    <string name="glow_activity_not_a_workout">No es un entrenamiento</string>
     <string name="glow_activity_points_week_average">puntos por semana, en promedio</string>
     <string name="glow_activity_no_points">Sin puntos</string>
     <string name="glow_activity_last_30_days">En los últimos 30 días</string>

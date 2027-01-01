@@ -78,15 +78,16 @@ class BandsTest {
     }
 
     @Test
-    fun strapStaleAfterThreeHours() {
-        assertEquals(3 * 3600L, StrapBands.STALE_AFTER_S)
+    fun strapStaleAfterSevenHours() {
+        // Past the background syncs, about 6 hours apart.
+        assertEquals(7 * 3600L, StrapBands.STALE_AFTER_S)
         val now = 1_800_000_000L
         assertFalse(StrapBands.stale(null, now))
-        assertFalse(StrapBands.stale(now - 3 * 3600, now))
-        assertTrue(StrapBands.stale(now - 3 * 3600 - 1, now))
-        // The widgets' rule, which the app's 90 minutes gave way to (wave 3C): one threshold now.
-        for (age in listOf(0L, 5400L, 10_800L, 10_801L, 86_400L)) assertEquals(syncStale(now - age, now), StrapBands.stale(now - age, now))
-        assertEquals(StrapBands.STALE_AFTER_S, STALE_AFTER_S)
+        assertFalse(StrapBands.stale(now - 7 * 3600, now))
+        assertTrue(StrapBands.stale(now - 7 * 3600 - 1, now))
+        for (age in listOf(0L, 5400L, 25_200L, 25_201L, 86_400L)) assertEquals(syncStale(now - age, now), StrapBands.stale(now - age, now))
+        // A stopped sync marks the app's cards sooner.
+        assertEquals(3 * 3600L, STALE_AFTER_S)
     }
 
     @Test

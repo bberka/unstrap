@@ -26,27 +26,43 @@ class SoftMinimumTest {
 
     @Test
     fun equalWeightsMatchZeppsWorkedCases() {
-        assertEquals(73.3, Recovery.softMinimum(equal(40, 85, 85, 85, 85, 85)), 0.05)
-        assertEquals(66.6, Recovery.softMinimum(equal(20, 85, 85, 85, 85, 85)), 0.05)
+        val k = Recovery.SOFT_MIN_K_ZEPP
+        assertEquals(73.3, Recovery.softMinimum(equal(40, 85, 85, 85, 85, 85), k), 0.05)
+        assertEquals(66.6, Recovery.softMinimum(equal(20, 85, 85, 85, 85, 85), k), 0.05)
         // All equal: the score itself, whatever the weights.
-        assertEquals(80.0, Recovery.softMinimum(equal(80, 80, 80)), 1e-9)
-        // Zepp's strap record (native/06 §8): HRV 89, RHR 86, temperature 100 fuse to 91.
-        assertEquals(91, Recovery.softMinimum(equal(89, 86, 100)).toInt())
-        assertEquals(0.0, Recovery.softMinimum(emptyList()), 0.0)
+        assertEquals(80.0, Recovery.softMinimum(equal(80, 80, 80), k), 1e-9)
+        assertEquals(0.0, Recovery.softMinimum(emptyList(), k), 0.0)
+    }
+
+    @Test
+    fun allFourPartsMatchTheStrapsScore() {
+        // The strap's own record (version 4.3): HRV 89, resting HR 86, temperature 100 and breathing 100 made 91.
+        val parts = equal(89, 86, 100, 100)
+        assertEquals(91, Recovery.softMinimum(parts, Recovery.softMinK("4.3")).toInt())
+        // Zepp's k misses it. It only seemed to match with one of the two 100s left out.
+        assertEquals(92, Recovery.softMinimum(parts, Recovery.softMinK("4.4")).toInt())
+    }
+
+    @Test
+    fun onlyZeppsVersionUsesZeppsK() {
+        assertEquals(Recovery.SOFT_MIN_K_ZEPP, Recovery.softMinK("4.4"), 0.0)
+        assertEquals(Recovery.SOFT_MIN_K_STRAP, Recovery.softMinK("4.3"), 0.0)
+        assertEquals(Recovery.SOFT_MIN_K_STRAP, Recovery.softMinK(null), 0.0)
     }
 
     @Test
     fun baseWeightsScaleEachPart() {
         // A low part with 3x the base weight pulls harder than with equal weights.
-        val equal = Recovery.softMinimum(listOf(1f to 40, 1f to 85))
-        val heavy = Recovery.softMinimum(listOf(3f to 40, 1f to 85))
+        val k = Recovery.SOFT_MIN_K_ZEPP
+        val equal = Recovery.softMinimum(listOf(1f to 40, 1f to 85), k)
+        val heavy = Recovery.softMinimum(listOf(3f to 40, 1f to 85), k)
         assertTrue("$heavy < $equal", heavy < equal)
         // By hand: w = base·e^(−(s/100)²); 3·0.8521 = 2.5564 at 40, 0.4855 at 85 → (102.26 + 41.27) / 3.0419 = 47.18.
         assertEquals(47.18, heavy, 0.02)
         // Only the ratio of base weights matters.
-        assertEquals(heavy, Recovery.softMinimum(listOf(0.3f to 40, 0.1f to 85)), 1e-6)
+        assertEquals(heavy, Recovery.softMinimum(listOf(0.3f to 40, 0.1f to 85), k), 1e-6)
         // A zero base weight drops the part.
-        assertEquals(85.0, Recovery.softMinimum(listOf(0f to 10, 1f to 85)), 1e-9)
+        assertEquals(85.0, Recovery.softMinimum(listOf(0f to 10, 1f to 85), k), 1e-9)
     }
 
     @Test

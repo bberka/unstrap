@@ -11,7 +11,7 @@ import java.io.File
  * strap's sessions and the backup that copies them as they are may read the DAO's sleep sessions or stages.
  */
 class SleepReadersTest {
-    private val allowed = setOf("data/SleepSource.kt", "device/HistorySync.kt", "export/CsvTables.kt", "data/db/Daos.kt")
+    private val allowed = setOf("data/SleepSource.kt", "device/HistorySync.kt", "device/HistoryStore.kt", "export/CsvTables.kt", "data/db/Daos.kt")
 
     /** A call of a sleep session or stage read, with what it's called on. */
     private val call = Regex("""(\w+)(\(\))?\.sleep(Sessions|Stages)\w*\(""")

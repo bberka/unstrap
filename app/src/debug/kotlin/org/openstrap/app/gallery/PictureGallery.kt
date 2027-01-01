@@ -3,13 +3,11 @@ package org.openstrap.app.gallery
 import org.openstrap.app.ui.glow.HaloCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,14 +19,13 @@ import org.openstrap.app.ui.dashboard.PictureKind
 import org.openstrap.app.ui.glow.DotMatrixText
 import org.openstrap.app.ui.glow.GlowGrid
 import org.openstrap.app.ui.glow.GlowType
-import org.openstrap.app.ui.glow.Rim
 import org.openstrap.app.ui.glow.draw.DotSize
 import org.openstrap.app.ui.glow.pictures.PictureSize
 import org.openstrap.app.ui.theme.Ink
 
 /**
  * One picture as the gallery shows it: its [kind], the card [title], [value] and [unit], the [ink], and [draw] for the
- * picture at a size, [off] or usual. [rim] is where the card lights when off, [tag] what it says then.
+ * picture at a size, [off] or usual. [tag] is what the card says then.
  */
 class PictureSample(
     val kind: PictureKind,
@@ -37,7 +34,6 @@ class PictureSample(
     val unit: String?,
     val ink: Color,
     val tag: String?,
-    val rim: (PictureSize) -> Rim?,
     val draw: @Composable (size: PictureSize, off: Boolean, modifier: Modifier) -> Unit,
 )
 
@@ -49,11 +45,11 @@ internal fun PictureGallery() {
     Text("Pictures, ${samples.size} of ${PictureKind.entries.size - 1} kinds", color = Color.White, style = GlowType.cardTitle)
     Row(horizontalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
         HaloCard(Modifier.weight(1f).height(GlowGrid.UnitHeight)) { Sample("Usual", "62", null, null) }
-        HaloCard(Modifier.weight(1f).height(GlowGrid.UnitHeight)) { Sample("Off, rim at the end", "41", null, "Below usual") }
+        HaloCard(Modifier.weight(1f).height(GlowGrid.UnitHeight)) { Sample("Off", "41", null, "Below usual") }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(GlowGrid.Gap)) {
-        HaloCard(Modifier.weight(1f).height(GlowGrid.UnitHeight)) { Sample("Rim at the top", "+0.6", "°C", "Above normal") }
-        HaloCard(Modifier.weight(1f).height(GlowGrid.UnitHeight)) { Sample("Rim in the corner", "5:52", null, "Short") }
+        HaloCard(Modifier.weight(1f).height(GlowGrid.UnitHeight)) { Sample("Above normal", "+0.6", "°C", "Above normal") }
+        HaloCard(Modifier.weight(1f).height(GlowGrid.UnitHeight)) { Sample("Short", "5:52", null, "Short") }
     }
     samples.forEach { s ->
         Text(s.kind.name, color = Ink.Secondary, style = GlowType.secondary, modifier = Modifier.padding(top = 8.dp))

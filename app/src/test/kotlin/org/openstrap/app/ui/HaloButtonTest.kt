@@ -16,7 +16,7 @@ import org.openstrap.app.ui.theme.IconSize
 import org.openstrap.app.ui.theme.Space
 
 /**
- * The one button and the one icon button (docs/design/halo/components-audit.md, 3.7): their measurements come from
+ * The one button and the one icon button (docs/design/halo/components.md): their measurements come from
  * [ButtonSpec], and the old button composables are gone, so every button of a kind shares one frame and only the words
  * and the icon differ.
  */

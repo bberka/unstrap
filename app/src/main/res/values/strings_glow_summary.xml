@@ -162,8 +162,6 @@
     <string name="glow_summary_load_tag_usual">About usual</string>
     <!-- Label under the time to recover figure on the Load panel. Short. -->
     <string name="glow_summary_recover_label">Time to recover</string>
-    <!-- Under a zone strip: a zone and its minutes, as "Zone 4, 27 min". -->
-    <string name="glow_summary_zone_minutes">Zone <xliff:g id="zone" example="4">%1$d</xliff:g>, <xliff:g id="minutes" example="27">%2$d</xliff:g> min</string>
     <!-- Beside the sets card's exercise name: the kilograms lifted in it, as "2,620 kg". -->
     <string name="glow_summary_exercise_total"><xliff:g id="kg" example="2,620">%1$s</xliff:g> kg</string>
     <!-- Beside the rest card's title: the average rest between sets, as "Average 1:38". -->
@@ -209,4 +207,6 @@
     <string name="glow_route_map_note_offline">The roads couldn\'t be loaded, so it\'s drawn as recorded.</string>
     <string name="glow_route_map_note_matching">Matching the route to the roads</string>
     <string name="glow_route_map_note_gps">Drawn as GPS recorded it.</string>
+    <!-- On the summary's top card: when the workout ran, and how long it was paused in that time. -->
+    <string name="glow_summary_times_paused"><xliff:g id="times" example="17:42 to 18:14">%1$s</xliff:g>, paused <xliff:g id="paused" example="0:20">%2$s</xliff:g></string>
 </resources>

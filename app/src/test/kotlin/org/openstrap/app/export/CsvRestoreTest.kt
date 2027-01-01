@@ -71,6 +71,8 @@ class CsvRestoreTest {
     private suspend fun contents(db: OpenStrapDatabase): Map<String, String> {
         val zip = ZipInputStream(ByteArrayInputStream(backup(db)))
         return buildMap { while (true) { val e = zip.nextEntry ?: break; put(e.name, zip.readBytes().toString(Charsets.UTF_8)) } }
+            // The manifest says when its zip was made, which differs between two backups of the same data.
+            .minus(CsvExporter.MANIFEST)
     }
 
     private suspend fun HealthDao.hr() = heartRateOnce(0, Long.MAX_VALUE / 2)
@@ -277,7 +279,8 @@ class CsvRestoreTest {
     @Test fun `badges, past weeks, saved workouts, exercises and rounds come back, once`() = runTest {
         val d = old.healthDao()
         val w = AppWorkout(day - 86_400 + 17 * 3600, day - 86_400 + 18 * 3600, 30)
-        d.insertAppWorkouts(listOf(w))
+        val named = AppWorkout(day - 2 * 86_400, day - 2 * 86_400 + 3000, 5, name = "Climbing, \"easy\"")
+        d.insertAppWorkouts(listOf(named, w))
         d.upsertRounds(listOf(AppWorkoutRound(w.start, 0, w.start, w.start + 60, w.start + 90, 168), AppWorkoutRound(w.start, 1, w.start + 90, w.start + 150, null, 172)))
         d.insertBadges(listOf(BadgeRow("first_workout", w.end!!, workoutStart = w.start), BadgeRow("steps_10k", day - 3 * 86_400, day = 20_740)))
         d.upsertWeekResults(listOf(WeekResult(20_733, 3, 4, true), WeekResult(20_740, 5, 2, false)))
@@ -289,6 +292,7 @@ class CsvRestoreTest {
         restore(zip)
         val p = phone.healthDao()
         assertEquals(d.badgesOnce(), p.badgesOnce())
+        assertEquals(named.name, p.appWorkoutOnce(named.start)?.name)
         assertEquals(d.weekResultsOnce(), p.weekResultsOnce())
         assertEquals(d.roundsOnce(w.start), p.roundsOnce(w.start))
         assertEquals(listOf("Tuesday intervals"), p.savedWorkoutsOnce().map { it.name })

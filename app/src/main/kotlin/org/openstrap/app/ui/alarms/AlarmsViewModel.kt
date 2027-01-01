@@ -9,6 +9,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.openstrap.app.data.catching
@@ -18,6 +19,7 @@ import org.openstrap.app.device.StrapManager
 import org.openstrap.app.ui.device.ErrorCopy
 import org.openstrap.protocol.services.Alarm
 import org.openstrap.protocol.services.AlarmCapabilities
+import org.openstrap.protocol.services.MoveReminder
 import org.openstrap.protocol.services.Setting
 import org.openstrap.protocol.services.SettingsCodec
 import org.openstrap.protocol.services.SettingsGroup
@@ -46,8 +48,6 @@ data class AlarmsUiState(
     val caps: AlarmCapabilities? = null,
     val alarms: List<Alarm> = emptyList(),
     val health: SettingsGroup? = null,
-    /** The Bluetooth group (settings 0x0B), whose key 2 turns the strap's heart-rate broadcast on; null when unread or unsupported. */
-    val bluetooth: SettingsGroup? = null,
 ) {
     val loading: Boolean get() = read is AlarmsRead.Loading
 
@@ -61,23 +61,6 @@ data class AlarmsUiState(
      * (`zas`). A strap that doesn't report the switch keeps the alert open.
      */
     val oxygenAlertAvailable: Boolean get() = health?.get(SettingsCodec.KEY_SMART_SPO2)?.bool != false
-
-    /**
-     * Whether the strap broadcasts its heart rate at all: it is offered the switch only if it reports one of the two
-     * keys that turn the broadcast on (HEALTH key 5, or BLUETOOTH key 2 on straps that moved it there).
-     */
-    val shareHeartRateAvailable: Boolean
-        get() = health?.get(SettingsCodec.KEY_HR_SHARING)?.bool != null ||
-            bluetooth?.get(SettingsCodec.KEY_CONNECTED_ADVERTISING)?.bool != null
-
-    /**
-     * The switch's position. A strap that reports both keys broadcasts only with both on, so one off shows it off; a
-     * key it doesn't report counts as on.
-     */
-    val shareHeartRateOn: Boolean
-        get() = shareHeartRateAvailable &&
-            (health?.get(SettingsCodec.KEY_HR_SHARING)?.bool ?: true) &&
-            (bluetooth?.get(SettingsCodec.KEY_CONNECTED_ADVERTISING)?.bool ?: true)
 }
 
 /** Reads alarms and health settings from the strap and writes changes back, re-reading after each write. */
@@ -94,12 +77,7 @@ class AlarmsViewModel(private val strap: StrapController) : ViewModel() {
         // A setting changed on the strap: apply it as a fresh read would (03 §3.6.1).
         viewModelScope.launch {
             strap.settingsChanged.collect { pushed ->
-                _state.update { s ->
-                    val nextHealth = s.health?.updatedWith(pushed) ?: s.health
-                    val nextBluetooth = s.bluetooth?.updatedWith(pushed) ?: s.bluetooth
-                    if (nextHealth === s.health && nextBluetooth === s.bluetooth) s
-                    else s.copy(health = nextHealth, bluetooth = nextBluetooth)
-                }
+                _state.update { s -> s.health?.updatedWith(pushed)?.let { s.copy(health = it) } ?: s }
             }
         }
     }
@@ -149,30 +127,39 @@ class AlarmsViewModel(private val strap: StrapController) : ViewModel() {
 
     fun setAutoOxygen(on: Boolean) = writeHealth { listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_SMART_SPO2, on)) }
 
-    /**
-     * Turns the strap's heart-rate broadcast (sharing with gym machines, bike computers and watches) on or off. The
-     * strap may carry the switch in HEALTH key 5, in BLUETOOTH key 2, or in both; each group that reports a key is
-     * written only when its value differs, so a strap that moved the setting on gets both in step.
-     */
-    fun setShareHeartRate(on: Boolean): Deferred<Boolean> = run {
-        val s = _state.value
-        val health = s.health
-        val bluetooth = s.bluetooth
-        val healthOn = health?.get(SettingsCodec.KEY_HR_SHARING)?.bool
-        val btOn = bluetooth?.get(SettingsCodec.KEY_CONNECTED_ADVERTISING)?.bool
-        if (healthOn == null && btOn == null) throw StrapCommandException(Strings.app.get(R.string.you_alarms_not_loaded))
-        if (healthOn != null && healthOn != on) {
-            strap.writeHealthSettings(health.version, listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_HR_SHARING, on)))
-        }
-        if (btOn != null && btOn != on) {
-            strap.writeBluetoothSettings(bluetooth.version, listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_CONNECTED_ADVERTISING, on)))
+    fun setShareHeartRate(on: Boolean) = writeStrapRow { listOf(SettingsCodec.boolSetting(SettingsCodec.KEY_HR_PUSH, on)) }
+
+    /** Writes the whole reminder with [change] applied to what the strap holds. */
+    fun updateMoveReminder(change: (MoveReminder) -> MoveReminder) = writeStrapRow { g ->
+        MoveReminder.of(g)?.let { change(it).settings() }.orEmpty()
+    }
+
+    /** A health write from the Strap page's rows: refused or unanswered, it says the one thing those rows say. */
+    private fun writeStrapRow(build: (SettingsGroup) -> List<Setting>) = runWhenIdle {
+        val g = _state.value.health ?: throw StrapCommandException(Strings.app.get(R.string.you_alarms_not_loaded))
+        try {
+            strap.writeHealthSettings(g.version, build(g))
+        } catch (e: StrapCommandException) {
+            (strap as? StrapManager)?.log("strap setting not taken: ${e.message}")
+            throw StrapCommandException(R.string.you_strap_setting_not_taken)
         }
     }
 
-    private fun writeHealth(build: (SettingsGroup) -> List<Setting>) = run {
+    private fun writeHealth(build: (SettingsGroup) -> List<Setting>) = runWhenIdle {
         val g = _state.value.health ?: throw StrapCommandException(Strings.app.get(R.string.you_alarms_not_loaded))
         strap.writeHealthSettings(g.version, build(g))
     }
+
+    /**
+     * [run] once nothing else is running. A health setting's sheet closes on Save, so a write that comes while the page is
+     * read again waits its turn: it is worked out from what the strap holds by then.
+     */
+    private fun runWhenIdle(action: suspend () -> Unit): Deferred<Boolean> =
+        if (!_state.value.busy) run(action)
+        else viewModelScope.async {
+            while (_state.value.busy) _state.first { !it.busy }
+            run(action).await()
+        }
 
     /**
      * Runs [action] against the strap, then re-reads everything so the screen shows what the strap holds. Completes with
@@ -217,9 +204,6 @@ class AlarmsViewModel(private val strap: StrapController) : ViewModel() {
         }.onFailure { (strap as? StrapManager)?.log("alarms: read from the strap failed: $it") }
         val healthRead = catching { strap.readHealthSettings() }
             .onFailure { (strap as? StrapManager)?.log("alarms: health settings read from the strap failed: $it") }
-        // Not every strap has the Bluetooth group: a failure here is logged and leaves its last good read in place.
-        val bluetoothRead = catching { strap.readBluetoothSettings() }
-            .onFailure { (strap as? StrapManager)?.log("alarms: bluetooth settings read from the strap failed: $it") }
         _state.update { s ->
             val withAlarms = alarmsRead.fold(
                 { (caps, alarms) -> s.copy(read = AlarmsRead.Loaded, caps = caps, alarms = alarms, alarmsError = null) },
@@ -230,15 +214,10 @@ class AlarmsViewModel(private val strap: StrapController) : ViewModel() {
                 },
             )
             // A failed re-read keeps the last good settings.
-            val withHealth = healthRead.fold(
+            healthRead.fold(
                 { health -> withAlarms.copy(health = health, healthError = null) },
                 { e -> withAlarms.copy(healthError = ErrorCopy.strap(e, Strings.app.get(R.string.you_alarms_read_failed))) },
-            )
-            // Same for the Bluetooth group, whose absence isn't an error the page shows.
-            withHealth.copy(
-                bluetooth = if (bluetoothRead.isSuccess) bluetoothRead.getOrNull() else withHealth.bluetooth,
-                busy = false, error = error,
-            )
+            ).copy(busy = false, error = error)
         }
     }
 }

@@ -9,13 +9,17 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import org.json.JSONObject
 import org.junit.runner.RunWith
+import org.openstrap.app.BuildConfig
 import org.openstrap.app.data.db.HeartRateSample
 import org.openstrap.app.data.db.OpenStrapDatabase
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.time.Instant
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -57,6 +61,44 @@ class BackupZipTest {
         assertNull(result.settings)
         assertEquals(48, result.total)
         assertEquals(48, phone.healthDao().heartRateOnce(0, Long.MAX_VALUE / 2).size)
+    }
+
+    @Test fun `the manifest names every table with its columns and rows`() = runTest {
+        fill()
+        val entries = linkedMapOf<String, String>()
+        ZipInputStream(ByteArrayInputStream(backup(settings = "{}"))).use { zip ->
+            while (true) entries[(zip.nextEntry ?: break).name] = zip.readBytes().toString(Charsets.UTF_8)
+        }
+        val manifest = JSONObject(entries.getValue(CsvExporter.MANIFEST))
+        assertEquals(CsvExporter.FORMAT, manifest.getInt("format"))
+        assertEquals(OpenStrapDatabase.VERSION, manifest.getInt("database"))
+        assertEquals(BuildConfig.VERSION_NAME, manifest.getString("app"))
+        Instant.parse(manifest.getString("made"))
+        val tables = manifest.getJSONArray("tables").let { a -> (0 until a.length()).map(a::getJSONObject) }
+        assertEquals(CSV_TABLES.map { it.file }, tables.map { it.getString("file") })
+        for ((table, listed) in CSV_TABLES.zip(tables)) {
+            val columns = listed.getJSONArray("columns")
+            assertEquals(table.header, (0 until columns.length()).joinToString(",", transform = columns::getString))
+            val lines = entries.getValue(table.file).trimEnd('\n').split('\n')
+            assertEquals(table.file, lines.size - 1, listed.getInt("rows"))
+        }
+        assertEquals(48, tables.sumOf { it.getInt("rows") })
+    }
+
+    @Test fun `a zip with no manifest restores`() = runTest {
+        fill()
+        val without = ByteArrayOutputStream().also { out ->
+            ZipOutputStream(out).use { to ->
+                ZipInputStream(ByteArrayInputStream(backup(settings = null))).use { from ->
+                    while (true) {
+                        val entry = from.nextEntry ?: break
+                        if (entry.name == CsvExporter.MANIFEST) continue
+                        to.putNextEntry(ZipEntry(entry.name)); from.copyTo(to); to.closeEntry()
+                    }
+                }
+            }
+        }.toByteArray()
+        assertEquals(48, restore(without).total)
     }
 
     @Test fun `a zip with only a settings file isn't an export`() = runTest {

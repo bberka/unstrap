@@ -11,7 +11,7 @@ import org.openstrap.protocol.ByteWriter
 import org.openstrap.protocol.crypto.crc32
 import org.openstrap.protocol.hexToBytes
 
-/** Device side of DFU V5 (docs/protocol/03 §3.3–3.4). */
+/** Device side of DFU V5 (docs/protocol.md, "Firmware update"). */
 private class SimulatedDfu(
     val window: Int = 64,
     var state: Int = DfuState.IDLE,

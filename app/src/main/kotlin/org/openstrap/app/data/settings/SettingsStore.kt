@@ -61,7 +61,7 @@ data class UserProfile(
     /** Usual physical activity, level 1-5 as index 0-4 (Jurca 2005's question), and when it was last answered. */
     val activityLevel: Int? = null,
     val activityAnsweredAt: Long? = null,
-    /** When weight and height were last confirmed (epoch seconds); the VO2max estimate wants them under 90 days old. */
+    /** When the newest weigh-in was taken (epoch seconds); the VO2max estimate wants it under 90 days old. */
     val bodyMeasuredAt: Long? = null,
     /** Resting heart rate doesn't reflect fitness on beta-blockers or in pregnancy, so VO2max is withheld. */
     val betaBlocker: Boolean = false,
@@ -103,12 +103,19 @@ data class BackupState(
     val lastDone: Long?,
     val failed: BackupFailure?,
     val failedAt: Long?,
-    val frequency: BackupFrequency = BackupFrequency.DAILY,
-    val cleanup: Boolean = true,
-    val keep: Int = BackupKeep.DEFAULT,
+    val every: BackupEvery = BackupEvery.DAY,
+    val keep: BackupKeep = BackupKeep.LAST_7,
 ) {
     val on get() = folder != null
 }
+
+/** How often automatic backup writes. A phone that had backup on before there was a choice stays on [DAY]. */
+enum class BackupEvery { SYNC, DAY, WEEK }
+
+/** How many backups automatic backup keeps in its folder; [EVERYTHING] deletes none. */
+// The counts are the choices themselves.
+@Suppress("MagicNumber")
+enum class BackupKeep(val count: Int?) { LAST_7(7), LAST_30(30), LAST_90(90), EVERYTHING(null) }
 
 data class StrapSnapshot(
     val paired: Boolean,
@@ -127,6 +134,12 @@ data class HealthConnectAuto(val on: Boolean = false, val lastSynced: Long? = nu
     enum class Stopped { PERMISSIONS, UNAVAILABLE }
 }
 
+/**
+ * "Use weight from Health Connect": [on] or off (off by default), when it was last read ([lastRead], epoch seconds), and
+ * whether it turned itself off because the permission was taken back ([stopped]).
+ */
+data class WeightRead(val on: Boolean = false, val lastRead: Long? = null, val stopped: Boolean = false)
+
 /** Notification buzz patterns: alternating vibrate and pause milliseconds for the strap's motor. */
 enum class BuzzPattern(@StringRes private val labelId: Int, val millis: List<Int>) {
     ONE_SHORT(R.string.core_settings_buzz_single, listOf(200)),
@@ -138,26 +151,48 @@ enum class BuzzPattern(@StringRes private val labelId: Int, val millis: List<Int
     val label: String get() = Strings.app.get(labelId)
 }
 
-/** How the strap buzzes while a call rings: the find-device buzz without a break, or 600 ms motor pulses once a second. */
+/**
+ * How the strap buzzes while a call rings: the find-device buzz without a break, a 600 ms motor pulse once a second, or
+ * in its place a burst of very short pulses, which feels softer.
+ */
 enum class CallBuzz(@StringRes private val labelId: Int) {
     STEADY(R.string.core_settings_call_steady),
     PULSED(R.string.core_settings_call_pulsed),
+    GENTLE(R.string.core_settings_call_gentle),
     ;
 
     val label: String get() = Strings.app.get(labelId)
 }
 
-/** How long the strap buzzes for a ringing call: [millis], or until it's answered or ends when null. 10 s by default. */
-// The lengths are the choices themselves.
-@Suppress("MagicNumber")
-enum class CallBuzzLength(@StringRes private val labelId: Int, val millis: Long?) {
-    FIVE(R.string.core_settings_call_5s, 5_000L),
-    TEN(R.string.core_settings_call_10s, 10_000L),
-    FIFTEEN(R.string.core_settings_call_15s, 15_000L),
-    UNTIL_ANSWERED(R.string.core_settings_call_until_answered, null),
-    ;
+/** How long the strap buzzes for a ringing call: [seconds], or until it's answered or ends when null. 10 s by default. */
+data class CallBuzzLength(val seconds: Int?) {
+    /** "3 s", or "Until answered". */
+    val label: String
+        get() = seconds?.let { Strings.app.format(R.string.core_unit_seconds, it.toString()) }
+            ?: Strings.app.get(R.string.core_settings_call_until_answered)
 
-    val label: String get() = Strings.app.get(labelId)
+    /** As it is kept: the seconds, or [UNTIL]. */
+    val stored: String get() = seconds?.toString() ?: UNTIL
+
+    companion object {
+        /** The seconds to pick from. */
+        val SECONDS = 1..30
+        /** A missed call can end without the phone saying so, so no buzz runs longer than this. */
+        const val LIMIT_SECONDS = 60
+        const val DEFAULT_SECONDS = 10
+        val DEFAULT = CallBuzzLength(DEFAULT_SECONDS)
+        val UNTIL_ANSWERED = CallBuzzLength(null)
+
+        private const val UNTIL = "UNTIL_ANSWERED"
+        /** What the three lengths there were up to 3.1.5 are kept as, on phones and in backups. */
+        private val OLD = mapOf("FIVE" to 5, "TEN" to 10, "FIFTEEN" to 15)
+
+        /** The length kept as [stored], [DEFAULT] for none or one that can't be read. */
+        fun of(stored: String?): CallBuzzLength = when (stored) {
+            UNTIL -> UNTIL_ANSWERED
+            else -> (OLD[stored] ?: stored?.toIntOrNull())?.takeIf { it in SECONDS }?.let(::CallBuzzLength) ?: DEFAULT
+        }
+    }
 }
 
 /**
@@ -174,8 +209,7 @@ data class QuietHours(val on: Boolean = false, val from: Int = 22 * 60, val to: 
 }
 
 /** The app's settings. Tests keep them in a store of their own ([of]). */
-// One store with one key list: its size grows with the number of settings, not with what it does.
-@Suppress("LargeClass")
+@Suppress("LargeClass") // every setting there is, each with its key and its write
 class SettingsStore private constructor(private val store: DataStore<Preferences>) {
     constructor(context: Context) : this(context.dataStore)
 
@@ -415,20 +449,56 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
         ).also { UnitSetting.system = it.unitSystem }
     }
 
+    /** Saves [p] without its weight and that weight's date, which come from the weight log alone ([setWeight]). */
     suspend fun saveProfile(p: UserProfile) {
         store.edit {
             if (p.birthYear != null) it[birthYear] = p.birthYear else it.remove(birthYear)
             if (p.sex != null) it[sex] = p.sex.name else it.remove(sex)
-            if (p.weightKg != null) it[weight] = p.weightKg else it.remove(weight)
             if (p.heightCm != null) it[height] = p.heightCm else it.remove(height)
             if (p.imperial != null) it[imperial] = p.imperial else it.remove(imperial)
             if (p.sleepNeedMinutes != null) it[sleepNeed] = p.sleepNeedMinutes else it.remove(sleepNeed)
             if (p.maxHeartRate != null) it[maxHr] = p.maxHeartRate else it.remove(maxHr)
             if (p.activityLevel != null) it[activityLevel] = p.activityLevel else it.remove(activityLevel)
             if (p.activityAnsweredAt != null) it[activityAt] = p.activityAnsweredAt else it.remove(activityAt)
-            if (p.bodyMeasuredAt != null) it[bodyAt] = p.bodyMeasuredAt else it.remove(bodyAt)
             it[betaBlocker] = p.betaBlocker
             it[pregnant] = p.pregnant
+        }
+    }
+
+    /**
+     * Sets only the weight and when it was taken, from the newest weigh-in: called by
+     * [org.openstrap.app.data.WeightLog] and nothing else. Null for both when there is none left.
+     */
+    suspend fun setWeight(kg: Float?, measuredAt: Long?) {
+        store.edit {
+            if (kg != null) it[weight] = kg else it.remove(weight)
+            if (measuredAt != null) it[bodyAt] = measuredAt else it.remove(bodyAt)
+        }
+    }
+
+    private val weightOwedFrom = longPreferencesKey(SettingsKeys.WEIGHT_OWED_FROM)
+    private val weightOwedTo = longPreferencesKey(SettingsKeys.WEIGHT_OWED_TO)
+
+    /** The days (epoch days) whose calories a change to the weight log still has to work out again, null when none. */
+    suspend fun weightOwed(): LongRange? = read { p -> p[weightOwedFrom]?.let { f -> p[weightOwedTo]?.let { t -> f..t } } }.first()
+
+    /** Adds [days] to [weightOwed]. */
+    suspend fun oweWeight(days: LongRange) {
+        store.edit {
+            it[weightOwedFrom] = minOf(days.first, it[weightOwedFrom] ?: days.first)
+            it[weightOwedTo] = maxOf(days.last, it[weightOwedTo] ?: days.last)
+        }
+    }
+
+    /**
+     * The days of [owed] before [next] are done; null when all are. Left alone when the log changed meanwhile and
+     * more is owed than [owed], so nothing owed since is lost.
+     */
+    suspend fun weightOwedDone(owed: LongRange, next: Long?) {
+        store.edit {
+            if (it[weightOwedFrom] != owed.first || it[weightOwedTo] != owed.last) return@edit
+            if (next != null && next <= owed.last) it[weightOwedFrom] = next
+            else { it.remove(weightOwedFrom); it.remove(weightOwedTo) }
         }
     }
 
@@ -480,10 +550,23 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
 
     private val todayHidden = stringPreferencesKey(SettingsKeys.TODAY_HIDDEN)
     private val todayPinned = stringPreferencesKey(SettingsKeys.TODAY_PINNED)
+    private val todayShown = stringPreferencesKey(SettingsKeys.TODAY_SHOWN)
 
     /** Edit Today's choices: the cards hidden and the ones pinned under the hero, by name. Null until first edited. */
     val todayHiddenNames: Flow<List<String>?> = read { prefs -> prefs[todayHidden]?.split(',')?.filter { it.isNotEmpty() } }
     val todayPinnedNames: Flow<List<String>?> = read { prefs -> prefs[todayPinned]?.split(',')?.filter { it.isNotEmpty() } }
+
+    /** The cards that are off until switched on in Edit Today, and were, by name. */
+    val todayShownNames: Flow<List<String>?> = read { prefs -> prefs[todayShown]?.split(',')?.filter { it.isNotEmpty() } }
+
+    private val appShortcutsKey = stringPreferencesKey(SettingsKeys.APP_SHORTCUTS)
+
+    /** The app icon's shortcuts in their order, as [AppShortcuts] ids: Run and Strength until the person picks others. */
+    val appShortcuts: Flow<List<String>> = read { AppShortcuts.parse(it[appShortcutsKey]) }
+
+    suspend fun setAppShortcuts(ids: List<String>) {
+        store.edit { it[appShortcutsKey] = AppShortcuts.format(ids) }
+    }
 
     private val plainNumbersKey = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.PLAIN_NUMBERS)
 
@@ -573,10 +656,11 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
         store.edit { it[firstScore] = epochDay }
     }
 
-    suspend fun saveTodayEdits(hidden: List<String>, pinned: List<String>) {
+    suspend fun saveTodayEdits(hidden: List<String>, pinned: List<String>, shown: List<String> = emptyList()) {
         store.edit {
             it[todayHidden] = hidden.joinToString(",")
             it[todayPinned] = pinned.joinToString(",")
+            it[todayShown] = shown.joinToString(",")
             // What changed's tile choice, which Edit Today replaced.
             it.remove(stringPreferencesKey("today_tiles"))
         }
@@ -656,6 +740,40 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
         store.edit { it[hcSynced] = epochSeconds }
     }
 
+    private val weightReadOn = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.WEIGHT_READ)
+    private val weightReadAt = longPreferencesKey(SettingsKeys.WEIGHT_READ_AT)
+    private val weightReadFirst = longPreferencesKey(SettingsKeys.WEIGHT_READ_FIRST)
+    private val weightReadStopped = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.WEIGHT_READ_STOPPED)
+
+    /** Reading weigh-ins from Health Connect. It is this phone's, like its permission, so a backup leaves it out. */
+    val weightRead: Flow<WeightRead> = read { WeightRead(it[weightReadOn] == true, it[weightReadAt], it[weightReadStopped] == true) }
+
+    /** The user's switch; either way clears that it last stopped. */
+    suspend fun setWeightRead(on: Boolean) {
+        store.edit {
+            it[weightReadOn] = on
+            it.remove(weightReadStopped)
+        }
+    }
+
+    /** The permission is gone: off, and the Health Connect page says so. */
+    suspend fun stopWeightRead() {
+        store.edit {
+            it[weightReadOn] = false
+            it[weightReadStopped] = true
+        }
+    }
+
+    suspend fun setWeightReadAt(epochSeconds: Long) {
+        store.edit {
+            it[weightReadAt] = epochSeconds
+            if (it[weightReadFirst] == null) it[weightReadFirst] = epochSeconds
+        }
+    }
+
+    /** When this phone first read weigh-ins, epoch seconds, null before it has. */
+    suspend fun weightFirstRead(): Long? = store.data.first()[weightReadFirst]
+
     private val buzzCalls = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.BUZZ_CALLS)
     private val buzzNotifications = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.BUZZ_NOTIFICATIONS)
 
@@ -676,6 +794,23 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
         store.edit { it[buzzPattern] = pattern.name }
     }
 
+    private val appBuzzList = stringPreferencesKey(SettingsKeys.APP_BUZZES)
+    private val appBuzzOnly = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.APP_BUZZ_ONLY)
+
+    private fun appBuzzesOf(prefs: Preferences) = AppBuzzes(AppBuzzes.parse(prefs[appBuzzList]), prefs[appBuzzOnly] == true)
+
+    /** The apps that buzz their own way; none to begin with, so every app follows [notificationPattern]. */
+    val appBuzzes: Flow<AppBuzzes> = read(::appBuzzesOf)
+
+    /** Changes the apps from what is stored, in one write, so two quick changes both count. */
+    suspend fun updateAppBuzzes(change: (AppBuzzes) -> AppBuzzes) {
+        store.edit {
+            val now = change(appBuzzesOf(it))
+            it[appBuzzList] = now.stored
+            it[appBuzzOnly] = now.only
+        }
+    }
+
     private val callBuzz = stringPreferencesKey(SettingsKeys.CALL_BUZZ)
 
     /** How the strap buzzes for a call; steady by default. */
@@ -690,12 +825,10 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
     private val callBuzzLengthKey = stringPreferencesKey(SettingsKeys.CALL_BUZZ_LENGTH)
 
     /** How long the strap buzzes for a call; 10 s by default, for those who had calls on before too. */
-    val callBuzzLength: Flow<CallBuzzLength> = read { prefs ->
-        CallBuzzLength.entries.firstOrNull { it.name == prefs[callBuzzLengthKey] } ?: CallBuzzLength.TEN
-    }
+    val callBuzzLength: Flow<CallBuzzLength> = read { prefs -> CallBuzzLength.of(prefs[callBuzzLengthKey]) }
 
     suspend fun setCallBuzzLength(length: CallBuzzLength) {
-        store.edit { it[callBuzzLengthKey] = length.name }
+        store.edit { it[callBuzzLengthKey] = length.stored }
     }
 
     suspend fun setBuzzOnCalls(enabled: Boolean) {
@@ -715,6 +848,51 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
     val quietHours: Flow<QuietHours> = read { prefs ->
         val d = QuietHours()
         QuietHours(prefs[quietOn] == true, prefs[quietFrom] ?: d.from, prefs[quietTo] ?: d.to, prefs[quietCalls] == true)
+    }
+
+    private val bedtimeOn = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.BEDTIME_BUZZ)
+    private val bedtimeMinutes = androidx.datastore.preferences.core.intPreferencesKey(SettingsKeys.BEDTIME_MINUTES)
+    private val bedtimeBefore = androidx.datastore.preferences.core.intPreferencesKey(SettingsKeys.BEDTIME_BEFORE_MINUTES)
+    private val bedtimePattern = stringPreferencesKey(SettingsKeys.BEDTIME_PATTERN)
+    private val bedtimeNight = longPreferencesKey(SettingsKeys.BEDTIME_HANDLED_NIGHT)
+    private val bedtimeDue = longPreferencesKey(SettingsKeys.BEDTIME_PLANNED_AT)
+
+    private fun bedtimeOf(prefs: Preferences): BedtimeBuzzSettings {
+        val d = BedtimeBuzzSettings()
+        return BedtimeBuzzSettings(
+            prefs[bedtimeOn] == true, prefs[bedtimeMinutes]?.takeIf { it in 0 until MINUTES_A_DAY },
+            prefs[bedtimeBefore]?.takeIf { it in BedtimeBuzzSettings.BEFORE } ?: d.before,
+            BuzzPattern.entries.firstOrNull { it.name == prefs[bedtimePattern] } ?: d.pattern,
+        )
+    }
+
+    /** The buzz before bed; off by default, 30 minutes before the usual bedtime once turned on. */
+    val bedtimeBuzz: Flow<BedtimeBuzzSettings> = read(::bedtimeOf)
+
+    /** Changes the bedtime buzz from what is stored, in one write. */
+    suspend fun updateBedtimeBuzz(change: (BedtimeBuzzSettings) -> BedtimeBuzzSettings) {
+        store.edit {
+            val now = change(bedtimeOf(it))
+            it[bedtimeOn] = now.on
+            // The usual bedtime is kept as a choice too, or restoring a backup would put an older fixed time back.
+            it[bedtimeMinutes] = now.time?.mod(MINUTES_A_DAY) ?: USUAL_BEDTIME
+            it[bedtimeBefore] = now.before
+            it[bedtimePattern] = now.pattern.name
+        }
+    }
+
+    /** The night, by the day its evening is on, whose bedtime buzz was sent or skipped last. */
+    val bedtimeHandled: Flow<java.time.LocalDate?> = read { prefs -> prefs[bedtimeNight]?.let(java.time.LocalDate::ofEpochDay) }
+
+    suspend fun setBedtimeHandled(night: java.time.LocalDate) {
+        store.edit { it[bedtimeNight] = night.toEpochDay() }
+    }
+
+    /** When the bedtime buzz whose alarm is set comes, null for none. */
+    val bedtimePlanned: Flow<java.time.Instant?> = read { prefs -> prefs[bedtimeDue]?.let(java.time.Instant::ofEpochMilli) }
+
+    suspend fun setBedtimePlanned(at: java.time.Instant?) {
+        store.edit { if (at == null) it.remove(bedtimeDue) else it[bedtimeDue] = at.toEpochMilli() }
     }
 
     suspend fun setQuietHours(q: QuietHours) {
@@ -792,38 +970,40 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
         store.edit { it[longPreferencesKey(SettingsKeys.LAST_SYNC_PREFIX + type)] = epochSeconds }
     }
 
+    /** [setLastSync], only while the value is still [expected]: false when something wrote another one meanwhile. */
+    suspend fun setLastSyncIf(type: String, expected: Long?, value: Long): Boolean {
+        val key = longPreferencesKey(SettingsKeys.LAST_SYNC_PREFIX + type)
+        var set = false
+        store.edit { if (it[key] == expected) { it[key] = value; set = true } }
+        return set
+    }
+
     private val backupFolder = stringPreferencesKey(SettingsKeys.BACKUP_FOLDER)
     private val backupFolderName = stringPreferencesKey(SettingsKeys.BACKUP_FOLDER_NAME)
     private val backupDone = longPreferencesKey(SettingsKeys.BACKUP_LAST_DONE)
     private val backupFailed = stringPreferencesKey(SettingsKeys.BACKUP_FAILED)
     private val backupFailedAt = longPreferencesKey(SettingsKeys.BACKUP_FAILED_AT)
-    private val backupFrequency = stringPreferencesKey(SettingsKeys.BACKUP_FREQUENCY)
-    private val backupCleanup = androidx.datastore.preferences.core.booleanPreferencesKey(SettingsKeys.BACKUP_CLEANUP)
-    private val backupKeep = androidx.datastore.preferences.core.intPreferencesKey(SettingsKeys.BACKUP_KEEP)
+    private val backupEvery = stringPreferencesKey(SettingsKeys.BACKUP_EVERY)
+    private val backupKeep = stringPreferencesKey(SettingsKeys.BACKUP_KEEP)
 
     val backup: Flow<BackupState> = read { prefs ->
         BackupState(
             prefs[backupFolder], prefs[backupFolderName], prefs[backupDone],
             prefs[backupFailed]?.let { v -> BackupFailure.entries.firstOrNull { it.name == v } },
             prefs[backupFailedAt],
-            frequency = BackupFrequency.of(prefs[backupFrequency]),
-            cleanup = prefs[backupCleanup] ?: true,
-            keep = BackupKeep.of(prefs[backupKeep]),
+            BackupEvery.entries.firstOrNull { it.name == prefs[backupEvery] } ?: BackupEvery.DAY,
+            // A choice this version doesn't know (from a newer one) must not delete anything.
+            prefs[backupKeep]?.let { v -> BackupKeep.entries.firstOrNull { it.name == v } ?: BackupKeep.EVERYTHING }
+                ?: BackupKeep.LAST_7,
         )
     }
 
-    /** How often automatic backup runs. Kept when automatic backup is turned off, so turning it on again keeps it. */
-    suspend fun setBackupFrequency(frequency: BackupFrequency) {
-        store.edit { it[backupFrequency] = frequency.name }
+    suspend fun setBackupEvery(every: BackupEvery) {
+        store.edit { it[backupEvery] = every.name }
     }
 
-    suspend fun setBackupCleanup(on: Boolean) {
-        store.edit { it[backupCleanup] = on }
-    }
-
-    /** How many of the newest backups cleanup keeps; [BackupKeep.CHOICES] only. */
-    suspend fun setBackupKeep(keep: Int) {
-        store.edit { it[backupKeep] = keep }
+    suspend fun setBackupKeep(keep: BackupKeep) {
+        store.edit { it[backupKeep] = keep.name }
     }
 
     /** Turns automatic backup on, or moves it to another folder; the last run's result goes with the old folder. */
@@ -986,6 +1166,11 @@ class SettingsStore private constructor(private val store: DataStore<Preferences
     }
 
     companion object {
+        private const val MINUTES_A_DAY = 24 * 60
+
+        /** The bedtime stored for the usual one: no time of day, so any version reads it as none chosen. */
+        private const val USUAL_BEDTIME = -1
+
         /** Prefix of [sentToStrap]'s keys, removed with the strap: a new strap hasn't taken anything yet. */
         private const val SENT_TO_STRAP = "sent_to_strap_"
 
@@ -1050,6 +1235,8 @@ object SettingsKeys {
     const val PROFILE_ACTIVITY_LEVEL = "profile_activity_level"
     const val PROFILE_ACTIVITY_ANSWERED_AT = "profile_activity_answered_at"
     const val PROFILE_BODY_MEASURED_AT = "profile_body_measured_at"
+    const val WEIGHT_OWED_FROM = "weight_owed_from"
+    const val WEIGHT_OWED_TO = "weight_owed_to"
     const val PROFILE_BETA_BLOCKER = "profile_beta_blocker"
     const val PROFILE_PREGNANT = "profile_pregnant"
     const val PROFILE_HR_ZONES = "profile_hr_zones"
@@ -1060,7 +1247,9 @@ object SettingsKeys {
     const val GOAL_WORKOUTS_WEEK = "goal_workouts_week"
     const val TODAY_HIDDEN = "today_hidden"
     const val TODAY_PINNED = "today_pinned"
+    const val TODAY_SHOWN = "today_shown"
     const val PLAIN_NUMBERS = "plain_numbers"
+    const val APP_SHORTCUTS = "app_shortcuts"
     const val CELEBRATE_GOAL = "celebrate_goal"
     const val WEEKLY_RECAP = "weekly_recap"
     const val GOAL_MOMENT_WEEK = "goal_moment_week"
@@ -1077,15 +1266,28 @@ object SettingsKeys {
     const val HEALTH_CONNECT_AUTO = "health_connect_auto"
     const val HEALTH_CONNECT_SYNCED = "health_connect_synced"
     const val HEALTH_CONNECT_AUTO_STOPPED = "health_connect_auto_stopped"
+    const val WEIGHT_READ = "weight_read"
+    const val WEIGHT_READ_AT = "weight_read_at"
+    const val WEIGHT_READ_FIRST = "weight_read_first"
+    const val WEIGHT_READ_STOPPED = "weight_read_stopped"
     const val BUZZ_CALLS = "buzz_calls"
     const val BUZZ_NOTIFICATIONS = "buzz_notifications"
     const val BUZZ_PATTERN = "buzz_pattern"
+    const val APP_BUZZES = "app_buzzes"
+    const val APP_BUZZ_ONLY = "app_buzz_only"
     const val CALL_BUZZ = "call_buzz"
     const val CALL_BUZZ_LENGTH = "call_buzz_length"
     const val QUIET_HOURS = "quiet_hours"
     const val QUIET_FROM_MINUTES = "quiet_from_minutes"
     const val QUIET_TO_MINUTES = "quiet_to_minutes"
     const val QUIET_CALLS = "quiet_calls"
+    const val BEDTIME_BUZZ = "bedtime_buzz"
+    const val BEDTIME_MINUTES = "bedtime_minutes"
+    const val BEDTIME_BEFORE_MINUTES = "bedtime_before_minutes"
+    const val BEDTIME_PATTERN = "bedtime_pattern"
+    /** This phone's own record, so it isn't backed up. */
+    const val BEDTIME_HANDLED_NIGHT = "bedtime_handled_night"
+    const val BEDTIME_PLANNED_AT = "bedtime_planned_at"
     const val STRAP_BATTERY = "strap_battery"
     const val STRAP_CHARGING = "strap_charging"
     const val STRAP_LAST_SYNC_DONE = "strap_last_sync_done"
@@ -1096,9 +1298,9 @@ object SettingsKeys {
     const val BACKUP_LAST_DONE = "backup_last_done"
     const val BACKUP_FAILED = "backup_failed"
     const val BACKUP_FAILED_AT = "backup_failed_at"
-    const val BACKUP_FREQUENCY = "backup_frequency"
-    const val BACKUP_CLEANUP = "backup_cleanup"
-    const val BACKUP_KEEP = "backup_keep"
+    const val BACKUP_EVERY = "backup_every"
+    // Separate from the fork's old Int key ("backup_keep") so existing installs never crash reading a String.
+    const val BACKUP_KEEP = "backup_keep_choice"
     const val UPDATE_AUTO = "update_auto"
     const val UPDATE_CHECKED_AT = "update_checked_at"
     const val UPDATE_NOTIFIED_TAG = "update_notified_tag"

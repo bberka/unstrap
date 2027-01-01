@@ -88,10 +88,10 @@ object LoadBands {
 /** When the strap needs a word: its data out of date, its battery low. */
 object StrapBands {
     /**
-     * A last sync older than this is out of date. Connected, the strap syncs at least hourly, so 3 hours is two missed
-     * syncs or more: one alone happens in normal wear.
+     * A last sync older than this is out of date on the widgets. Behind the app the strap syncs about every 6 hours, so
+     * an hour past that one was missed.
      */
-    const val STALE_AFTER_S = 3 * 3600L
+    const val STALE_AFTER_S = 7 * 3600L
 
     /** At or under this battery level, while not charging, the strap's battery is low. */
     const val LOW_BATTERY = 15

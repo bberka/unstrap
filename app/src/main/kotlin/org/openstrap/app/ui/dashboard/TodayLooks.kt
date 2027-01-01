@@ -61,7 +61,7 @@ private fun ownLook(slot: TodaySlot, moment: Moment?): CardLook = when (slot.car
     TodayCard.Workout -> picture(Hue.Heart, PictureKind.ZoneBar)
     TodayCard.Week -> picture(Hue.Steps, PictureKind.WeekRings)
     TodayCard.HabitAge -> picture(Hue.HabitAge, PictureKind.AgeScale)
-    TodayCard.Weight -> picture(Hue.Neutral, PictureKind.WeightTrend)
+    TodayCard.Weight -> picture(Hue.Weight, PictureKind.WeightLine)
     TodayCard.EditToday -> CardLook(Tier.Plain, Hue.Neutral)
 }
 
@@ -118,12 +118,12 @@ fun lookClashes(
         .sortedWith(compareBy({ it.second }, { it.first }))
 
 /**
- * Cards whose place the spec leaves open: pins (only "under the hero"), and Your week and Habit Age, which close the
- * list. The check-in may also rise above pins to the strips over them, when below a Small pair it would touch Start a
+ * Cards whose place the spec leaves open: pins (only "under the hero"), and Weight, Your week and Habit Age, which close
+ * the list. The check-in may also rise above pins to the strips over them, when below a Small pair it would touch Start a
  * workout ([move] only lets it go up).
  */
 private fun TodaySlot.movable() =
-    (pinned || card == TodayCard.Week || card == TodayCard.HabitAge || card == TodayCard.Weight || card == TodayCard.CheckIn) &&
+    (pinned || card == TodayCard.Weight || card == TodayCard.Week || card == TodayCard.HabitAge || card == TodayCard.CheckIn) &&
         size != CardSize.Small && size != CardSize.Tall
 
 /** The places a card can be put in [slots] without splitting a Small pair: the start of each grid row, and the end. */

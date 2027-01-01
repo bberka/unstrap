@@ -9,22 +9,10 @@ import org.openstrap.app.ui.glow.StepperNumber
 import org.openstrap.app.ui.glow.CardFill
 import org.openstrap.app.ui.glow.HaloCard
 import org.openstrap.app.ui.theme.Space
-import org.openstrap.app.ui.theme.Greys
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,25 +20,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import org.openstrap.app.R
 import org.openstrap.app.ui.glow.ButtonPair
 import org.openstrap.app.ui.glow.HaloButton
 import org.openstrap.app.ui.glow.HaloButtonVariant
 import org.openstrap.app.ui.glow.ChoiceRow
 import org.openstrap.app.ui.glow.GlowSegments
-import org.openstrap.app.ui.glow.GlowType
 import org.openstrap.app.ui.glow.HaloSheet
-import org.openstrap.app.ui.glow.HaloIconButton
-import org.openstrap.app.ui.theme.AppIcons
 
 /*
  * The picker sheets of the settings pages (HaloProfileAgeSheet, HaloQuietHoursSheet and HaloSleepGoalSheet boards, rules B4):
@@ -108,7 +85,6 @@ internal fun StepperSheet(
 }
 
 /** One of a few, a segmented control (rules B4: track #111215, the picked one white). */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun SegmentSheet(
     title: String,
@@ -137,7 +113,6 @@ internal fun SegmentSheet(
 }
 
 /** One of many, radio rows in a panel (rules B4). [details] are the second lines, when the options need one. */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun RadioSheet(
     title: String,

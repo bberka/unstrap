@@ -3,11 +3,13 @@ package org.openstrap.app.data
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.openstrap.app.data.db.HeartRateSample
+import org.openstrap.app.data.db.HrvSample
 import org.openstrap.app.data.db.RestingHeartRate
 import org.openstrap.app.data.db.SleepSession
 import org.openstrap.app.data.db.SleepStage
@@ -20,6 +22,7 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import kotlin.math.ln
 
 /**
  * Charge over more than one night (data integrity item 13 and the 8-day run): a past day counts the evening part of a
@@ -108,7 +111,47 @@ class ChargeNightsTest {
         assertEquals(calm.value, restless.value, 1e-4f)
     }
 
-    /** One unedited night: what it gave before each night had its own reference. */
+    /** Nine nights at 58 bpm, then tonight at [tonightBpm], each with enough HRV samples to count toward the usual. */
+    private suspend fun afterUsualNights(tonightBpm: Int): RecoveryResult {
+        val other = inMemoryDb()
+        try {
+            val dao = other.healthDao()
+            val nights = (9 downTo 1).map { night(date.minusDays(it.toLong()), 58) } + night(date, tonightBpm)
+            seed(dao, *nights.toTypedArray())
+            dao.insertHeartRate(nights.flatMap { n -> (n.session.start until n.session.end step 60).map { HeartRateSample(it, n.bpm) } })
+            dao.insertHrv(nights.flatMap { n -> (n.session.start until n.session.end step 1800).map { HrvSample(it, 50) } })
+            return RecoveryEngine(dao).compute(date, profile(), zone, at(date, 20))
+        } finally {
+            other.close()
+        }
+    }
+
+    @Test
+    fun `a night raised all through recharges less than a usual one`() = runTest {
+        val usual = afterUsualNights(58)
+        val raised = afterUsualNights(62)
+        assertEquals(62f, raised.tonight!!.restingHr!!, 0.5f)
+        assertEquals(usual.charge.atBedtime!!, raised.charge.atBedtime!!, 1e-3f)
+        // Relax is 1.2 at the usual 58 bpm and 1.04 at 4 bpm over it, though 62 is this night's own lowest.
+        val closed = { r: RecoveryResult -> ln((100 - r.charge.atWake!!) / (100 - r.charge.atBedtime!!)) }
+        assertEquals(1.04f / 1.2f, closed(raised) / closed(usual), 0.01f)
+        // A calmer night than usual is still measured against its own.
+        assertEquals(usual.charge.atWake!!, afterUsualNights(54).charge.atWake!!, 0.1f)
+    }
+
+    /** One unedited night: what it gave before each night had its own reference, at [Recovery.SLEEP_K] 0.005 (was 0.006). */
+    @Test
+    fun `a long break from the strap isn't the first nights again`() = runTest {
+        // One night, then two weeks off: outside the run, so no Energy, but not someone who has never slept with the strap.
+        seed(night(date.minusDays(14), 56))
+        val after = compute(date, at(date, 20)).charge
+        assertNull(after.latest)
+        assertTrue(after.points.isEmpty())
+        assertTrue(after.anchored)
+        // The day before that night really is before the first one.
+        assertTrue(!compute(date.minusDays(16), at(date, 20)).charge.anchored)
+    }
+
     @Test
     fun `a single unedited night's Charge is unchanged`() = runTest {
         seed(night(date, 56))
@@ -119,6 +162,6 @@ class ChargeNightsTest {
             java.util.Locale.ROOT, c.atWake, c.latest, c.recharged, c.drainedLiving, c.drainedExercise + c.drainedStress,
             c.points.size, c.points.sumOf { it.value.toDouble() },
         )
-        assertEquals("96.827 65.551 32.230 31.324 0.000 241 19863.0", figures)
+        assertEquals("94.987 64.305 32.497 30.729 0.000 241 19388.7", figures)
     }
 }

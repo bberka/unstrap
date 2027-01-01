@@ -12,7 +12,6 @@
     <string name="workout_live_figure_avg_speed">Vel. media</string>
     <string name="workout_live_figure_pace">Ritmo</string>
     <string name="workout_live_figure_speed">Velocidad</string>
-    <string name="workout_live_figure_climb">m subidos</string>
     <string name="workout_live_figure_sets">Series</string>
     <string name="workout_live_figure_rounds">Rondas</string>
     <string name="workout_live_figure_kg_lifted">kg levantados</string>
@@ -41,7 +40,6 @@
     <string name="workout_live_game_full_time">Tiempo total</string>
     <string name="workout_live_effort_of">Esfuerzo %1$d de 5</string>
     <string name="workout_live_effort_none">Ningún esfuerzo aún</string>
-    <string name="workout_live_effort">Esfuerzo</string>
     <string name="workout_live_reps_title">%1$s, intervalos</string>
     <string name="workout_live_reps_plan">%1$s, descanso de %2$s</string>
     <string name="workout_live_rep_length">%1$s %2$s</string>
@@ -86,13 +84,8 @@
     <string name="workout_live_map_show_map">Mostrar el mapa</string>
     <string name="workout_live_map_route_only">Mostrar solo la ruta, sin mapa</string>
     <string name="workout_live_map_follow">Seguir mi posición</string>
-    <string name="workout_live_zones_title">Tiempo en zonas</string>
-    <string name="workout_live_last_10_min">Últimos 10 min</string>
-    <string name="workout_live_last_2_min">Últimos 2 min</string>
     <string name="workout_live_heart_title">Frecuencia cardíaca</string>
     <string name="workout_live_heart_of_max">%1$d%% del máx.</string>
-    <string name="workout_live_target_zone">Zona objetivo %1$d, vibración si te desvías</string>
-    <string name="workout_live_target_zones">Zonas objetivo %1$d a %2$d, vibración si te desvías</string>
     <string name="workout_live_time_target">%1$s de %2$d min</string>
     <string name="workout_live_zone_time_none">zona %1$d, nada</string>
     <string name="workout_live_zone_time_minutes">zona %1$d, %2$d min</string>
@@ -175,7 +168,6 @@
         <item quantity="other">%1$d series completadas, %2$d por hacer</item>
     </plurals>
     <string name="workout_live_sets_skipped">Omitida</string>
-    <string name="workout_live_sets_skipped_line">Omitida, %1$s</string>
     <string name="workout_live_sets_name_it">Dale un nombre</string>
     <string name="workout_live_sets_row">Serie %1$d</string>
     <string name="workout_live_log_title" tools:ignore="PluralsCandidate">Serie %1$d completada</string>
@@ -205,6 +197,26 @@
     <string name="workout_live_not_saved_note">No se pudo guardar el entrenamiento, así que sigue grabando.</string>
     <string name="workout_live_try_again">Intentar de nuevo</string>
     <string name="workout_live_total_paused">%1$s, en pausa</string>
+    <!-- The live heart rate: its card, chart and what it says without a reading. -->
+    <string name="workout_live_strap_lost">Banda perdida</string>
+    <string name="workout_live_in_zone">%1$s en la zona %2$d</string>
+    <string name="workout_live_whole_workout">Todo el entreno</string>
+    <string name="workout_live_chart_description">Frecuencia cardíaca desde el inicio</string>
+    <string name="workout_live_chart_start">Inicio</string>
+    <string name="workout_live_wear_tighter">Ajusta un poco más la banda</string>
+    <string name="workout_live_last_2_min_work">Últimos 2 min, esfuerzo sombreado</string>
+    <string name="workout_live_target_zone_buzz">Zona objetivo %1$d. La banda vibra si te desvías</string>
+    <string name="workout_live_target_zones_buzz">Zonas objetivo %1$d a %2$d. La banda vibra si te desvías</string>
+    <string name="workout_live_target_zone_no_buzz">Zona objetivo %1$d. Sin vibraciones hasta que vuelva a leer</string>
+    <string name="workout_live_target_zones_no_buzz">Zonas objetivo %1$d a %2$d. Sin vibraciones hasta que vuelva a leer</string>
+    <string name="workout_live_figure_climb">m subidos</string>
+    <string name="workout_live_effort">Esfuerzo</string>
+    <string name="workout_live_zones_title">Tiempo en zonas</string>
+    <string name="workout_live_last_10_min">Últimos 10 min</string>
+    <string name="workout_live_last_2_min">Últimos 2 min</string>
+    <string name="workout_live_target_zone">Zona objetivo %1$d, vibración si te desvías</string>
+    <string name="workout_live_target_zones">Zonas objetivo %1$d a %2$d, vibración si te desvías</string>
+    <string name="workout_live_sets_skipped_line">Omitida, %1$s</string>
     <string name="workout_live_figure_min_bpm">ppm mín.</string>
     <string name="workout_live_figure_total_kcal">kcal totales</string>
     <string name="workout_live_figure_paused">En pausa</string>

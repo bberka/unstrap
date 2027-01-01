@@ -112,4 +112,17 @@
     <string name="day_sleep_headline_solid">睡眠扎实</string>
     <string name="day_sleep_headline_good">睡眠安稳</string>
     <string name="day_sleep_headline_okay">睡眠尚可</string>
+    <string name="day_sleep_week_above_goal">高于目标</string>
+    <string name="day_sleep_week_at_goal">达到目标</string>
+    <string name="day_sleep_week_below_goal">低于目标</string>
+    <string name="day_sleep_week_night_reached">已达成目标</string>
+    <string name="day_sleep_week_all_reached">每晚都达到了目标。</string>
+    <string name="day_sleep_week_none_reached">没有一晚达到目标。</string>
+    <plurals name="day_sleep_week_reached">
+        <item quantity="other">%2$d 晚中有 %1$d 晚达到了目标。</item>
+    </plurals>
+    <string name="day_sleep_week_last_shortest">昨晚最短。</string>
+    <string name="day_sleep_week_last_longest">昨晚最长。</string>
+    <string name="day_sleep_week_that_shortest">当晚最短。</string>
+    <string name="day_sleep_week_that_longest">当晚最长。</string>
 </resources>

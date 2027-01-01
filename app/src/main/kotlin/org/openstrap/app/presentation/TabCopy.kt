@@ -8,6 +8,7 @@ import org.openstrap.app.data.db.SleepStage
 import org.openstrap.app.i18n.Strings
 import java.time.LocalDate
 import java.util.Locale
+import kotlin.math.abs
 
 /** The sleep stages by name, as the hypnogram and the stage totals say them. */
 val SLEEP_NAMES: Map<Int, String>
@@ -142,24 +143,29 @@ object TabCopy {
     fun drainedAmount(v: Float): String = v.toInt().coerceAtLeast(0).toString()
 
     /** One row of "Energy today": what moved it, and whether it filled or drained it. */
-    data class ChargeRow(val name: String, val value: String, val status: String)
+    data class ChargeRow(val name: String, val value: String, val status: String, val amount: Int, val up: Boolean)
 
     /** Where today's Charge came from and went, in the order it happened: sleep first, then the day. */
     fun chargeRows(recharged: Float, movement: Float, stress: Float, awake: Float, strings: Strings = Strings.app): List<ChargeRow> {
         val drained = strings.get(R.string.core_tab_charge_drained)
         val filled = strings.get(R.string.core_tab_charge_recharged)
         return listOf(
-            ChargeRow(strings.get(R.string.core_tab_charge_sleep_rest), chargeAmount(recharged, +1), filled),
-            ChargeRow(strings.get(R.string.core_tab_charge_movement), drainedAmount(movement), drained),
-            ChargeRow(strings.get(R.string.core_tab_charge_stress), drainedAmount(stress), drained),
-            ChargeRow(strings.get(R.string.core_tab_charge_awake), drainedAmount(awake), drained),
+            ChargeRow(
+                strings.get(R.string.core_tab_charge_sleep_rest), chargeAmount(recharged, +1), filled,
+                abs(recharged.toInt()), recharged.toInt() != 0,
+            ),
+            ChargeRow(
+                strings.get(R.string.core_tab_charge_movement), drainedAmount(movement), drained, drainedAmount(movement).toInt(), false,
+            ),
+            ChargeRow(strings.get(R.string.core_tab_charge_stress), drainedAmount(stress), drained, drainedAmount(stress).toInt(), false),
+            ChargeRow(strings.get(R.string.core_tab_charge_awake), drainedAmount(awake), drained, drainedAmount(awake).toInt(), false),
         )
     }
 
     /** The Charge card's line under the number. */
     fun chargeLine(now: Int?, atWake: Int?, anchored: Boolean, strings: Strings = Strings.app): String = when {
         !anchored -> strings.get(R.string.core_tab_charge_first_night)
-        now == null -> strings.get(R.string.core_tab_charge_waiting)
+        now == null -> strings.get(R.string.core_today_energy_none)
         atWake == null -> strings.get(R.string.core_tab_charge_now)
         now < atWake -> strings.format(R.string.core_tab_charge_used, atWake - now)
         now > atWake -> strings.format(R.string.core_tab_charge_up, now - atWake)
@@ -386,9 +392,6 @@ object TabCopy {
             SportFact.Other -> heart ?: distance
         }
     }
-
-    /** "850 m" under a kilometre, "5.2 km" from one, "≈ " in front when estimated from steps. Empty under 10 m. */
-    fun distanceText(meters: Float, fromSteps: Boolean): String = Units.distance(meters, Units.Precision.Day, fromSteps).orEmpty()
 
     /** "5:24 /km", null for a pace slower than an hour a kilometre, which is standing still. */
     fun paceText(secondsPerKm: Float): String? = Pace.text(secondsPerKm.toDouble())

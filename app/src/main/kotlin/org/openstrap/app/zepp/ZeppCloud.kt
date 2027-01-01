@@ -6,9 +6,8 @@ import org.json.JSONObject
 import org.openstrap.app.data.settings.ZeppAccount
 import org.openstrap.app.firmware.StrapIdentity
 import org.openstrap.app.firmware.ZeppApp
+import org.openstrap.app.net.Http
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.Locale
@@ -221,13 +220,10 @@ object ZeppCloud {
         val base = account.apiBase.trim().let { if (it.endsWith("/")) it else "$it/" }
         require(base.startsWith("https://")) { "The server address must start with https://" }
         val query = appTokensQuery(login).entries.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
-        val conn = URL("${base}v1/client/app_tokens?$query").openConnection() as HttpURLConnection
+        val conn = Http.open("${base}v1/client/app_tokens?$query", 20_000, commonHeaders(Locale.getDefault(), appToken = null))
         try {
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 20_000
-            setCommonHeaders(conn, Locale.getDefault(), appToken = null)
             val code = conn.responseCode
-            val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val body = Http.replyText(conn, code)
             when (code) {
                 in 200..299 -> withRefresh(account, parseAppTokens(body), nowMs)
                 401, 403 -> throw ZeppCloudException("Zepp refused to renew the sign-in (HTTP $code). Sign in again.", rejected = true)
@@ -277,13 +273,10 @@ object ZeppCloud {
         )
         val query = params.entries.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
         val user = URLEncoder.encode(session.userId, "UTF-8")
-        val conn = URL("${base}users/$user/devices?$query").openConnection() as HttpURLConnection
+        val conn = Http.open("${base}users/$user/devices?$query", 20_000, commonHeaders(locale, session.appToken))
         try {
-            conn.connectTimeout = 15_000
-            conn.readTimeout = 20_000
-            setCommonHeaders(conn, locale, session.appToken)
             val code = conn.responseCode
-            val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val body = Http.replyText(conn, code)
             return when (code) {
                 in 200..299 -> body
                 401, 403 -> throw ZeppCloudException("Zepp rejected the sign-in (HTTP $code). Sign in again.", rejected = true)
@@ -295,18 +288,20 @@ object ZeppCloud {
     }
 
     /** The headers every call here sends; [appToken] is left out for A3, which authenticates with the login token. */
-    private fun setCommonHeaders(conn: HttpURLConnection, locale: Locale, appToken: String?) {
-        appToken?.let { conn.setRequestProperty("apptoken", it) }
-        conn.setRequestProperty("appname", APP_NAME)
-        conn.setRequestProperty("appplatform", "android_phone")
-        conn.setRequestProperty("channel", "play")
-        conn.setRequestProperty("cv", "${APP_VERSION_CODE}_$APP_VERSION_NAME")
-        conn.setRequestProperty("v", "2.0")
-        conn.setRequestProperty("lang", "${locale.language}_${locale.country}")
-        conn.setRequestProperty("country", locale.country)
-        conn.setRequestProperty("timezone", TimeZone.getDefault().id)
-        conn.setRequestProperty("hm-privacy-diagnostics", "false")
-        conn.setRequestProperty("hm-privacy-ceip", "false")
-        conn.setRequestProperty("X-Request-Id", UUID.randomUUID().toString())
+    private fun commonHeaders(locale: Locale, appToken: String?): Map<String, String> {
+        val headers = linkedMapOf<String, String>()
+        appToken?.let { headers["apptoken"] = it }
+        headers["appname"] = APP_NAME
+        headers["appplatform"] = "android_phone"
+        headers["channel"] = "play"
+        headers["cv"] = "${APP_VERSION_CODE}_$APP_VERSION_NAME"
+        headers["v"] = "2.0"
+        headers["lang"] = "${locale.language}_${locale.country}"
+        headers["country"] = locale.country
+        headers["timezone"] = TimeZone.getDefault().id
+        headers["hm-privacy-diagnostics"] = "false"
+        headers["hm-privacy-ceip"] = "false"
+        headers["X-Request-Id"] = UUID.randomUUID().toString()
+        return headers
     }
 }

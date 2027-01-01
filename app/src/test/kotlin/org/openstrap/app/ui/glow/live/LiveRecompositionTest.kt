@@ -76,7 +76,7 @@ class LiveRecompositionTest {
         )
         val history = (0 until 300).map { now - 300 + it to 120 }
         val ticks = recompositions {
-            LiveStrengthScreen(r, 120, history, connected, padding, controls, emptyList(), {}, {}, {}, {}, { _, _, _, _ -> })
+            LiveStrengthScreen(r, 120, history, 120, connected, padding, controls, emptyList(), {}, {}, {}, {}, { _, _, _, _ -> })
         }
         assertTrue("strength: the clocks never ticked: $ticks", ticks.entries >= 3)
         // The total, small on the top right, and the set's own clock in dots.

@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Unstrap</string>
-    <string name="shortcut_run">开始跑步</string>
-    <string name="shortcut_strength">开始力量训练</string>
-    <string name="shortcut_run_long">开始跑步</string>
-    <string name="shortcut_strength_long">开始力量训练</string>
     <string name="tile_workout">开始运动</string>
     <string name="widget_moment_name">时刻</string>
     <string name="widget_moment_description">呈现当下要点，随一天作息动态变化</string>

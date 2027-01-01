@@ -26,7 +26,6 @@ import androidx.glance.layout.height
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.Text
-import androidx.glance.unit.ColorProvider
 import org.openstrap.app.MainActivity
 import org.openstrap.app.data.WidgetKind
 import org.openstrap.app.ui.glow.draw.drawGhostLine

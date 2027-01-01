@@ -431,7 +431,6 @@ private fun StoryDetail(card: StoryCard) {
 /** Two or three figures in equal columns, a thin rule between them: the value large with its unit, the label under. */
 @Composable
 // The figures arrive whole with each card and never change in place.
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 private fun StatRow(stats: List<StoryStat>) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         stats.forEachIndexed { i, s ->

@@ -1,29 +1,23 @@
 package org.openstrap.app.ui.glow
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import org.openstrap.app.ui.theme.AppIcons
-import org.openstrap.app.ui.theme.Corner
-import org.openstrap.app.ui.theme.IconSize
 import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.ui.theme.Space
 
 /*
- * The one banner (docs/design/halo/components-audit.md, 3.15): news with at most one action, only when there is news (an
+ * The one banner (docs/design/halo/components.md): news with at most one action, only when there is news (an
  * update ready, a backup that failed, the strap away, a workout not saved). A grey card with a lead tile in the kind's
  * colour (the designer chose the circle over a left bar), a title, a note, and an action pill.
  */

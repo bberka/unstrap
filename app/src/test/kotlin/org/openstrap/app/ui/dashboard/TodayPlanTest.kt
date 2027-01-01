@@ -172,6 +172,25 @@ class TodayPlanTest {
         assertEquals(TodayEdits(), TodayEdits().toggleHidden(EditToday))
     }
 
+    @Test fun `Weight shows only once it is switched on, above Your week`() {
+        val off = TodayEdits()
+        assertTrue(off.hides(Weight))
+        for (m in Moment.entries) assertFalse("$m", Weight in cards(m))
+        val on = off.toggleHidden(Weight)
+        assertFalse(on.hides(Weight))
+        assertTrue(on.hidden.isEmpty())
+        val evening = applyEdits(todayCards(Moment.Evening, TodayFacts(weight = true)), on, Moment.Evening).map { it.card }
+        assertEquals(evening.indexOf(Week) - 1, evening.indexOf(Weight))
+        assertEquals(off, on.toggleHidden(Weight))
+        // Pinning it switches it on, and it stays on when unpinned.
+        val pinned = off.togglePin(Weight)
+        assertFalse(pinned.hides(Weight))
+        assertEquals(listOf(Weight), pinned.pinned)
+        // What is kept: shown cards by name, none for someone who never opened Edit Today.
+        assertFalse(TodayEdits.parse(null, null, listOf("Weight")).hides(Weight))
+        assertTrue(TodayEdits.parse(listOf("Week"), null, null).hides(Weight))
+    }
+
     @Test fun `edits apply under the hero and after the strips`() {
         val slots = todayCards(Moment.Midday, TodayFacts(alerts = true))
         val edits = TodayEdits(hidden = setOf(Stress), pinned = listOf(HeartRate, LoadToday))

@@ -22,10 +22,10 @@ import org.openstrap.app.data.settings.SettingsStore
 import org.openstrap.protocol.ChannelSession
 
 /**
- * History sync, queued and timed as Zepp 10.10.5 does (zepp-alt analysis/codemap/sync-zepp-vs-unstrap.md §1): a
- * connect with the app in front, a user action, every 12th strap ping in the background, and the strap's pushes. One
- * queue, one sync at a time, nothing retried on its own. Then the work that follows each sync (body signals, workout
- * gap fill, workout effect, daily calories).
+ * History sync, queued as Zepp 10.10.5 does: a connect with the app in front, a user action and the strap's pushes.
+ * Background syncs are unstrap's own timing: every strap ping (about every 6 h, where Zepp takes each 12th), and a
+ * connect behind the app once the last full sync is 6 h old. One queue, one sync at a time, nothing retried on its own.
+ * Then the work that follows each sync (body signals, workout gap fill, workout effect, daily calories).
  */
 // The sync queue and each piece of work after a sync, as small functions.
 @Suppress("TooManyFunctions", "LongParameterList")
@@ -42,14 +42,31 @@ internal class SyncCoordinator(
     private val workoutActive: () -> Boolean,
     /** After every finished sync: Zepp's doFree writes the clock with its DST hint. */
     private val afterFinished: suspend (ChannelSession) -> Unit,
+    /** Keeps the phone awake through a background sync, which a sleeping phone would stall. */
+    private val awake: Awake,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     /** Where a sync's findings go: a detected workout, and the morning's body-signal alert. */
     class Notifiers(val autoDetected: AutoDetectNotifier, val healthAlerts: HealthAlertNotifier)
 
+    /** Holds the phone awake, for at most so many ms or until the [Hold] is let go. Holds don't touch each other. */
+    fun interface Awake {
+        fun hold(ms: Long): Hold
+    }
+
+    fun interface Hold {
+        fun release()
+    }
+
     val sync = MutableStateFlow<SyncState>(SyncState.Idle)
+
+    /** A sync the user asked for that sent nothing, and why, for the screen to say. */
+    val syncSkipped = MutableSharedFlow<SyncSkip>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val syncRecord = MutableStateFlow(SyncRecord())
     val syncEnded = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** The start of each phone workout whose heart rate a sync put right ([WorkoutHeartRateRepair]). */
+    val workoutsCorrected = MutableSharedFlow<Long>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Whether the app is in front: Zepp's connect sync needs it. */
     @Volatile private var appVisible = false
@@ -79,14 +96,17 @@ internal class SyncCoordinator(
     }
 
     /**
-     * Connected (DEVICE_CONNECTED): a full sync only with the app in front and more than 120 s since the last
-     * successful sync. A connect in the background doesn't sync.
+     * Connected (DEVICE_CONNECTED): a full sync only with the app in front and none good in the last 15 min
+     * ([SyncPolicy.OPEN_GAP_MS]). In the background only as a catch-up, for a strap that was out of reach when its pings
+     * were due ([SyncPolicy.catchUpDue]). Zepp never syncs there.
      */
     fun onConnected() = scope.launch {
         when {
-            !appVisible -> log("sync: connected in the background, no sync")
             workoutActive() -> log("sync: connected during a phone workout, no sync")
-            !SyncPolicy.successGapPassed(clock(), lastSuccessMs()) -> log("sync: connected, last sync under 120 s ago")
+            !appVisible -> if (SyncPolicy.catchUpDue(clock(), lastFullMs(), lastStartMs)) {
+                enqueue(SyncTask.Full(SyncTask.Trigger.CATCH_UP))
+            } else log("sync: connected in the background, no catch-up due")
+            !due(SyncPolicy.OPEN_GAP_MS) -> log("sync: connected, synced under 15 min ago")
             else -> enqueue(SyncTask.Full(SyncTask.Trigger.DEVICE_CONNECTED))
         }
     }
@@ -105,35 +125,47 @@ internal class SyncCoordinator(
 
     /**
      * A user action (the app comes to the front, pull-to-refresh, the widget, the notification's Sync, Sync now): a
-     * full sync if more than 120 s since the last successful one, as Zepp's USER_ACTION. Else nothing goes to the strap,
-     * as in Zepp, and unlike Zepp nothing shows either: its 1 s of progress looked like a real sync.
+     * full sync unless one ended well a short while ago: 2 min if the user [asked], as Zepp's USER_ACTION, and 15 min
+     * for the app coming to the front, where Zepp waits 2 min too. Else nothing goes to the strap. Where Zepp then shows
+     * 1 s of made-up progress, [syncSkipped] says so, if the user asked.
      */
-    fun userAction() {
+    fun userAction(asked: Boolean) {
         scope.launch {
             if (link.activeSession == null) return@launch
-            if (SyncPolicy.successGapPassed(clock(), lastSuccessMs())) {
-                enqueue(SyncTask.Full(SyncTask.Trigger.USER_ACTION))
+            if (due(if (asked) SyncPolicy.SUCCESS_GAP_MS else SyncPolicy.OPEN_GAP_MS)) {
+                // A quiet sync under way shows nothing, so this one still has to.
+                val shown = (sync.value as? SyncState.Running)?.quiet == false
+                enqueue(SyncTask.Full(SyncTask.Trigger.USER_ACTION, tell = asked && !shown))
             } else {
-                log("sync: last sync under 120 s ago, nothing sent")
+                log("sync: synced a short while ago, nothing sent")
+                if (asked) syncSkipped.tryEmit(SyncSkip.UpToDate)
             }
         }
     }
 
     /**
-     * A strap ping (WAKE_UP). Every 12th per device queues a background sync after a random 1 to 59 s, if more than
-     * 120 s have passed since the last activity minute synced.
+     * A strap ping, about every 6 h. Each queues a background sync after Zepp's random 1 to 59 s, if more than 120 s
+     * have passed since the last activity minute synced.
      */
     fun onPing(s: ChannelSession) {
-        if (!policy.backgroundSyncDue()) return
         val wait = SyncPolicy.backgroundDelayMs()
-        log("sync: ping ${policy.wakeUps}, background sync in ${wait / MILLIS_PER_SECOND} s")
+        log("sync: ping, background sync in ${wait / MILLIS_PER_SECOND} s")
+        // The delay doesn't count down while the phone sleeps.
+        val waiting = awake.hold(wait + WAKE_MARGIN_MS)
         scope.launch {
             delay(wait)
-            if (link.activeSession !== s) return@launch
             val minute = catching { settings.lastSync(ACTIVITY_CURSOR) }.getOrNull()?.times(MILLIS_PER_SECOND)
             when {
-                workoutActive() -> log("sync: background sync skipped, a phone workout records")
-                !SyncPolicy.successGapPassed(clock(), minute) -> log("sync: background sync skipped, synced under 120 s ago")
+                link.activeSession !== s -> waiting.release()
+                workoutActive() -> {
+                    log("sync: background sync skipped, a phone workout records")
+                    waiting.release()
+                }
+                !SyncPolicy.pingSyncDue(clock(), minute) -> {
+                    log("sync: background sync skipped, synced under 120 s ago")
+                    waiting.release()
+                }
+                // Left to run out: the sync takes its own hold once it starts.
                 else -> enqueue(SyncTask.Full(SyncTask.Trigger.LOW_FREQUENCY))
             }
         }
@@ -158,17 +190,20 @@ internal class SyncCoordinator(
         if (s == null || client == null) return log("sync: $task dropped, not connected")
         if (firmwareUpdating.value) return log("sync: $task dropped, firmware update running")
         if (task is SyncTask.Full && !task.forceAll && policy.mock(lastStartMs, clock())) {
-            // Zepp shows 2 s of progress here (its mock sync). unstrap shows nothing, as nothing is synced.
+            // Zepp shows 2 s of progress here (its mock sync). unstrap says it was just tried, as nothing is synced.
+            if (task.tell) syncSkipped.tryEmit(SyncSkip.JustTried)
             return log("sync: $task within 60 s of the last, nothing sent")
         }
         if (task !is SyncTask.Demand) lastStartMs = clock()
         log("sync: $task")
         running = true
+        val held = if (task is SyncTask.Full && task.trigger.background) awake.hold(SyncPolicy.BACKGROUND_AWAKE_MS) else null
+        val quiet = SyncPolicy.quiet(task is SyncTask.Full && task.tell, clock(), lastSuccessMs())
         syncRecord.update { it.attempted(clock() / MILLIS_PER_SECOND) }
         // HistorySync writes into [inner]. The app sees its steps, but not how it ended before the work after it is done:
         // until then the coordinator is busy, so the header can't say Synced and offer Disconnect while it still writes.
         val inner = MutableStateFlow<SyncState>(SyncState.Idle)
-        val forward = scope.launch { inner.collect { if (it is SyncState.Running) sync.value = it } }
+        val forward = scope.launch { inner.collect { if (it is SyncState.Running) sync.value = it.copy(quiet = quiet) } }
         var end: SyncState? = null
         try {
             val only = (task as? SyncTask.Demand)?.types
@@ -183,7 +218,9 @@ internal class SyncCoordinator(
             val result = inner.value.takeIf { it is SyncState.Done || it is SyncState.Failed }
                 ?: SyncState.Failed(Strings.app.get(R.string.system_sync_stopped))
             end = result
-            if (sync.value !is SyncState.Running) sync.value = SyncState.Running(Strings.app.get(R.string.system_sync_preparing))
+            if (sync.value !is SyncState.Running) {
+                sync.value = SyncState.Running(Strings.app.get(R.string.system_sync_preparing), quiet = quiet)
+            }
             recordOutcome(task, result)
             afterSync()
             sync.value = result
@@ -193,6 +230,7 @@ internal class SyncCoordinator(
         } finally {
             running = false
             downloading.value = false
+            held?.release()
             forward.cancel()
             // A cancelled worker must not leave the state Running.
             if (sync.value is SyncState.Running) sync.value = end ?: SyncState.Failed(Strings.app.get(R.string.system_sync_stopped))
@@ -200,7 +238,7 @@ internal class SyncCoordinator(
     }
 
     /**
-     * What a finished sync leaves. Any success sets [lastSuccessMs], which the 120 s check reads, as in Zepp. Only a full
+     * What a finished sync leaves. Any success sets [lastSuccessMs], which keeps the syncs right after it quiet. Only a full
      * sync moves the kept "Synced" time and ends the failure: a push syncs a few types. A failure of either begins one.
      */
     private suspend fun recordOutcome(task: SyncTask, end: SyncState) {
@@ -230,12 +268,38 @@ internal class SyncCoordinator(
     private suspend fun lastSuccessMs(): Long? =
         lastSuccessMs ?: catching { settings.strapSnapshot.first().lastSyncDone?.times(MILLIS_PER_SECOND) }.getOrNull()
 
+    /** When the last full sync succeeded: a push's few types don't put one off. */
+    private suspend fun lastFullMs(): Long? =
+        catching { settings.strapSnapshot.first().lastSyncDone?.times(MILLIS_PER_SECOND) }.getOrNull()
+
+    /** Whether a full sync may start: the last good one is over [gapMs] ago, or syncs have failed since. */
+    private suspend fun due(gapMs: Long): Boolean =
+        syncRecord.value.failingSince != null || SyncPolicy.gapPassed(clock(), lastFullMs(), gapMs)
+
     private suspend fun afterSync() {
         catching { notifyBodySignals() }.onFailure { log("body signals: $it") }
+        // Before the gap fill, which then finds any minute this emptied.
+        catching { repairWorkouts() }.onFailure { log("workout heart rate: $it") }
         catching { WorkoutGapFill(dao) { settings.profile.first() }.run()?.let { log(it) } }
             .onFailure { log("workout gap fill: $it") }
         catching { updateEffectModel() }.onFailure { log("workout effect: $it") }
         catching { updateDailyCalories() }.onFailure { log("daily energy: $it") }
+    }
+
+    /** Puts phone workouts with a wrong heart rate right, all of them the first time, and their days' calories with them. */
+    private suspend fun repairWorkouts() {
+        val seen = settings.lastSync(WorkoutHeartRateRepair.CHECKED_KEY)
+        val all = seen != WorkoutHeartRateRepair.RULE.toLong()
+        val done = WorkoutHeartRateRepair(dao, log = log) { settings.profile.first() }.run(all)
+        for (w in done.right) {
+            catching {
+                org.openstrap.app.data.DailyCaloriesHistory(dao)
+                    .updateDays(w.start, w.recordedEnd ?: w.end ?: w.start, settings.profile.first())
+            }.onFailure { log("daily energy not refreshed: $it") }
+            workoutsCorrected.tryEmit(w.start)
+        }
+        // Not over the mark of a restore made meanwhile.
+        if (all && done.complete) WorkoutHeartRateRepair.saveChecked(settings, seen)
     }
 
     /**
@@ -272,14 +336,23 @@ internal class SyncCoordinator(
 
     /**
      * After a sync, keeps each day's calories row ([org.openstrap.app.data.DailyCaloriesHistory]): the first time every day
-     * with data, then the recent days, and all of them again when the profile they were worked out with has changed.
+     * with data, then the recent days, and all of them again when the profile or rule they were worked out with has changed.
      */
     private suspend fun updateDailyCalories() {
+        // The weight kept before there was a log is in it from here on, and the days are known by the key without one.
+        org.openstrap.app.data.WeightLog.begin(dao, settings)
         val profile = settings.profile.first()
         val key = org.openstrap.app.data.DailyCaloriesHistory.profileKey(profile)
-        val changed = settings.lastSync(DAILY_CALORIES_PROFILE) != key
-        val written = org.openstrap.app.data.DailyCaloriesHistory(dao).update(profile, profileChanged = changed)
-        settings.setLastSync(DAILY_CALORIES_PROFILE, key)
+        val changed = settings.lastSync(org.openstrap.app.data.DailyCaloriesHistory.PROFILE_KEY) != key
+        val model = org.openstrap.app.data.DailyCaloriesHistory.MODEL.toLong()
+        val history = org.openstrap.app.data.DailyCaloriesHistory(dao)
+        // What a weigh-in's rewrite left undone goes first, as it takes the phone workouts with it.
+        history.rewriteOwed(settings)
+        // Read before the rows are written: a restore that lands meanwhile asks for them all again, and that stays asked.
+        val seen = settings.lastSync(org.openstrap.app.data.DailyCaloriesHistory.MODEL_KEY)
+        val written = history.update(profile, profileChanged = changed, modelChanged = seen != model)
+        settings.setLastSync(org.openstrap.app.data.DailyCaloriesHistory.PROFILE_KEY, key)
+        if (!org.openstrap.app.data.DailyCaloriesHistory.saveModel(settings, seen)) log("daily energy: asked to write again meanwhile")
         if (written > 0) log("daily energy: $written days")
     }
 
@@ -302,17 +375,14 @@ internal class SyncCoordinator(
         const val ACTIVITY_CURSOR = "gdsp_1"
         const val AWAIT_IDLE_MS = 30_000L
         const val MILLIS_PER_SECOND = 1_000L
+        /** Past a background sync's delay, for the sync to start and hold the phone awake itself. */
+        const val WAKE_MARGIN_MS = 10_000L
         const val SECONDS_PER_DAY = 86_400L
         /**
          * Settings key: the last morning a body-signal alert was pushed ([org.openstrap.app.data.DayKey]). Builds before
          * kept its local midnight under another key, so the upgrade morning can push once more at most.
          */
         const val BODY_SIGNALS_PUSHED = "body_signals_push_day"
-        /**
-         * [org.openstrap.app.data.DailyCaloriesHistory.profileKey] of the profile the daily calories rows were last
-         * written with. Stored under its first name, so the key saved before the rename still counts.
-         */
-        const val DAILY_CALORIES_PROFILE = "daily_energy_profile"
         /** The [org.openstrap.app.data.WorkoutEffect.MODEL] phone workouts' effects were last worked out with. */
         const val EFFECT_MODEL = "workout_effect_model"
     }
@@ -320,29 +390,27 @@ internal class SyncCoordinator(
 
 /** A queued sync: a full one, or the types a push named (Zepp's DemandGDSPStrategy). */
 internal sealed interface SyncTask {
-    enum class Trigger { DEVICE_CONNECTED, USER_ACTION, LOW_FREQUENCY, FIRMWARE_NOTIFICATION }
+    /** [background]: it can run with the phone asleep. [CATCH_UP] is unstrap's own, the rest are Zepp's. */
+    enum class Trigger(val background: Boolean = false) {
+        DEVICE_CONNECTED, USER_ACTION, LOW_FREQUENCY(background = true), CATCH_UP(background = true), FIRMWARE_NOTIFICATION,
+    }
 
-    /** [forceAll]: Zepp's `gvn` after a workout push, which skips the 60 s mock. */
-    data class Full(val trigger: Trigger, val forceAll: Boolean = false) : SyncTask
+    /**
+     * [forceAll]: Zepp's `gvn` after a workout push, which skips the 60 s mock. [tell]: the user asked and waits to see
+     * it, so they hear if nothing is sent.
+     */
+    data class Full(val trigger: Trigger, val forceAll: Boolean = false, val tell: Boolean = false) : SyncTask
 
     data class Demand(val types: Set<Int>) : SyncTask
 }
 
 /**
- * Zepp 10.10.5's sync timing, copied with its quirks (zepp-alt analysis/codemap/sync-zepp-10.10.5.md §1). Holds the
- * process-wide counters; one strap, so one device.
+ * Zepp 10.10.5's sync timing, copied with its quirks, and unstrap's own catch-up. Holds the process-wide counter; one
+ * strap, so one device.
  */
 internal class SyncPolicy {
-    /** Strap pings since the app started (`rcd0.c`, per device). */
-    var wakeUps = 0
-        private set
-
     /** Calls of the 60 s mock check with a previous start (`bxt.c`, never reset). */
     private var mockChecks = 0
-
-    /** Counts a ping. True on every [PINGS_PER_SYNC]th, Zepp's LOW_FREQUENCY sync. */
-    @Synchronized
-    fun backgroundSyncDue(): Boolean = ++wakeUps % PINGS_PER_SYNC == 0
 
     /**
      * Zepp's `bxt.a`: a full sync that starts no more than 60 s after the last one started becomes a progress run with
@@ -357,17 +425,48 @@ internal class SyncPolicy {
     }
 
     companion object {
-        const val PINGS_PER_SYNC = 12
+        /** A connect in the background catches up once the last full sync is older than this, the strap's ping interval. */
+        const val CATCH_UP_AFTER_MS = 6 * 3_600_000L
+        /** And this long after the last try, so a link that keeps dropping doesn't start a sync at every connect. */
+        const val CATCH_UP_RETRY_MS = 3_600_000L
+        /** The longest a background sync keeps the phone awake. */
+        const val BACKGROUND_AWAKE_MS = 10 * 60_000L
         const val MOCK_FORCE_EVERY = 3
         const val MOCK_WINDOW_MS = 60_000L
         const val SUCCESS_GAP_MS = 120_000L
+        /** How far ahead of the phone's clock a written cursor may be ([ZeppCursors.onWrite]'s hour). */
+        const val CURSOR_AHEAD_MS = 3_600_000L
+        /** Opening the app, or a connect with it open, syncs at most this often. Zepp's gap is [SUCCESS_GAP_MS]. */
+        const val OPEN_GAP_MS = 15 * 60_000L
         const val QUEUE_CAPACITY = 5
         const val WHOLE_SYNC_MS = 30 * 60_000L
         private const val BACKGROUND_DELAY_MIN_MS = 1_000L
         private const val BACKGROUND_DELAY_MAX_MS = 59_000L
 
         /** Zepp's `n3d.f`: more than 120 s since [lastMs], or nothing yet. */
-        fun successGapPassed(nowMs: Long, lastMs: Long?): Boolean = lastMs == null || nowMs - lastMs > SUCCESS_GAP_MS
+        fun successGapPassed(nowMs: Long, lastMs: Long?): Boolean = gapPassed(nowMs, lastMs, SUCCESS_GAP_MS)
+
+        /**
+         * Whether a ping's sync runs: Zepp's `n3d.f` on the activity cursor [cursorMs], more than 120 s since it or none
+         * yet. The cursor counts the minute in progress and may sit up to [CURSOR_AHEAD_MS] ahead
+         * ([ZeppCursors.onWrite]): that is a sync just done, skipped as Zepp skips it. Further ahead, it is from before
+         * the phone's clock was put back.
+         */
+        fun pingSyncDue(nowMs: Long, cursorMs: Long?): Boolean =
+            cursorMs == null || cursorMs > nowMs + CURSOR_AHEAD_MS || nowMs - cursorMs > SUCCESS_GAP_MS
+
+        /**
+         * As Zepp's home page: a sync this soon after a good one (a strap's push, mostly) runs without the header's
+         * gap. Not one the user [waits] to see.
+         */
+        fun quiet(waits: Boolean, nowMs: Long, lastSuccessMs: Long?): Boolean = !waits && !successGapPassed(nowMs, lastSuccessMs)
+
+        /** More than [gapMs] since [lastMs], or nothing yet. A time still to come is from before the phone's clock was put back. */
+        fun gapPassed(nowMs: Long, lastMs: Long?, gapMs: Long): Boolean = lastMs == null || lastMs > nowMs || nowMs - lastMs > gapMs
+
+        /** Whether a background connect syncs: the last full sync at [lastFullMs], the last try at [lastStartMs]. */
+        fun catchUpDue(nowMs: Long, lastFullMs: Long?, lastStartMs: Long?): Boolean =
+            gapPassed(nowMs, lastFullMs, CATCH_UP_AFTER_MS) && gapPassed(nowMs, lastStartMs, CATCH_UP_RETRY_MS)
 
         /** Zepp's `gjo(1000, 59000)`. */
         fun backgroundDelayMs(random: kotlin.random.Random = kotlin.random.Random): Long =

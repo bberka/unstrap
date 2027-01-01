@@ -118,4 +118,19 @@
     <string name="day_sleep_headline_solid">Noche completa</string>
     <string name="day_sleep_headline_good">Noche reparadora</string>
     <string name="day_sleep_headline_okay">Noche aceptable</string>
+    <string name="day_sleep_week_above_goal">Por encima de tu objetivo</string>
+    <string name="day_sleep_week_at_goal">En tu objetivo</string>
+    <string name="day_sleep_week_below_goal">Por debajo de tu objetivo</string>
+    <string name="day_sleep_week_night_reached">Objetivo alcanzado</string>
+    <string name="day_sleep_week_all_reached">Todas las noches alcanzaron tu objetivo.</string>
+    <string name="day_sleep_week_none_reached">Ninguna noche alcanzó tu objetivo.</string>
+    <plurals name="day_sleep_week_reached">
+        <item quantity="one">%1$d de %2$d noches alcanzó tu objetivo.</item>
+        <item quantity="many">%1$d de %2$d noches alcanzaron tu objetivo.</item>
+        <item quantity="other">%1$d de %2$d noches alcanzaron tu objetivo.</item>
+    </plurals>
+    <string name="day_sleep_week_last_shortest">Anoche fue la más corta.</string>
+    <string name="day_sleep_week_last_longest">Anoche fue la más larga.</string>
+    <string name="day_sleep_week_that_shortest">Esa noche fue la más corta.</string>
+    <string name="day_sleep_week_that_longest">Esa noche fue la más larga.</string>
 </resources>

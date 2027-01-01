@@ -12,8 +12,16 @@ object WorkoutSuggestions {
     /** A dip this many minutes long (a rest between sets, a traffic light) doesn't split a session. */
     const val MAX_GAP_MINUTES = 3
 
-    /** A stretch worth offering: [start] to [end] (epoch seconds), its average heart rate and the zone it was mostly in. */
-    data class Suggestion(val start: Long, val end: Long, val averageHeartRate: Int, val zone: Int) {
+    /** One minute of a stretch, from [start]: its heart rate and the zone (0 to 4) that is in. */
+    data class Minute(val start: Long, val bpm: Int, val zone: Int)
+
+    /**
+     * A stretch worth offering: [start] to [end] (epoch seconds), its average heart rate, the zone it was mostly in and
+     * every minute of it with a reading ([heart], the short dips too).
+     */
+    data class Suggestion(
+        val start: Long, val end: Long, val averageHeartRate: Int, val zone: Int, val heart: List<Minute> = emptyList(),
+    ) {
         val minutes: Int get() = ((end - start) / 60).toInt()
     }
 
@@ -30,7 +38,11 @@ object WorkoutSuggestions {
             if (run.size >= MIN_MINUTES) {
                 val byZone = run.groupingBy { WorkoutRecorder.liveZoneOf(it.second, maxHr, zones) }.eachCount()
                 val average = Math.round(run.map { it.second }.average()).toInt()
-                out += Suggestion(run.first().first, run.last().first + 60, average, byZone.maxBy { it.value }.key)
+                val start = run.first().first
+                val end = run.last().first + 60
+                val heart = minuteHr.filter { it.first in start until end }
+                    .map { (t, bpm) -> Minute(t, bpm, WorkoutRecorder.liveZoneOf(bpm, maxHr, zones)) }
+                out += Suggestion(start, end, average, byZone.maxBy { it.value }.key, heart)
             }
             run = mutableListOf()
         }

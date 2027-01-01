@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
 class RecoveryEngineTest {
     private val date = LocalDate.of(2026, 10, 1)
     private val zone = ZoneOffset.UTC
-    private val forty = UserProfile(birthYear = LocalDate.now().year - 40)
+    private val forty = UserProfile(birthYear = date.year - 40)
 
     /** A DAO answering only the reads max HR needs; every other `…Once` read is empty. */
     private fun dao(hr: List<HeartRateSample> = emptyList(), dailyMax: List<DailyMaxHr> = emptyList()): HealthDao =
@@ -84,7 +84,7 @@ class RecoveryEngineTest {
     @Test
     fun usualSleepIsTheMedianNight() {
         val nights = RecoveryEngine.usualSleep(sleeps(5, java.time.LocalTime.of(23, 0), java.time.LocalTime.of(7, 0)), date, zone)
-        assertEquals(Recovery.WAKE_HISTORY + 2, nights.size)
+        assertEquals(Recovery.CHARGE_RUN_DAYS + 1, nights.size)
         // The last one is the night into [date]'s morning.
         val last = date.minusDays(1).atTime(23, 0).toEpochSecond(zone)..date.atTime(7, 0).toEpochSecond(zone)
         assertEquals(last, nights.first())
@@ -109,7 +109,7 @@ class RecoveryEngineTest {
             SleepSession(start = start, end = start + 8 * 3600)
         }
         val days = RecoveryEngine.usualSleep(sleeps, date, zone)
-        assertEquals(Recovery.WAKE_HISTORY + 2, days.size)
+        assertEquals(Recovery.CHARGE_RUN_DAYS + 1, days.size)
         days.forEachIndexed { back, range ->
             val d = date.minusDays(back.toLong())
             assertEquals(d.atTime(12, 0).toEpochSecond(zone)..d.atTime(20, 0).toEpochSecond(zone), range)

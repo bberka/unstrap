@@ -21,6 +21,7 @@ import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sign
 
 // Readiness: the morning score, one function per contributor, and the sleep score and debt it uses. The types and
@@ -148,12 +149,12 @@ private fun Recovery.restingHeartRate(tonight: Night, base: Baseline?): Contribu
     return Contributor(Factor.RestingHr, scoreFromZ(deadZone(-base.z(rhr))), Detail.RestingHr(rhr.toInt(), delta))
 }
 
-/** Sleep balance: debt built over the last 14 nights, against need (naps count). */
+/** Sleep balance: how short of need the last 14 nights ran on average, recent ones counting more (naps count). */
 private fun Recovery.sleepBalance(nights: List<Night>, tonight: Night, sleepNeed: Int): Contributor? =
-    sleepDebtMinutes(nights, tonight.day, sleepNeed)?.let { debt ->
-        val scored = (debt - SLEEP_DEBT_FREE_MINUTES) / (SLEEP_DEBT_ZERO_MINUTES - SLEEP_DEBT_FREE_MINUTES)
-        val score = (100 * (1 - scored)).toInt().coerceIn(0, 100)
-        Contributor(Factor.SleepBalance, score, Detail.SleepDebt(if (debt < SLEEP_DEBT_NAMED_FROM) 0 else debt.toInt()))
+    sleepShortfall(nights, tonight.day, sleepNeed)?.let { short ->
+        val scored = (short - SLEEP_BALANCE_FREE_MINUTES) / (SLEEP_BALANCE_ZERO_MINUTES - SLEEP_BALANCE_FREE_MINUTES)
+        val score = Math.round(100 * (1 - scored)).coerceIn(0, 100)
+        Contributor(Factor.SleepBalance, score, Detail.SleepShortfall(if (short < SHORTFALL_NAMED_FROM) 0 else Math.round(short)))
     }
 
 /** Recovery index: the night's lowest heart rate should come in its first half (Oura). Shown, but weighs nothing. */
@@ -225,53 +226,57 @@ private fun Recovery.weightedScore(out: List<Contributor>, alert: Boolean): Pair
 }
 
 /** [softMinimum] of [out] (0-100): it replaces the weighted mean and the red-flag cap, and the Alert cap stays. */
-private fun Recovery.softScore(out: List<Contributor>, alert: Boolean): Int {
-    var softMin = softMinimum(out.map { it.factor.weight to it.score }).toInt()
+internal fun Recovery.softScore(out: List<Contributor>, alert: Boolean, k: Double = SOFT_MIN_K_STRAP): Int {
+    var softMin = softMinimum(out.map { it.factor.weight to it.score }, k).toInt()
     if (alert) softMin = min(softMin, ALERT_CAP)
     return softMin.coerceIn(0, 100)
 }
 
 /**
- * Zepp's soft minimum (analysis native/06 §4.8) with our importance weights: each part counts
- * w = baseWeight · e^(−(s/100)²), and the result is Σ w·s / Σ w. A low part weighs up to e ≈ 2.7× more than a
- * perfect one, so one poor signal pulls the score down smoothly instead of through a hard cap. [parts] are
- * (base weight, 0-100 score); 0 when empty.
+ * The strap's soft minimum (analysis native/06 §4.8 and §8) with our importance weights: each part counts
+ * w = baseWeight · e^(−k·(s/100)²), and the result is Σ w·s / Σ w. A low part weighs up to e^k more than a perfect one
+ * (16× at the strap's k, 2.7× at Zepp's), so one poor signal pulls the score down smoothly instead of through a hard
+ * cap. [parts] are (base weight, 0-100 score); 0 when empty.
  */
-fun Recovery.softMinimum(parts: List<Pair<Float, Int>>): Double {
+fun Recovery.softMinimum(parts: List<Pair<Float, Int>>, k: Double = SOFT_MIN_K_STRAP): Double {
     var num = 0.0
     var den = 0.0
     for ((base, s) in parts) {
-        val w = base * exp(-(s / 100.0).pow(2))
+        val w = base * exp(-k * (s / 100.0).pow(2))
         num += w * s
         den += w
     }
     return if (den > 0) num / den else 0.0
 }
 
+/** The k of [softMinimum] for a strap score's [algorithmVersion]: the strap's own, unless Zepp's phone code wrote it. */
+fun Recovery.softMinK(algorithmVersion: String?): Double =
+    if (algorithmVersion == ZEPP_ALGORITHM_VERSION) SOFT_MIN_K_ZEPP else SOFT_MIN_K_STRAP
+
 /**
- * Sleep debt in minutes at the morning [day], from the last [SLEEP_DEBT_NIGHTS] nights of [nights] (oldest to
- * newest; missing nights skipped; naps count toward total sleep). Each night d = need − TST: a short night adds d
- * on top of the decayed debt, a long one repays its surplus, at most 2 h. Null with fewer than [SLEEP_DEBT_MIN_NIGHTS].
- * Deficits build near-linearly over 14 days without people noticing (Van Dongen 2003); about 1 h of debt took 4
- * nights to clear (Kitamura 2016).
+ * How many minutes short of [need] a night ran on average at the morning [day], over the nights of [nights] in the last
+ * [SLEEP_BALANCE_NIGHTS] days (naps count toward each day's sleep). Each night weighs [SLEEP_BALANCE_DECAY] to the power
+ * of its age in days, and a long one makes up for at most [SLEEP_BALANCE_MAX_CREDIT_MINUTES]; never below 0. Null with
+ * fewer than [SLEEP_BALANCE_MIN_NIGHTS].
+ *
+ * An average, not a running sum: a sum of small shortfalls grew until 45 min a night, every night, scored 0, the same as
+ * hours a night did, and it read lower the more nights were recorded.
  */
-fun Recovery.sleepDebtMinutes(nights: List<Night>, day: Long, need: Int = SLEEP_NEED_MINUTES): Float? {
-    val window = nights.filter { it.day <= day && day - it.day < SLEEP_DEBT_NIGHTS * DAY - DST_SLACK }.sortedBy { it.day }
-    if (window.size < SLEEP_DEBT_MIN_NIGHTS) return null
-    var debt = 0f
+fun Recovery.sleepShortfall(nights: List<Night>, day: Long, need: Int = SLEEP_NEED_MINUTES): Float? {
+    val window = nights.filter { it.day <= day && day - it.day < SLEEP_BALANCE_NIGHTS * DAY - DST_SLACK }
+    if (window.size < SLEEP_BALANCE_MIN_NIGHTS) return null
+    var sum = 0.0
+    var weights = 0.0
     for (n in window) {
-        val d = need - (n.asleepMinutes + n.napMinutes).toFloat()
-        debt = if (d >= 0) {
-            debt * SLEEP_DEBT_DECAY + d
-        } else {
-            max(0f, debt * SLEEP_DEBT_DECAY - min(SLEEP_DEBT_CREDIT_FRACTION * -d, SLEEP_DEBT_MAX_CREDIT_MINUTES))
-        }
+        val w = SLEEP_BALANCE_DECAY.pow(((day - n.day).toDouble() / DAY).roundToInt())
+        sum += w * max(need - (n.asleepMinutes + n.napMinutes).toFloat(), -SLEEP_BALANCE_MAX_CREDIT_MINUTES)
+        weights += w
     }
-    return debt
+    return max(0.0, sum / weights).toFloat()
 }
 
-/** Minutes of sleep debt under this read as none: a few minutes short isn't debt worth naming. */
-private const val SLEEP_DEBT_NAMED_FROM = 3f
+/** An average shortfall under this reads as none: a few minutes isn't worth naming. */
+private const val SHORTFALL_NAMED_FROM = 3f
 
 /**
  * Events per hour for [tonight], with the median of earlier nights once there are [SCORED_NIGHTS] of them. No

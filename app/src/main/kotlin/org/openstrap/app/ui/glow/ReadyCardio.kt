@@ -79,7 +79,6 @@ internal object GoalTypeSpec {
 }
 
 /** The goal types as tabs: [names] in a row, the one at [picked] white, semibold and underlined, the rest grey. */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun GoalTabs(names: List<String>, picked: Int, onPick: (Int) -> Unit) {
     val group = stringResource(R.string.ready_goal_type)
@@ -112,7 +111,6 @@ internal fun GoalTabs(names: List<String>, picked: Int, onPick: (Int) -> Unit) {
 }
 
 /** The goal type as one row: "Goal" at the left, the picked type as a chip with a caret at the right opening a menu of [names]. */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun GoalMenuRow(names: List<String>, picked: Int, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -144,7 +142,6 @@ internal fun GoalMenuRow(names: List<String>, picked: Int, onPick: (Int) -> Unit
 }
 
 /** The goal types on the page: tabs for up to [GoalTypeSpec.MOST_TABS], else the Goal menu row. */
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun GoalType(names: List<String>, picked: Int, onPick: (Int) -> Unit) =
     if (names.size > GoalTypeSpec.MOST_TABS) GoalMenuRow(names, picked, onPick) else GoalTabs(names, picked, onPick)

@@ -15,7 +15,6 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.openstrap.app.data.db.OsaResultRow
 import org.openstrap.app.data.db.SleepEdit
 import org.openstrap.app.data.db.SleepSession
 import org.openstrap.app.data.db.StrapReadinessRow
@@ -72,12 +71,9 @@ class SleepDayRuleTest {
     @Test
     fun `a night edited to end after midnight moves to the new day with the strap's rows`() = runBlocking {
         // The strap saw 21:00 to 23:45 and gave it that day. The user says it ran to 02:30.
-        val strapDay = Days.start(date.minusDays(1), zone)
         val strap = SleepSession(at(date.minusDays(1), 21), at(date.minusDays(1), 23, 45), DayKey.of(date.minusDays(1)), score = 60)
         dao.insertSleepSessions(listOf(strap))
         dao.insertStrapReadiness(listOf(StrapReadinessRow(date.minusDays(1), 1, 70, null, null, null, null, sleepHrv = 77, sleepRestingHr = 51, algorithmVersion = "t")))
-        // The sleep-apnea summary keyed by the strap's day: its belongTime + 2 h falls on it.
-        dao.insertOsaResults(listOf(OsaResultRow(strapDay - 2 * 3600 + 600, 0, 0, 90, 0, eventCount = 3, version = 1)))
         assertEquals(strap.end, compute(date.minusDays(1)).tonight?.end)
 
         val moved = at(date, 2, 30)
@@ -90,12 +86,10 @@ class SleepDayRuleTest {
         assertNull(compute(date.minusDays(1)).tonight)
 
         assertEquals(moved, day(date).sleep.main?.end)
-        assertEquals(strapDay - 2 * 3600 + 600, day(date).osaResult?.belongTime)
         val before = day(date.minusDays(1))
         assertNull(before.sleep.main)
         // Not a deleted night: it moved, so the No sleep recorded card has nothing to restore.
         assertNull(before.sleep.deletedMain)
-        assertNull(before.osaResult)
         val w = DayWindow.of(date.minusDays(1), zone)
         assertFalse(health.sleep.nightDeleted(w.from, w.to))
     }

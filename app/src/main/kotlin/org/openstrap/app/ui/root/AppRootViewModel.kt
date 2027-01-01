@@ -33,7 +33,10 @@ import org.openstrap.app.data.RewardsKeeper
 import org.openstrap.app.data.SportSettings
 import org.openstrap.app.data.WorkoutAnalysis
 import org.openstrap.app.data.catching
+import org.openstrap.app.data.Today
+import org.openstrap.app.data.WeightLog
 import org.openstrap.app.data.db.HealthDao
+import org.openstrap.app.ui.weight.WeighIns
 import org.openstrap.app.data.settings.Goals
 import org.openstrap.app.data.settings.SettingsStore
 import org.openstrap.app.device.ConnectionState
@@ -121,6 +124,7 @@ class AppRootViewModel(
     private val rewards: RewardsKeeper,
     private val healthConnect: HealthConnectExporter,
     updater: AppUpdater,
+    private val weightLog: WeightLog,
     /** Every workout, the one merged list ([org.openstrap.app.ui.workout.WorkoutsViewModel.workouts]). */
     private val workouts: StateFlow<List<WorkoutAnalysis>>,
     /** Where the rewards are worked out, off the main thread. */
@@ -140,8 +144,17 @@ class AppRootViewModel(
     val goals: StateFlow<Goals> = settings.goals.state(Goals())
 
     /** Today's hidden and pinned cards, parsed once per change: a new object each time would recompose every tab. */
-    val todayEdits: StateFlow<TodayEdits> = combine(settings.todayHiddenNames, settings.todayPinnedNames) { h, p -> TodayEdits.parse(h, p) }
+    val todayEdits: StateFlow<TodayEdits> = combine(
+        settings.todayHiddenNames, settings.todayPinnedNames, settings.todayShownNames,
+    ) { h, p, s -> TodayEdits.parse(h, p, s) }
         .state(TodayEdits.parse(null, null))
+
+    /** The weight log with the units and the day it is seen from; null until read. */
+    val weighIns: StateFlow<WeighIns?> =
+        combine(weightLog.entries, settings.profile, Today.dates()) { entries, profile, today ->
+            WeighIns(entries, profile.usesImperial, today)
+        }.state(null)
+
     val habitAgeSeenAsOf: StateFlow<LocalDate?> = settings.habitAgeSeenAsOf.state(null)
     val firstScoreDay: StateFlow<FirstScoreDay> = settings.firstScoreDay
         .map { day -> day?.let { FirstScoreDay.Day(LocalDate.ofEpochDay(it)) } ?: FirstScoreDay.None }
@@ -245,7 +258,15 @@ class AppRootViewModel(
     fun saveCheckIn(date: LocalDate, feeling: Int?) = write("check-in") { health.saveCheckIn(date, feeling) }
 
     fun saveTodayEdits(edits: TodayEdits) =
-        write("today edits") { settings.saveTodayEdits(edits.hidden.map { it.name }, edits.pinned.map { it.name }) }
+        write("today edits") {
+            settings.saveTodayEdits(edits.hidden.map { it.name }, edits.pinned.map { it.name }, edits.shown.map { it.name })
+        }
+
+    fun logWeight(time: Long, kg: Float) = write("weigh-in") { weightLog.add(time, kg) }
+
+    fun editWeighIn(id: String, time: Long, kg: Float) = write("weigh-in edit") { weightLog.edit(id, time, kg) }
+
+    fun deleteWeighIn(id: String) = write("weigh-in delete") { weightLog.delete(id) }
 
     /** The goals. The widgets that show them follow the store. */
     fun saveGoals(goals: Goals) = write("goals") { settings.saveGoals(goals) }
@@ -276,6 +297,11 @@ class AppRootViewModel(
         settings.askToEnd.state(org.openstrap.app.data.settings.AskToEnd())
 
     val plainNumbers: StateFlow<Boolean> = settings.plainNumbers.state(false)
+
+    /** The app icon's shortcuts in their order ([org.openstrap.app.data.settings.AppShortcuts] ids). */
+    val appShortcuts: StateFlow<List<String>> = settings.appShortcuts.state(org.openstrap.app.data.settings.AppShortcuts.DEFAULT)
+
+    fun setAppShortcuts(ids: List<String>) = write("app shortcuts") { settings.setAppShortcuts(ids) }
 
     fun setPlainNumbers(on: Boolean) = write("plain numbers") { settings.setPlainNumbers(on) }
 
@@ -314,6 +340,14 @@ class AppRootViewModel(
         healthConnect.hasReadPermissions() -> HcState.Granted
         else -> HcState.Needs(healthConnect.readPermissions)
     }
+
+    /** Just reading weight, for its own switch. */
+    suspend fun healthConnectWeight(): HcState = HcState.blocked(healthConnect.availability()) ?: when {
+        healthConnect.weightSource.canRead() -> HcState.Granted
+        else -> HcState.Needs(setOf(healthConnect.weightReadPermission))
+    }
+
+    fun healthConnectWeightGranted(result: Set<String>): Boolean = healthConnect.weightReadPermission in result
 
     /** The needed ones may have been granted before, outside what the permission screen returns. */
     suspend fun healthConnectWriteGranted(result: Set<String>): Boolean =

@@ -109,6 +109,8 @@ object SettingsCodec {
     const val KEY_LOW_SPO2_ALERT = 0x32
     /** HEALTH key 83 `calorieTarget`, an i16 of active kcal; the strap reports 300 in 200 to 3000 (03 §3.6.2). */
     const val KEY_CALORIE_TARGET = 0x53
+    /** HEALTH key 131 `heartRatePushSwitch`, a bool: the strap offers its heart rate to other devices. */
+    const val KEY_HR_PUSH = 0x83
 
     /** General group; key 47 is fast-recharge mode, which blocks firmware updates and history sync (c6j.java:135). */
     const val GROUP_GENERAL = 0x0A
@@ -232,6 +234,24 @@ object SettingsCodec {
         if (current.number == kcal.toLong()) return null
         val setting = intSetting(KEY_CALORIE_TARGET, current.type, kcal) ?: return null
         return write(GROUP_HEALTH, health.version, listOf(setting))
+    }
+
+    private const val MINUTES_PER_HOUR = 60
+
+    /** A time of day, [minutes] after midnight, sent as the hour and then the minute. */
+    fun timeSetting(key: Int, minutes: Int) =
+        Setting(key, TYPE_TIME, byteArrayOf((minutes / MINUTES_PER_HOUR).toByte(), (minutes % MINUTES_PER_HOUR).toByte()), minutes.toLong())
+
+    /**
+     * The write that turns HR during activity (key 4) on for a strap that measures continuously with it off, given its
+     * HEALTH group as read ([health]): the interval and the switch in one message, as Zepp's HrIntervalInit sends them
+     * when it sets a strap up (d/jsj.java:210-221). Zepp never leaves a strap continuous with the switch off. Null when
+     * the interval isn't continuous, the strap doesn't report the switch, or it is on already.
+     */
+    fun activityHrRepair(health: SettingsGroup): ByteArray? {
+        val continuous = health[KEY_HR_INTERVAL]?.number == HR_CONTINUOUS.toLong()
+        if (!continuous || health[KEY_ACTIVITY_HR]?.bool != false) return null
+        return write(GROUP_HEALTH, health.version, listOf(enumSetting(KEY_HR_INTERVAL, HR_CONTINUOUS), boolSetting(KEY_ACTIVITY_HR, true)))
     }
 
     fun boolSetting(key: Int, on: Boolean) = Setting(key, TYPE_BOOL, byteArrayOf(if (on) 1 else 0), if (on) 1 else 0)

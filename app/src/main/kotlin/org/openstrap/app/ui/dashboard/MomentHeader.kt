@@ -1,7 +1,6 @@
 package org.openstrap.app.ui.dashboard
 
 import org.openstrap.app.ui.theme.Space
-import org.openstrap.app.ui.theme.Greys
 import androidx.compose.ui.res.stringResource
 import org.openstrap.app.R
 import androidx.compose.animation.core.animateFloatAsState

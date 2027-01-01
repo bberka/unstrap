@@ -60,6 +60,8 @@ private class SimulatedStrap : HistoryGatt {
     var fastRecharge = false
     /** A status to refuse a START of a type with, or null to serve it. */
     var refuse: (Int) -> Int? = { null }
+    /** Start over from the first record once nothing is left after the cursor, as the strap's own buffer does. */
+    var wraps = false
     /** The ACK codes the phone sent, in order. */
     val acks = mutableListOf<Int>()
     private var pending = ByteArray(0)
@@ -85,7 +87,9 @@ private class SimulatedStrap : HistoryGatt {
                 onStart(type)
                 if (fastRecharge) return control(byteArrayOf(0x10, 1, 51))
                 refuse(type)?.let { return control(byteArrayOf(0x10, 1, it.toByte())) }
-                val chunk = records[type].orEmpty().filter { it.first >= since }.take(perChunk[type] ?: 2)
+                val held = records[type].orEmpty()
+                val chunk = held.filter { it.first >= since }.ifEmpty { if (wraps) held.sortedBy { it.first } else emptyList() }
+                    .take(perChunk[type] ?: 2)
                 pending = chunk.fold(ByteArray(0)) { acc, r -> acc + r.second }
                 val header = Instant.ofEpochSecond(chunk.firstOrNull()?.first ?: since).atZone(ZoneOffset.UTC)
                 val w = ByteWriter().u8(0x10).u8(1).u8(1).u32(pending.size.toLong())
@@ -308,6 +312,25 @@ class HistorySyncTest {
         assertEquals(listOf(listOf(base, 41L)), table("SELECT timestamp, milliseconds FROM hrv ORDER BY timestamp"))
         assertEquals(base + 301, cursors.values[key(HistoryDataType.HRV_RMSSD)])
         assertEquals(SyncState.Failed("Sync failed"), state.value)
+        assertTrue(log.toString(), "history: 1 types failed: HRV_RMSSD" in log)
+    }
+
+    @Test fun `one sleep record dated ahead doesn't fail the sync`() = runTest {
+        seedStrap()
+        fun night(ts: Long) = ts to ByteWriter().u32(ts).u32(ts).u8(1).toByteArray().copyOf(594)
+        val type = HistoryDataType.SLEEP_RESULT.code
+        val today = org.openstrap.app.data.Days.start(now, zone)
+        // The record dated ahead comes first, as on the strap of issue 113, then the rest, and then the buffer again.
+        strap.records[type] = listOf(night(now + 15 * day), night(today), night(today - 20 * day))
+        strap.wraps = true
+        cursors.values[key(HistoryDataType.SLEEP_RESULT)] = today
+        runSync()
+        assertTrue(log.toString(), log.any { it.startsWith("history SLEEP_RESULT: cyclic") })
+        assertTrue(log.toString(), log.any { it.startsWith("history SLEEP_RESULT: storing 1 records (1 with impossible times dropped)") })
+        // Zepp's ACK still goes out, and the type isn't asked a third time.
+        assertTrue(0xFA in strap.acks)
+        assertEquals(2, strap.starts.count { it.first == type })
+        assertTrue("${state.value} $log", state.value is SyncState.Done)
     }
 
     @Test fun `fast-charge mode is acknowledged and starts nothing more`() = runTest {

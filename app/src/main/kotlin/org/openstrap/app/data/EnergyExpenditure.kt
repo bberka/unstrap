@@ -90,6 +90,11 @@ object EnergyExpenditure {
         val asleep: Boolean,
         /** The device's kcal for this minute when it falls inside a recorded workout (pro-rated). */
         val workoutKcal: Float? = null,
+        /**
+         * False when the strap was off the body: the minute is worth b, since you burn that whatever you do, and nothing
+         * active, and it isn't data ([Day.minutesWithData]).
+         */
+        val worn: Boolean = true,
     )
 
     data class Day(
@@ -126,7 +131,7 @@ object EnergyExpenditure {
     }
 
     /**
-     * Energy for one day of [minutes] (ascending, only minutes with data, no row is missing, never zero). Null without
+     * Energy for one day of [minutes] (ascending, no row is missing, never zero; unworn ones say so). Null without
      * weight, height and age. No thermic effect of food is added. [hourOf] gives a minute's local hour for [Day.hourly].
      */
     fun day(
@@ -164,6 +169,7 @@ object EnergyExpenditure {
         for ((k, m) in minutes.withIndex()) {
             var ee = when {
                 m.workoutKcal != null -> maxOf(m.workoutKcal, b)
+                !m.worn -> b
                 m.asleep -> SLEEP_FACTOR * b
                 else -> motionEe(minutes, k, b, w, h, a)
             }
@@ -182,10 +188,11 @@ object EnergyExpenditure {
                 else -> everyday[hour] += active
             }
         }
-        val partial = n < FULL_DAY_MINUTES
+        val withData = minutes.count { it.worn }
+        val partial = withData < FULL_DAY_MINUTES
         val pal = if (partial) null else (total / bmrDay).toFloat()
         return Day(
-            total.toFloat(), bmrDay, n, partial, pal, pal != null && (pal < PAL_LOW || pal > PAL_HIGH), hrAssisted,
+            total.toFloat(), bmrDay, withData, partial, pal, pal != null && (pal < PAL_LOW || pal > PAL_HIGH), hrAssisted,
             activeKcal = workout.sum() + walking.sum() + everyday.sum(), workoutKcal = workout.sum(), walkingKcal = walking.sum(),
             hourly = Hourly(workout.toList(), walking.toList(), everyday.toList()), walkingMinutes = walkingMinutes,
         )

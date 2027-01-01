@@ -1,26 +1,11 @@
 package org.openstrap.app.ui.glow
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import org.openstrap.app.presentation.DetailCopy
 import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.widget.RecoveryWidgetModel
 import org.openstrap.app.widget.WidgetSamples
-
-/** [GlowBars] over the sample week's steps, today lit, with the day letters under them. */
-@LeafPreviews
-@Composable
-internal fun GlowBarsPreview() {
-    val week = WidgetSamples.steps(PreviewDay, previewLocale()).week
-    PreviewPage {
-        GlowBars(week.map { (it.steps ?: 0).toFloat() }, labels = week.map { it.letter }, accent = MetricColors.steps)
-        Spacer(Modifier.height(GlowGrid.Gap))
-        // No data: nothing drawn, no baseline of empty columns.
-        GlowBars(emptyList())
-    }
-}
 
 /** [NormalTrend] over the sample week's Recovery, with your normal as the band and days outside it lit. */
 @LeafPreviews

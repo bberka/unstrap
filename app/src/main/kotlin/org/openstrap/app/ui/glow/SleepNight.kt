@@ -1,5 +1,6 @@
 package org.openstrap.app.ui.glow
 
+import org.openstrap.app.presentation.SECONDS_PER_MINUTE
 import org.openstrap.app.data.SleepHistory
 import org.openstrap.app.data.Summaries
 import org.openstrap.app.data.db.SleepSession
@@ -97,7 +98,6 @@ internal fun shownNight(session: SleepSession?, spans: List<StageSpan>): ShownNi
     }
 }
 
-private const val SECONDS_PER_MINUTE = 60L
 
 /** This day's main sleep as every sleep picture reads it ([shownNight]). */
 internal fun DayUiState.shownNight(): ShownNight? = shownNight(sleep, sleepStages)

@@ -3,41 +3,18 @@ package org.openstrap.app.ui.glow
 import org.openstrap.app.ui.theme.Space
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.ImeAction
-import org.openstrap.app.ui.theme.AppIcons
 import org.openstrap.app.ui.theme.Ink
-import org.openstrap.app.ui.theme.SportIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import org.openstrap.app.R
@@ -54,7 +31,6 @@ import org.openstrap.app.presentation.DetailCopy
 import org.openstrap.app.presentation.Metric
 import org.openstrap.app.ui.dashboard.LatestReading
 import org.openstrap.app.ui.dashboard.SleepCopy
-import org.openstrap.app.ui.dashboard.avg
 import org.openstrap.app.ui.theme.MetricColors
 
 /*
@@ -314,7 +290,7 @@ fun AllMetricsSheet(
     BackHandler(enabled = query.isNotEmpty()) { query = "" }
     val shown = remember(groups, query) { filterIndex(groups, query) }
     HaloSheet(onDismiss, stringResource(R.string.glow_metrics_all_metrics), dayName(date), variant = HaloSheetVariant.Grouped) {
-        MetricSearchField(query, { query = it })
+        HaloSearchField(query, stringResource(R.string.glow_metrics_search), { query = it })
         if (shown.isEmpty()) Text(
             stringResource(R.string.glow_metrics_no_match, query.trim()), color = Ink.Secondary,
             style = GlowType.secondary, modifier = Modifier.padding(start = Space.S4, top = Space.S8),

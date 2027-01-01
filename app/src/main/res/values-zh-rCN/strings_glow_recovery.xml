@@ -13,7 +13,6 @@
     <string name="glow_recovery_drivers_waiting">每天早晨显示在这里</string>
     <string name="glow_recovery_energy">精力</string>
     <string name="glow_recovery_now">当前</string>
-    <string name="glow_recovery_charge_at_start">开始时 %1$d</string>
     <string name="glow_recovery_charge_at_waking">起床时 %1$d</string>
     <string name="glow_recovery_recharged">已恢复</string>
     <string name="glow_recovery_drained">已消耗</string>
@@ -32,11 +31,10 @@
     <string name="glow_recovery_none_week">最近 7 天暂无恢复分数。</string>
     <string name="glow_recovery_waiting">等待中</string>
     <string name="glow_recovery_after_first_night">度过首晚后</string>
-    <string name="glow_recovery_needs_heart_rate">需要数小时的心率数据</string>
+    <string name="glow_recovery_needs_night">需要一整晚的睡眠</string>
     <string name="glow_recovery_at_time">于 %1$s</string>
     <string name="glow_recovery_now_lower">现在</string>
     <string name="glow_recovery_end_of_day">当天结束时</string>
-    <string name="glow_recovery_at_start">开始时</string>
     <string name="glow_recovery_at_waking">起床时</string>
     <string name="glow_recovery_highest">最高</string>
     <string name="glow_recovery_lowest">最低</string>

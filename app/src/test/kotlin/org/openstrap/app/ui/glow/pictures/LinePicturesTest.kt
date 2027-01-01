@@ -10,16 +10,9 @@ import org.openstrap.app.presentation.StageSpan
 import java.io.File
 import java.time.LocalTime
 
-/** The line pictures' geometry and where each card's rim lights (spec 2.5, 2.7). */
+/** The line pictures' geometry and (spec 2.7). */
 class LinePicturesTest {
     private val eps = 1e-4f
-
-    @Test fun cardFractionsKeepInsideThePictureArea() {
-        assertEquals(SMALL_INSET_X, lineCardX(0f, PictureSize.Small), eps)
-        assertEquals(1f - SMALL_INSET_X, lineCardX(1f, PictureSize.Small), eps)
-        assertEquals(1f - WIDE_INSET_X, lineCardX(2f, PictureSize.Wide), eps)
-        assertEquals(PICTURE_TOP_Y, lineCardY(0f), eps)
-    }
 
     @Test fun lineScaleTakesInTheBandAndPads() {
         val s = lineScale(listOf(60f, null, 70f), 50f..58f)!!
@@ -35,17 +28,6 @@ class LinePicturesTest {
         assertEquals(0.5f, s.down(60f), eps)
     }
 
-    @Test fun dayLineRimSitsAtTheLinesEnd() {
-        val values = listOf(60f, 62f, null, 80f, null, null)
-        assertEquals(3, lastReading(values))
-        val high = dayLineRim(values, high = true, PictureSize.Small)!!
-        assertEquals(lineCardX(3 / 5f, PictureSize.Small), high.x, eps)
-        assertEquals(0f, high.y, eps)
-        assertEquals(1f, dayLineRim(values, high = false, PictureSize.Wide)!!.y, eps)
-        assertEquals(lineCardX(1f, PictureSize.Small), dayLineRim(listOf(1f, 2f), true, PictureSize.Small)!!.x, eps)
-        assertNull(dayLineRim(listOf(null, null), true, PictureSize.Small))
-    }
-
     @Test fun stressStrengthRunsCalmToHigh() {
         assertEquals(0.15f, stressAlpha(0f), eps)
         assertEquals(1f, stressAlpha(1f), eps)
@@ -57,9 +39,6 @@ class LinePicturesTest {
         assertEquals(2, s.size)
         assertEquals(2 / 6f, s[1].x0, eps)
         assertEquals(3 / 6f, s[1].x1, eps)
-        val rim = dayStripRim(listOf(0.2f, null, 0.8f), PictureSize.Wide, slots = 6)!!
-        assertEquals(lineCardX(0.5f, PictureSize.Wide), rim.x, eps)
-        assertNull(dayStripRim(listOf(null), PictureSize.Small))
     }
 
     @Test fun dialPutsYourNormalAtTheTop() {
@@ -95,16 +74,6 @@ class LinePicturesTest {
         assertEquals(45f, dialFit(100f, 100f, 5f).radius, eps)
     }
 
-    @Test fun dialRimAtTheTopWhenAboveAndTheFootWhenBelow() {
-        val up = tempDialRim(high = true, PictureSize.Wide)
-        assertEquals(WIDE_DIAL_CENTER_X, up.x, eps)
-        assertEquals(0f, up.y, eps)
-        val down = tempDialRim(high = false, PictureSize.Small)
-        assertEquals(0.5f, down.x, eps)
-        assertEquals(1f, down.y, eps)
-        assertEquals(0.6f, tempDialRim(true, PictureSize.Wide, centerX = 0.6f).x, eps)
-    }
-
     @Test fun nightsNeverWrapAtMidnight() {
         assertEquals(11 * 60 + 30 to 19 * 60, sinceNoon(BedWake(LocalTime.of(23, 30), LocalTime.of(7, 0))))
         assertEquals(12 * 60 + 30 to 18 * 60, sinceNoon(BedWake(LocalTime.of(0, 30), LocalTime.of(6, 0))))
@@ -128,17 +97,6 @@ class LinePicturesTest {
         val span = bedWakeSpan(listOf(night(0, 30, 8, 30)), usual)
         assertTrue(span.first <= sinceNoon(usual).first - USUAL_BAND_MINUTES)
         assertTrue(span.last >= sinceNoon(night(0, 30, 8, 30)).second)
-    }
-
-    @Test fun bedWakeRimSitsByTheLateNights() {
-        val week = listOf(night(23, 0, 7, 0), night(23, 0, 7, 0), night(23, 0, 7, 0), night(23, 0, 7, 0), night(23, 0, 7, 0), night(1, 0, 8, 30), night(1, 30, 9, 0))
-        val rim = bedWakeRim(week, usual, PictureSize.Wide)!!
-        assertEquals(lineCardX((nightX(5, 7) + nightX(6, 7)) / 2, PictureSize.Wide), rim.x, eps)
-        assertEquals(1f, rim.y, eps)
-        val early = bedWakeRim(listOf(night(21, 30, 5, 30), night(23, 0, 7, 0)), usual, PictureSize.Small)!!
-        assertEquals(0f, early.y, eps)
-        assertNull(bedWakeRim(week.take(5), usual, PictureSize.Small))
-        assertNull(bedWakeRim(week, null, PictureSize.Small))
     }
 
     @Test fun napsLandAtTheirTimeAndShortOnesStillShow() {

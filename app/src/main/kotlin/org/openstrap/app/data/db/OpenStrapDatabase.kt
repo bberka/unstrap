@@ -54,9 +54,9 @@ import java.time.ZoneId
         PersonalBest::class,
         BadgeRow::class,
         WeekResult::class,
-        BodyWeightRow::class,
+        WeighIn::class,
     ],
-    version = 33,
+    version = OpenStrapDatabase.VERSION,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6),
@@ -78,17 +78,46 @@ abstract class OpenStrapDatabase : RoomDatabase() {
     abstract fun healthDao(): HealthDao
 
     companion object {
+        const val VERSION = 34
+
         /**
          * Migrations Room can't make itself, after the automatic ones above. [zone] is asked for when the day keys are
          * converted ([DayKeyMigration]), so it is the phone's zone when the database first opens after the upgrade.
          */
         fun migrations(zone: () -> ZoneId = ZoneId::systemDefault): Array<Migration> =
-            arrayOf(WorkoutsMigration, IndicesMigration, DayKeyMigration(zone), MinuteSleepMigration, OrphanSleepEditMigration)
+            arrayOf(
+                WorkoutsMigration,
+                IndicesMigration,
+                DayKeyMigration(zone),
+                MinuteSleepMigration,
+                OrphanSleepEditMigration,
+                WeighInMigration,
+            )
 
         /** [migrations] in the phone's zone. */
         val MIGRATIONS = migrations()
 
         fun create(context: Context): OpenStrapDatabase =
             Room.databaseBuilder(context, OpenStrapDatabase::class.java, "openstrap.db").addMigrations(*MIGRATIONS).build()
+    }
+}
+
+/**
+ * Fork v33 had `body_weight`; upstream v33 added `app_workout.name` and v34 replaced the weight table with `weigh_in`.
+ * Move any existing fork weigh-ins over and drop the old table so the v34 schema matches upstream.
+ */
+private val WeighInMigration = object : Migration(33, 34) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `app_workout` ADD COLUMN `name` TEXT")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `weigh_in` (`id` TEXT NOT NULL, `time` INTEGER NOT NULL, " +
+                "`kg` REAL NOT NULL, `source` INTEGER NOT NULL DEFAULT 0, `origin` TEXT, " +
+                "`updatedAt` INTEGER NOT NULL DEFAULT 0, `deleted` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))",
+        )
+        db.execSQL(
+            "INSERT OR IGNORE INTO `weigh_in` (`id`, `time`, `kg`, `source`, `origin`, `updatedAt`, `deleted`) " +
+                "SELECT `id`, `timestamp`, `weightKg`, `source`, NULL, 0, 0 FROM `body_weight`",
+        )
+        db.execSQL("DROP TABLE IF EXISTS `body_weight`")
     }
 }

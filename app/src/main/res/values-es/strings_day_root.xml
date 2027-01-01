@@ -21,6 +21,8 @@
     <string name="day_notifications_blocked_text">unstrap muestra tu entrenamiento y el estado de la banda en una notificación. Android no volverá a preguntar, así que actívala en los ajustes de unstrap, en Notificaciones.</string>
     <string name="day_pull_sync_failed">No se pudo sincronizar. %1$s</string>
     <string name="day_pull_not_connected">La banda no está conectada.</string>
+    <string name="day_pull_up_to_date">Ya está todo al día.</string>
+    <string name="day_pull_just_tried">Se acaba de intentar. Vuelve a probar en un minuto.</string>
     <string name="day_pull_syncing">Sincronizando la banda</string>
     <string name="day_pull_release">Suelta para sincronizar la banda</string>
     <string name="day_pull_pull">Desliza hacia abajo para sincronizar la banda</string>

@@ -7,23 +7,20 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.openstrap.app.BuildConfig
 import org.openstrap.app.R
+import org.openstrap.app.data.settings.AppShortcuts
 import org.openstrap.app.data.settings.BackupState
 import org.openstrap.app.data.settings.Goals
 import org.openstrap.app.data.settings.HealthConnectAuto
 import org.openstrap.app.data.settings.UserProfile
 import org.openstrap.app.health.HcAvailability
 import org.openstrap.app.i18n.Strings
-import org.openstrap.app.presentation.DayWords
 import org.openstrap.app.presentation.Stamp
 import org.openstrap.app.presentation.Units
 import java.util.concurrent.TimeUnit.MINUTES
-import org.openstrap.app.ui.glow.GlowLayout
 import org.openstrap.app.update.UpdateCopy
 import org.openstrap.app.ui.glow.PageGroup
 import org.openstrap.app.ui.glow.NavRow
@@ -106,6 +103,9 @@ fun YouPage(
     logLines: Int,
     contentPadding: PaddingValues,
     onProfile: () -> Unit,
+    /** The newest weigh-in, said on the Weight row, which opens that page; null until read. */
+    weightLine: String?,
+    onWeight: () -> Unit,
     /** Your max heart rate once worked out, said on the Heart rate zones row, which opens that page. */
     maxHeartRate: Int?,
     onHeartZones: () -> Unit,
@@ -119,6 +119,9 @@ fun YouPage(
     /** The big numbers as plain digits rather than dots, said on the Appearance row, which opens that page. */
     plainNumbers: Boolean,
     onAppearance: () -> Unit,
+    /** How many shortcuts the app icon's menu has, said on its row, which opens the App icon shortcuts page. */
+    appShortcutCount: Int,
+    onAppShortcuts: () -> Unit,
     /** Auto sync to Health Connect, said on its row; the row opens the Health Connect page. */
     healthConnectAuto: HealthConnectAuto,
     /** Whether Health Connect is there or can be installed, for the row's stopped wording. */
@@ -154,6 +157,10 @@ fun YouPage(
                     stringResource(R.string.you_row_profile), profile.summary(), onClick = onProfile, below = true, divider = false,
                     icon = AppIcons.User,
                     selected = selected == PageRowKeys.PROFILE,
+                )
+                NavRow(
+                    stringResource(R.string.weight_title), weightLine.orEmpty(), onClick = onWeight, below = true, icon = AppIcons.Scale,
+                    selected = selected == PageRowKeys.WEIGHT,
                 )
                 NavRow(
                     org.openstrap.app.ui.workout.HeartZonesCopy.TITLE, org.openstrap.app.ui.workout.HeartZonesCopy.youLine(maxHeartRate), onClick = onHeartZones,
@@ -210,6 +217,11 @@ fun YouPage(
                     stringResource(if (plainNumbers) R.string.you_row_plain_numbers else R.string.you_appearance_dot_numbers),
                     onClick = onAppearance, below = true, divider = false,
                     icon = AppIcons.SlidersHorizontal, selected = selected == PageRowKeys.APPEARANCE,
+                )
+                NavRow(
+                    stringResource(R.string.app_shortcuts_title),
+                    stringResource(R.string.app_shortcuts_count, appShortcutCount, AppShortcuts.MAX), onClick = onAppShortcuts,
+                    below = true, icon = AppIcons.Lightning, selected = selected == PageRowKeys.APP_SHORTCUTS,
                 )
                 NavRow(
                     stringResource(R.string.you_row_updates), UpdateCopy.summary(updates, installedVersion, now), onClick = onUpdates,

@@ -8,6 +8,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
+import org.openstrap.app.data.settings.UnitSetting
+import org.openstrap.app.data.settings.UnitSystem
 import org.robolectric.Shadows.shadowOf
 
 /**
@@ -27,6 +29,8 @@ class ComposeRules(val compose: ComposeContentTestRule = createComposeRule()) : 
 
     private class HostActivity : ExternalResource() {
         override fun before() {
+            // One for the whole process: a test that read an empty profile in a US locale leaves it on miles.
+            UnitSetting.system = UnitSystem.Metric
             val app = ApplicationProvider.getApplicationContext<Application>()
             shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
         }

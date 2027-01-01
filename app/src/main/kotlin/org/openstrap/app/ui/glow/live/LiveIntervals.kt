@@ -4,40 +4,23 @@ import org.openstrap.app.presentation.Units
 import androidx.compose.runtime.ReadOnlyComposable
 import org.openstrap.app.ui.glow.HaloBigNumber
 import org.openstrap.app.ui.glow.BigNumber
-import org.openstrap.app.presentation.WorkoutColors
-import org.openstrap.app.presentation.dotFormat
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import org.openstrap.app.ui.glow.CardSpec
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import org.openstrap.app.presentation.dotFormat
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RadialGradientShader
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.openstrap.app.data.Phase
 import org.openstrap.app.data.Route
@@ -48,15 +31,17 @@ import org.openstrap.app.device.WorkoutState
 import org.openstrap.app.ui.glow.HaloButton
 import org.openstrap.app.ui.glow.HaloButtonVariant
 import org.openstrap.app.ui.glow.HaloButtonSize
-import org.openstrap.app.ui.glow.DotMatrixText
-import org.openstrap.app.ui.glow.HeroValue
-import org.openstrap.app.ui.glow.draw.DotSize
 import org.openstrap.app.ui.glow.GlowType
 import org.openstrap.app.ui.glow.PeakBars
 import org.openstrap.app.ui.glow.Segment
 import org.openstrap.app.ui.glow.SegmentBar
-import org.openstrap.app.ui.glow.Raised
 import org.openstrap.app.ui.theme.Ink
+import org.openstrap.app.ui.theme.Greys
+import org.openstrap.app.ui.glow.drawZoneLine
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import org.openstrap.app.ui.workout.PausedGrey
 import org.openstrap.app.ui.glow.activeSecondsState
 import org.openstrap.app.ui.glow.workoutClock
@@ -65,12 +50,9 @@ import org.openstrap.app.ui.theme.AppIcons
 import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.ui.workout.IntervalMoment
 import org.openstrap.app.ui.workout.StartCopy
-import org.openstrap.app.presentation.WorkoutCopy
 import org.openstrap.app.ui.workout.ZONE_COLORS
-import org.openstrap.app.ui.workout.ZoneSeconds
 import org.openstrap.app.ui.workout.intervalMoment
 import org.openstrap.app.ui.dashboard.LocalHeartZones
-import org.openstrap.app.data.Workouts
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.openstrap.app.R
@@ -79,7 +61,7 @@ import org.openstrap.app.R
  * HIIT (workout-rules.md, HIIT; boards HaloLiveHiitWork and HaloLiveHiitRest): the phase's hero lit red for work and
  * lilac for rest, with the round N of M and a bar of the rounds in it, the seconds left as the one dotted number and
  * what's next in its line. Work then has the heart rate in a solid card, rest each round's peak; the plain figures
- * row is Rounds, Peak bpm and Active kcal. Skip (Done, every minute) is the left action of work, +10 s of rest, with Skip
+ * row is Rounds, Avg bpm and Active kcal. Skip (Done, every minute) is the left action of work, +10 s of rest, with Skip
  * rest on the hero's title row. A warm up waits on Start rounds, which is then the white tap. With [split] the heart
  * rate is on the other half of a folded phone, so this half leaves it out.
  */
@@ -97,13 +79,9 @@ internal fun LiveIntervalsScreen(
     split: Boolean = false,
     compact: Boolean = false,
     kcal: WorkoutRecorder.Kcal? = null,
-    /** The workout's heart rate so far (average, peak, lowest), for the stats page. */
-    stats: WorkoutRecorder.Stats? = null,
-    /** The time in each zone so far, for the stats page. */
-    zoneSeconds: ZoneSeconds = ZoneSeconds(List(Workouts.ZONES) { 0 }),
+    averageHeartRate: Int? = null,
 ) {
     val now = nowTickingState()
-    val pager = rememberLiveStatsPagerState()
     val connected = connection is ConnectionState.Connected
     val bpm = liveHeartRate.takeIf { connected && !r.paused }
     ZoneTick(bpm, r)
@@ -121,51 +99,43 @@ internal fun LiveIntervalsScreen(
     val plan = structure?.let { StartCopy.planName(it) }
     val active = activeSecondsState(r)
     val warmUp = phase == Phase.WarmUp
-    // The sport and the plan, on the bar of both pages.
-    val title = remember(r) {
-        listOfNotNull(Workouts.sportName(r.workout.sportType), plan).joinToString(", ")
-    }
-    // Paused, the paused view and the controls under it, with the figures so far.
-    if (r.paused) {
-        LiveFrame(
-            r, color, connected, contentPadding, controls, time = { active.value },
-            battery = (connection as? ConnectionState.Connected)?.batteryPercent, fill = true, pauseWhite = !warmUp,
-            title = title,
-            paused = {
-                LivePaused(r, liveHeartRate.takeIf { connected }, readings, roundFigures(r, kcal, stats), pausedDetail(r, now.value))
-            },
-        ) {}
-        return
-    }
-    // Running, the round and the stats page it swipes to (issue #94), under one bar.
-    LiveStatsPager(
+    LiveFrame(
         r, color, connected, contentPadding, controls, time = { active.value },
         battery = (connection as? ConnectionState.Connected)?.batteryPercent,
         lap = phaseLap(r, phase, onSkip, onAddRest),
-        pauseWhite = !warmUp, title = title,
-        pager = pager,
-        statsPage = { LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, history = readings) },
-        main = page@{
-            val m = intervalMoment(r, now.value, bpm, readings, emptyList()) ?: return@page
+        pauseWhite = !warmUp,
+        paused = {
+            LivePaused(r, liveHeartRate.takeIf { connected }, readings, roundFigures(r, kcal), pausedDetail(r, now.value))
+        },
+        fill = true,
+        title = listOfNotNull(org.openstrap.app.data.Workouts.sportName(r.workout.sportType), plan).joinToString(", "),
+        // A rest has no heart block to say the strap is lost.
+        strapNote = split || phase is Phase.Rest,
+    ) {
+        val m = intervalMoment(r, now.value, bpm, readings, emptyList()) ?: return@LiveFrame
+        LiveBody {
             PhaseHero(m, color, liveAngle(r), bpm, onSkip)
             if (!split && (m.phase is Phase.Rest || m.phase == Phase.Done)) RoundPeaks(r.rounds, m.rounds)
-            if (!split && m.phase !is Phase.Rest) HeartRow(bpm, r.maxHeartRate, r.paused, readings)
-            LiveFigures(roundFigures(r, kcal, stats))
-            Spacer(Modifier.weight(1f))
-            // The phase's own next step as the one white tap: Start rounds after a warm up, Done on every minute's work.
-            when (m.phase) {
-                Phase.WarmUp -> HaloButton(
-                    stringResource(R.string.workout_live_start_rounds), onSkip, Modifier.fillMaxWidth(),
-                    HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.PlayFill,
-                )
-                is Phase.Work -> if (m.everyMinute) HaloButton(
-                    stringResource(R.string.workout_live_done_button), onSkip, Modifier.fillMaxWidth(),
-                    HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.Tick02,
-                )
-                else -> Unit
-            }
-        },
-    )
+            if (!split && m.phase !is Phase.Rest) HeartRow(r, bpm, connected, readings, { now.value }, giveWay())
+            LiveFigures(listOf(
+                "${r.roundsCounted}" to stringResource(R.string.workout_live_figure_rounds),
+                averageHeartRate?.toString() to stringResource(R.string.workout_live_figure_avg_bpm),
+                kcal?.active?.toInt()?.toString() to activeKcalLabel(kcal != null),
+            ))
+        }
+        // The phase's own next step as the one white tap: Start rounds after a warm up, Done on every minute's work.
+        when (m.phase) {
+            Phase.WarmUp -> HaloButton(
+                stringResource(R.string.workout_live_start_rounds), onSkip, Modifier.fillMaxWidth(),
+                HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.PlayFill,
+            )
+            is Phase.Work -> if (m.everyMinute) HaloButton(
+                stringResource(R.string.workout_live_done_button), onSkip, Modifier.fillMaxWidth(),
+                HaloButtonVariant.Primary, HaloButtonSize.Main, icon = AppIcons.Tick02,
+            )
+            else -> Unit
+        }
+    }
 }
 
 /**
@@ -205,15 +175,12 @@ private fun pausedDetail(r: WorkoutState.Recording, now: Long): String? {
     }
 }
 
-/** Rounds, Peak bpm and Active kcal (workout-rules.md, section 5), the figures row of both phases and of the paused view. */
+/** Rounds, Peak bpm and Active kcal (workout-rules.md, section 5), the figures row of the paused view. */
 @Composable
 @ReadOnlyComposable
-private fun roundFigures(
-    r: WorkoutState.Recording, kcal: WorkoutRecorder.Kcal?, stats: WorkoutRecorder.Stats? = null,
-): List<Pair<String?, String>> = listOf(
+private fun roundFigures(r: WorkoutState.Recording, kcal: WorkoutRecorder.Kcal?): List<Pair<String?, String>> = listOf(
     "${r.roundsCounted}" to stringResource(R.string.workout_live_figure_rounds),
-    // The rounds' own peaks first, then the readings' (a warm up or a rest has none of its own).
-    (r.rounds.mapNotNull { it.peakBpm }.maxOrNull() ?: stats?.max ?: r.workout.maxHeartRate)?.toString() to
+    (r.rounds.mapNotNull { it.peakBpm }.maxOrNull() ?: r.workout.maxHeartRate)?.toString() to
         stringResource(R.string.workout_live_figure_peak_bpm),
     kcal?.active?.toInt()?.toString() to activeKcalLabel(kcal != null),
 )
@@ -263,14 +230,58 @@ private const val MAX_ROUNDS_SHOWN = 20
 /** How many seconds of heart rate the Interval card's line shows: two minutes. */
 private const val HEART_LINE_WINDOW_S = 120L
 
-/** The heart rate in a solid card with its last two minutes as a line in the zone's colour (board HaloLiveHiitWork). */
+/**
+ * The heart rate in a solid card with its last two minutes as a line in the zone's colour, each work period shaded
+ * behind it (board HaloLiveHiitA): a line of the whole workout would hide efforts of 20 s.
+ */
 @Composable
-private fun HeartRow(bpm: Int?, maxHr: Int, paused: Boolean, readings: List<Pair<Long, Int>>) = LiveCard {
-    HeartLine(bpm, maxHr, paused)
-    val zone = org.openstrap.app.data.WorkoutRecorder.liveZone(bpm, maxHr, org.openstrap.app.ui.dashboard.LocalHeartZones.current)
-    RecentHeartLine(readings, zone?.let { org.openstrap.app.ui.workout.ZONE_COLORS[it] } ?: Color.White, 48.dp, HEART_LINE_WINDOW_S, 2.4.dp)
-    Text(stringResource(R.string.workout_live_last_2_min), color = GlowType.noteColor, style = GlowType.noteSmall)
+private fun HeartRow(
+    r: WorkoutState.Recording, bpm: Int?, connected: Boolean, readings: List<Pair<Long, Int>>, now: () -> Long,
+    modifier: Modifier = Modifier,
+) = LiveHeartCard(modifier, chart = {
+    Column(verticalArrangement = Arrangement.spacedBy(CardSpec.Gap)) {
+        val zones = LocalHeartZones.current
+        val zone = WorkoutRecorder.liveZone(bpm ?: readings.lastOrNull()?.second, r.maxHeartRate, zones)
+        val color = zone?.let { ZONE_COLORS[it] } ?: Color.White
+        val described = stringResource(R.string.workout_live_last_2_min_work)
+        val noBpmDot = GlowType.noteColor
+        Canvas(giveWay().fillMaxWidth().height(HiitChartHeight).semantics { contentDescription = described }) {
+            val last = readings.lastOrNull()
+            // As the whole workout's line: up to the latest reading, or with none, up to now with the gap left empty.
+            val end = if (bpm != null && last != null) last.first else now()
+            val from = end - HEART_LINE_WINDOW_S + 1
+            val dot = 3.5.dp.toPx()
+            val width = size.width - dot
+            fun x(t: Long) = ((t - from).toFloat() / (HEART_LINE_WINDOW_S - 1)).coerceIn(0f, 1f) * width
+            workSpans(r.rounds, from, end).forEach { (a, b) ->
+                drawRoundRect(Greys.Control, Offset(x(a), 0f), Size(x(b) - x(a), size.height), CornerRadius(3.dp.toPx()))
+            }
+            // Drawn every second, so only the window's readings are gone through, not the whole workout's. The first point
+            // takes in the few seconds before it too.
+            val values = bucketRecent(readings.takeLastWhile { it.first > from - BUCKET_S }, end, HEART_LINE_WINDOW_S)
+            val known = values.filterNotNull()
+            if (known.isEmpty()) return@Canvas
+            val lo = known.min()
+            val span = (known.max() - lo).coerceAtLeast(1f)
+            val inset = 4.dp.toPx()
+            fun at(i: Int, v: Float) =
+                Offset(i / (values.size - 1f) * width, inset + (1f - (v - lo) / span) * (size.height - 2 * inset))
+            val latest = values.indexOfLast { it != null }
+            drawZoneLine(values.size, 2.4.dp.toPx(), at = { i -> values[i]?.let { at(i, it) } }) { color }
+            values[latest]?.let { drawCircle(if (bpm != null) Color.White else noBpmDot, dot, at(latest, it)) }
+        }
+        ChartLabels(described)
+    }
+}) { LiveBpmRow(bpm, r.maxHeartRate, connected, seconds = null) }
+
+/** The work periods of [rounds] between [from] and [to], cut to them: what the HIIT line shades. */
+internal fun workSpans(rounds: List<AppWorkoutRound>, from: Long, to: Long): List<Pair<Long, Long>> = rounds.mapNotNull { round ->
+    val a = maxOf(round.workStart, from)
+    val b = minOf(round.workEnd ?: to, to)
+    if (b > a) a to b else null
 }
+
+private val HiitChartHeight = 56.dp
 
 /**
  * Each round's peak heart rate so far as bars in the peak's zone colour, rounds to come as faint stubs, with how far
@@ -302,7 +313,6 @@ private fun RoundPeaks(rounds: List<AppWorkoutRound>, total: Int) {
  * number, and the reps done with their times in its line.
  */
 // The route and readings arrive whole with each update and never change in place.
-@Suppress("UnstableCollections", "ComposeUnstableCollections")
 @Composable
 internal fun RepCard(r: WorkoutState.Recording, route: List<Route.Point>, readings: List<Pair<Long, Int>>, bpm: Int?) {
     val now = nowTicking()

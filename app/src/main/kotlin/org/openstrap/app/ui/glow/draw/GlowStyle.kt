@@ -146,7 +146,6 @@ data class GlowStyle(
     /** Set by [GlowCard] from [LocalGlowMood]; leave it to the screen. */
     val mood: GlowMood = GlowMood.Day,
 ) {
-
     companion object {
         /** Pink rim, violet band, plum core that follows the card ("Last test"). */
         val Bloom = GlowStyle(color = GlowTints.bloom, bevel = 1f)

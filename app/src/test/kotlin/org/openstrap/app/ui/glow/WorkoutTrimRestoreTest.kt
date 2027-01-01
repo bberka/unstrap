@@ -46,7 +46,7 @@ class WorkoutTrimRestoreTest {
         val s = summary()
         var saved: Pair<Long, Long>? = null
         StateRestorationTester(compose.compose).let { tester ->
-            tester.setContent { WorkoutTrimBar(s, onSave = { f, t -> saved = f to t }, onCancel = {}) }
+            tester.setContent { HaloTrimContent(s, onSave = { f, t -> saved = f to t }, onCancel = {}) }
             val opened = SummaryCopy.trimHeader(clock(s.analysis.shownStart), clock(s.analysis.end), s.analysis.end - s.analysis.shownStart)
             compose.compose.onNodeWithText(opened).assertExists()
 

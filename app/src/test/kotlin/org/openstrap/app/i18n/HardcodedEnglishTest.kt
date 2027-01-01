@@ -9,8 +9,8 @@ import org.openstrap.app.testing.Literal
 import org.openstrap.app.testing.SourceTree
 
 /**
- * No new English in Kotlin: user-facing text lives in res/values/strings_<area>.xml, so it can be translated
- * (docs/audits/2026-11-04-i18n-plan.md). Scans every string literal under app/src/main/kotlin with the lexer the
+ * No new English in Kotlin: user-facing text lives in res/values/strings_<area>.xml, so it can be translated.
+ * Scans every string literal under app/src/main/kotlin with the lexer the
  * punctuation test uses, and fails on one that reads as English in a file that isn't on [ALLOWED]. It also fails on a
  * listed file that has none left, so each wave takes off the files it moved and the list only shrinks.
  *
@@ -41,7 +41,7 @@ class HardcodedEnglishTest {
         if (found.isNotEmpty()) {
             fail(
                 "${found.size} English strings in Kotlin. Move them to res/values/strings_<area>.xml " +
-                    "(docs/audits/2026-11-04-i18n-plan.md, How to move a file):\n" + found.joinToString("\n"),
+                    "and read them through Strings (i18n/Strings.kt):\n" + found.joinToString("\n"),
             )
         }
         val clean = ALLOWED - withEnglish

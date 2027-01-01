@@ -232,7 +232,7 @@ internal fun TabsPager(
                 nav.stack(t), isOpen = { it.isNotEmpty() }, keys = { s -> s.map(Detail::keyOf) }, minWidth = SideBySideWidth,
                 detail = { stack -> stack.lastOrNull()?.let { detail(t, it) } },
             ) {
-                PullToSync(strap.sync, connected, container.strap::syncNow) {
+                PullToSync(strap.sync, connected, container.strap.syncSkipped, container.strap::syncNow) {
                     Box(Modifier.dayHeld(shown.pending)) { TabRoot(
                         t, nav, shown, histories, today, container, dayVm, workoutsVm, rootVm, live, padding, showCharge,
                         onChargeConsume, header, onOpenPage, seeHabitAge,
@@ -285,9 +285,7 @@ private fun TabRoot(
         Tab.Today -> CompositionLocalProvider(LocalGlowMood provides (today.moment?.let(::momentMood) ?: GlowMood.Day)) {
             val edits by rootVm.todayEdits.collectAsStateWithLifecycle()
             val habitAgeSeen by rootVm.habitAgeSeenAsOf.collectAsStateWithLifecycle()
-            val weightEntries by container.bodyWeight.entries.collectAsStateWithLifecycle(emptyList())
-            val profile by container.settings.profile.collectAsStateWithLifecycle(org.openstrap.app.data.settings.UserProfile())
-            val weightScope = androidx.compose.runtime.rememberCoroutineScope()
+            val weight by rootVm.weighIns.collectAsStateWithLifecycle()
             GlowTodayScreen(
                 day, live.bpm, header = { TabHeader(Tab.Today, header) }, contentPadding = padding, moment = today.moment,
                 onOpenMetric = { openStack(Tab.Today, Detail.OfMetric(it)) },
@@ -323,12 +321,7 @@ private fun TabRoot(
                 onSyncNow = container.strap::syncNow,
                 usualBedtime = today.usualBedtime,
                 wear = shown.wear, firstScore = shown.firstScore,
-                weight = org.openstrap.app.ui.glow.TodayWeight(
-                    entries = weightEntries,
-                    imperial = profile.usesImperial,
-                    onOpen = { onOpenPage(Page.Weight) },
-                    onLog = { kg, ts -> weightScope.launch { org.openstrap.app.data.catching { container.bodyWeight.log(kg, ts) } } },
-                ),
+                weight = weight, onOpenWeight = { onOpenPage(Page.Weight) },
             )
         }
         Tab.Recovery -> GlowRecoveryScreen(

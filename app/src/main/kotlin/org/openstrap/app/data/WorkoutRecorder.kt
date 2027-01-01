@@ -130,7 +130,7 @@ object WorkoutRecorder {
                 fromPhone = true, historyMinutes = shown.count { it.fromHistory }, historyRanges = historyRanges(shown),
                 shownStart = w.from, recordedEnd = w.recordedEnd, recoveryMinutes = w.recoveryMinutes, ownRecoveryMinutes = w.ownRecoveryMinutes,
                 distanceMeters = w.distanceMeters, distanceFromSteps = w.distanceFromSteps, activeKcal = w.activeKcal,
-                target = w.target, targetReachedSeconds = reachedSeconds(w, end),
+                target = w.target, targetReachedSeconds = reachedSeconds(w, end), name = w.name,
             )
     }
 

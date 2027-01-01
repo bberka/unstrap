@@ -24,6 +24,7 @@ class FamilySummaryTest {
         val day = LocalDate.of(2026, 10, 30).atStartOfDay(utc).toEpochSecond()
         val now = day + 20 * 3600
         assertEquals("This morning, 07:12", FamilySummary.whenLine(day + 7 * 3600 + 12 * 60, now, utc, Locale.UK))
+        assertEquals("this morning, 07:12", FamilySummary.whenLine(day + 7 * 3600 + 12 * 60, now, utc, Locale.UK, midLine = true))
         assertEquals("Today, 14:00", FamilySummary.whenLine(day + 14 * 3600, now, utc, Locale.UK))
         assertEquals("This evening, 19:05", FamilySummary.whenLine(day + 19 * 3600 + 5 * 60, now, utc, Locale.UK))
         assertEquals("Yesterday, 10:00", FamilySummary.whenLine(day - 14 * 3600, now, utc, Locale.UK))
@@ -126,11 +127,6 @@ class FamilySummaryTest {
     }
 
     @Test
-    fun zoneMinutesRoundAndKeepAMinuteForAShortStay() {
-        assertEquals(listOf(6, 0, 1, 31, 17), FamilySummary.zoneMinutes(listOf(360, 0, 20, 1850, 1020)))
-    }
-
-    @Test
     fun theHeartLineAveragesAndSmooths() {
         val flat = FamilySummary.heartLine((0L..600L step 5).map { it to 80 }, 30, window = 5)
         assertEquals(30, flat.size)
@@ -167,23 +163,8 @@ class FamilySummaryTest {
         assertEquals("Your heart settled from 96 to 66.", FamilySummary.settledLine(96, 66))
         assertEquals("Your heart held near 72.", FamilySummary.settledLine(73, 72))
         assertNull(FamilySummary.settled(readings, 0, 300))
-        // The share card's short form, by the same 3 bpm rule.
-        assertEquals("Heart settled 96 to 66", FamilySummary.settledShort(96, 66))
-        assertEquals("Heart settled 75 to 72", FamilySummary.settledShort(75, 72))
-        assertEquals("Heart held near 72", FamilySummary.settledShort(74, 72))
         assertEquals(3, FamilySummary.settledDrop(75, 72))
         assertNull(FamilySummary.settledDrop(74, 72))
-    }
-
-    @Test
-    fun aGamesLoadReadsTheSameOnTheSummaryAndTheCard() {
-        assertEquals("Load, above usual", FamilySummary.loadLabel(130, 100f))
-        assertEquals("Load 130, above usual", FamilySummary.loadLine(130, 100f))
-        assertEquals("Load, below usual", FamilySummary.loadLabel(60, 100f))
-        assertEquals("Load 60, below usual", FamilySummary.loadLine(60, 100f))
-        assertEquals("Load", FamilySummary.loadLabel(100, 100f))
-        assertEquals("Load 100", FamilySummary.loadLine(100, 100f))
-        assertEquals("Load 80", FamilySummary.loadLine(80, null))
     }
 
     @Test

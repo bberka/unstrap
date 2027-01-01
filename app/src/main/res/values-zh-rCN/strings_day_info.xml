@@ -72,7 +72,7 @@
     <string name="day_info_energy_meaning">你当前的精力，范围从 0 到 100。睡眠为你补充精力，白天活动则消耗它。</string>
     <string name="day_info_energy_how">可以把它看作一块支撑一整天的电池。睡眠为其充电，尤其是深睡，平静平稳的夜晚能充得更快。清醒时每小时都会消耗一些。运动和压力会加速消耗，而安静放松的时刻能减缓消耗。该数值在此手机上根据你的心率逐分钟计算得出，旨在为你规划一天提供参考，非医疗建议。</string>
     <string name="day_info_energy_moves">漫长平静的夜晚能补充更多精力。运动、充满压力的一天和熬夜则会加速消耗。</string>
-    <string name="day_info_energy_off">精力在记录第一个夜晚后开始显示。如果整夜未佩戴手环，便没有睡眠数据为其充能，因此当天将以你平时醒来时的估算精力值开始。</string>
+    <string name="day_info_energy_off">如果整夜未佩戴手环，或起床后累计约 6 个半小时未佩戴，则在佩戴手环睡满一整晚之前不会显示精力。</string>
     <string name="day_info_sleep_meaning">你的睡眠质量，分值从 0 到 100，由手环根据夜间表现评分。</string>
     <string name="day_info_sleep_how">该分数来自手环本身，基于整夜睡眠时长与各睡眠阶段，主要取决于你的睡眠时长。睡眠阶段包括浅睡、深睡和快速眼动（REM，多数做梦发生在此阶段）。影响分数的因素依据通用睡眠指南进行评估：实际睡眠时长对比睡眠需求，以及睡眠连续性（入睡后清醒时间少于 30 分钟视为安稳）。睡眠过多也会扣分（超过 9.5 小时）。睡眠阶段不单独计分，因为手环区分各阶段的准确度不如区分清醒与睡眠。这仅供参考，并非医疗评估。</string>
     <string name="day_info_sleep_moves">规律作息、昏暗凉爽的房间，以及午后减少咖啡因和酒精摄入会有所帮助。熬夜、辗转不安的夜晚和过早醒来则会拉低分数。</string>
@@ -161,5 +161,4 @@
     <string name="day_info_recovery_note_hrv">昨晚自身的 HRV 数据不够纯净，因此采用手环记录的 %1$d ms 代替。</string>
     <string name="day_info_recovery_note_resting_hr">昨晚自身的静息心率数据不够纯净，因此采用手环记录的 %1$d bpm 代替。</string>
     <string name="day_info_recovery_note_week_thin">本周的 HRV 仅基于 7 晚中的 %1$d 晚数据，因此可靠性低于平时。</string>
-    <string name="day_info_charge_note_estimated">手环夜间未佩戴，因此今天的数据从估算值开始。</string>
 </resources>

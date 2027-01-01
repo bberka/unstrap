@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import org.openstrap.app.data.settings.CallBuzz
 import org.openstrap.app.R
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.ble.GattClient
@@ -29,6 +30,7 @@ import org.openstrap.app.data.settings.SettingsStore
 import org.openstrap.app.data.settings.UserProfile
 import org.openstrap.protocol.services.Gender
 import org.openstrap.protocol.services.HealthAlert
+import org.openstrap.protocol.services.SleepState
 import org.openstrap.protocol.services.UserProfile as StrapUserProfile
 import org.openstrap.protocol.ChannelSession
 import org.openstrap.protocol.services.BatteryInfo
@@ -83,6 +85,8 @@ class StrapManager(
         object : ConnectionManager.Hooks {
             override suspend fun setUp(client: GattClient, link: GattStrapLink, session: ChannelSession) {
                 afterAuth(client, session)
+                // Before the state says Connected: after it, the stream that starts on Connected is cut off and opened twice.
+                live.onConnected()
             }
             override fun connectedState(): ConnectionState.Connected = ConnectionState.Connected(battery, firmware, charging)
             override suspend fun onConnected(job: CoroutineScope, session: ChannelSession) {
@@ -91,6 +95,7 @@ class StrapManager(
             override fun onLinkEnded() {
                 buzzer.linkEnded()
                 onWear(null)
+                asleep.value = null
                 live.onLinkEnded()
                 commands.forgetAlarmCaps()
             }
@@ -103,6 +108,7 @@ class StrapManager(
         SyncCoordinator.Notifiers(AutoDetectNotifier(context), healthAlertNotifier), ::log,
         workoutActive = { workoutActive },
         afterFinished = { s -> clock.write(s, StrapClock.Why.AFTER_SYNC) },
+        awake = SyncWakeLock(context),
     )
     private val clock = StrapClock(context, scope, connections, ::log)
     private val live: LiveHeartRateStream =
@@ -110,8 +116,10 @@ class StrapManager(
 
     override val connection: MutableStateFlow<ConnectionState> = connections.connection
     override val sync: MutableStateFlow<SyncState> = syncs.sync
+    override val syncSkipped: MutableSharedFlow<SyncSkip> = syncs.syncSkipped
     override val syncRecord: MutableStateFlow<SyncRecord> = syncs.syncRecord
     override val syncEnded: MutableSharedFlow<Unit> = syncs.syncEnded
+    override val workoutsCorrected: MutableSharedFlow<Long> = syncs.workoutsCorrected
     override val liveHeartRate: MutableStateFlow<Int?> = live.liveHeartRate
     override val heartRateReadings: MutableSharedFlow<Int> = live.heartRateReadings
     override val sportSessionPushes = MutableSharedFlow<SportSession.Push>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -122,6 +130,7 @@ class StrapManager(
     override val alarmsChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val settingsChanged = MutableSharedFlow<SettingsGroup>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val findingStrap: MutableStateFlow<Boolean> = buzzer.findingStrap
+    override val asleep = MutableStateFlow<Boolean?>(null)
 
     // Learned in setup, and the battery kept up to date by watchBattery. Volatile, as other threads read them.
     @Volatile private var battery: Int? = null
@@ -292,6 +301,7 @@ class StrapManager(
             watchDataAvailable(s)
             watchProfile(s)
             watchCalorieGoal(s)
+            launch { ActivityHeartRate.repair(s, commands, settings, ::log) }
             watchHealthAlerts(s)
             watchAlarms(s)
             watchSettings(s)
@@ -301,13 +311,11 @@ class StrapManager(
             watchFeatures(s)
         }
         syncs.onConnected()
-        live.onConnected()
     }
 
     /**
-     * Each strap ping (`03` on 0x0015, about every 30 min; the session answers the pong) is Zepp's WAKE_UP: a steps
-     * query, the clock on every other ping since the app started, and every 12th a background sync. Ends with the
-     * connection.
+     * Each strap ping (`03` on 0x0015, about every 6 h; the session answers the pong) is Zepp's WAKE_UP: a steps
+     * query, the clock on every other ping since the app started, and a background sync. Ends with the connection.
      */
     private fun CoroutineScope.watchPings(s: ChannelSession) = launch {
         if (!s.services.has(Endpoints.CONNECT)) return@launch
@@ -398,9 +406,16 @@ class StrapManager(
         }
     }
 
-    /** The strap's own alerts (high/low HR, stress, low SpO2, irregular rhythm) arrive on 0x001D at any time. */
+    /**
+     * The strap's own alerts (high/low HR, stress, low SpO2, irregular rhythm) arrive on 0x001D at any time, and so
+     * should its sleep state, which Zepp listens for.
+     */
     private fun CoroutineScope.watchHealthAlerts(s: ChannelSession) = launch {
         s.messagesFor(Endpoints.OPEN_APP).collect { p ->
+            SleepState.parse(p)?.let {
+                log("sleep state < ${p.toHex()}: ${if (it) "asleep" else "awake"}")
+                asleep.value = it
+            }
             if (p.isEmpty() || p.u8(0) != HealthAlert.PUSH) return@collect
             val alert = HealthAlert.parse(p)
             log("health alert < ${p.toHex()}: $alert")
@@ -445,7 +460,7 @@ class StrapManager(
         launch {
             settings.wearReminder.distinctUntilChanged().withIndex().collect { (i, on) ->
                 if (on && i > 0) enableWearAlert()
-                wearNotifier.apply(WearReminder.decide(lastWorn, on, wearNotifier.shown))
+                wearNotifier.apply(WearReminder.decide(worn.value, on, wearNotifier.shown))
             }
         }
         info.value?.deviceInformation?.let(SettingsCodec::wearStatus)?.let { onWear(it) }
@@ -466,23 +481,23 @@ class StrapManager(
     }.onFailure { log("wear reminder switch failed: $it") }
 
     /** The last wear state: true on body, false off, null unknown (not connected, or not reported). */
-    @Volatile private var lastWorn: Boolean? = null
+    override val worn = MutableStateFlow<Boolean?>(null)
 
     /**
-     * Records a change in [worn] for Charge and posts or clears the off-body notification. Queued inside the lock, so
+     * Records a change to [on] for Charge and posts or clears the off-body notification. Queued inside the lock, so
      * the stored order (and, within one second, the state kept) is the order the changes came in ([WearEventLog]).
      */
-    private fun onWear(worn: Boolean?) {
+    private fun onWear(on: Boolean?) {
         synchronized(this) {
-            if (worn == lastWorn) return
-            lastWorn = worn
+            if (on == worn.value) return
+            worn.value = on
             val at = System.currentTimeMillis() / 1000
-            wearState.value = WearEventRow(at, worn)
-            wearEvents.record(at, worn) {
-                wearNotifier.apply(WearReminder.decide(worn, settings.wearReminder.first(), wearNotifier.shown))
+            wearState.value = WearEventRow(at, on)
+            wearEvents.record(at, on) {
+                wearNotifier.apply(WearReminder.decide(on, settings.wearReminder.first(), wearNotifier.shown))
             }
         }
-        log("wear status: ${when (worn) { true -> "on body"; false -> "off body"; null -> "unknown" }}")
+        log("wear status: ${when (on) { true -> "on body"; false -> "off body"; null -> "unknown" }}")
     }
 
     /** Zepp re-reads the alarms on the strap's `0F` push (03 §3.14). */
@@ -500,11 +515,10 @@ class StrapManager(
         launch { commands.querySportVersion(s) }
         s.messagesFor(SportSession.ENDPOINT).collect { p ->
             if (p.isNotEmpty() && p.u8(0) == SportSession.REPLY) return@collect
-            log("sport < ${p.toHex()}")
-            SportSession.parsePush(p)?.let {
-                if (it is SportSession.Push.Data) live.onSessionData(it)
-                sportSessionPushes.tryEmit(it)
-            }
+            val push = SportSession.parsePush(p)
+            // The live frames come every second, so only a few are logged ([LiveHeartRateStream.onSessionData]).
+            if (push is SportSession.Push.Data) live.onSessionData(push, p) else log("sport < ${p.toHex()}")
+            push?.let(sportSessionPushes::tryEmit)
         }
     }
 
@@ -624,7 +638,7 @@ class StrapManager(
     }
 
     /** Every sync the user asks for is Zepp's USER_ACTION: run only if 120 s have passed since the last good one. */
-    override fun syncNow() = syncs.userAction()
+    override fun syncNow() = syncs.userAction(asked = true)
 
     /** Debug aid, see [HistorySync.dumpRaw]. */
     fun dumpRaw(days: Int, types: Set<Int>? = null) = syncs.dumpRaw(days, types)
@@ -682,7 +696,7 @@ class StrapManager(
         live.setAppVisible(visible)
         syncs.setAppVisible(visible)
         val s = activeSession ?: return
-        if (visible) syncs.userAction()
+        if (visible) syncs.userAction(asked = false)
         if (visible || !workoutActive) updateStepsNotify(s, visible)
     }
 
@@ -750,7 +764,7 @@ class StrapManager(
 
     override suspend fun buzz(pattern: List<Int>) = buzzer.buzz(pattern)
 
-    override suspend fun startCallBuzz(pulsed: Boolean) = buzzer.startCallBuzz(pulsed)
+    override suspend fun startCallBuzz(style: CallBuzz) = buzzer.startCallBuzz(style)
 
     override suspend fun stopCallBuzz() = buzzer.stopCallBuzz()
 

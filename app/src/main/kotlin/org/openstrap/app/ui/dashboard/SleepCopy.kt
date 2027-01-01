@@ -200,6 +200,54 @@ internal object SleepCopy {
         listOfNotNull(headline?.let { strings.format(R.string.day_sleep_headline_sentence, it) }, TabCopy.night(asleepSeconds, others))
             .joinToString(" ")
 
+    /** The week's average against your goal, to the minute, as it's shown. Null while the week has too few nights. */
+    fun weekAgainstGoal(week: SleepHours, strings: Strings = Strings.app): String? {
+        if (!week.compares) return null
+        val minutes = week.average / SECONDS_PER_MINUTE
+        val goal = week.goalSeconds / SECONDS_PER_MINUTE
+        return strings.get(
+            when {
+                minutes > goal -> R.string.day_sleep_week_above_goal
+                minutes < goal -> R.string.day_sleep_week_below_goal
+                else -> R.string.day_sleep_week_at_goal
+            },
+        )
+    }
+
+    /** What a screen reader says for a night's column: "Tuesday, 7 h 12 min asleep", or "Tuesday, no sleep". */
+    fun weekNight(day: String, asleep: Long?, strings: Strings = Strings.app): String {
+        asleep ?: return strings.format(R.string.glow_sleep_week_night_none, day)
+        val minutes = asleep / SECONDS_PER_MINUTE
+        val spoken = strings.format(R.string.glow_sleep_week_spoken, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR)
+        return strings.format(R.string.glow_sleep_week_night_asleep, day, spoken)
+    }
+
+    /** One night of the week against your goal, while its column is touched. */
+    fun nightAgainstGoal(asleep: Long, goal: Long, strings: Strings = Strings.app): String =
+        strings.get(if (asleep >= goal) R.string.day_sleep_week_night_reached else R.string.day_sleep_week_below_goal)
+
+    /**
+     * The week's sentence: how many nights reached your goal, then the night shown when it was the shortest or longest.
+     * Null while the week has too few nights to compare.
+     */
+    fun weekHours(week: SleepHours, today: Boolean, strings: Strings = Strings.app): String? {
+        if (!week.compares) return null
+        val goal = when (week.reached) {
+            0 -> strings.get(R.string.day_sleep_week_none_reached)
+            week.count -> strings.get(R.string.day_sleep_week_all_reached)
+            else -> strings.plural(R.plurals.day_sleep_week_reached, week.reached, week.reached, week.count)
+        }
+        val last = when {
+            week.lastIsShortest -> if (today) R.string.day_sleep_week_last_shortest else R.string.day_sleep_week_that_shortest
+            week.lastIsLongest -> if (today) R.string.day_sleep_week_last_longest else R.string.day_sleep_week_that_longest
+            else -> null
+        }
+        return listOfNotNull(goal, last?.let(strings::get)).joinToString(" ")
+    }
+
+    private const val SECONDS_PER_MINUTE = 60L
+    private const val MINUTES_PER_HOUR = 60L
+
     /** One row of What shaped the score: its name, the reading behind it, its word, how full its bar is, and whether it's lit. */
     data class Factor(val name: String, val detail: String, val word: String, val fraction: Float, val off: Boolean)
 

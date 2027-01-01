@@ -1,144 +1,156 @@
 package org.openstrap.app.health
 
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.WeightRecord
-import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.time.TimeRangeFilter
-import androidx.health.connect.client.units.Mass
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.openstrap.app.data.db.BodyWeightRow
-import org.openstrap.app.data.db.OpenStrapDatabase
+import org.openstrap.app.data.WeightLog
+import org.openstrap.app.data.db.WeighIn
+import org.openstrap.app.data.settings.SettingsStore
 import org.openstrap.app.testing.inMemoryDb
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.Instant
+import java.io.File
+import java.time.ZoneOffset
 import kotlin.reflect.KClass
 
-/**
- * The logged weights as Health Connect sees them: one record per measurement under an id its own, kept across an edit so
- * a moved weight never shows twice, dropped with it, and only the user's own weights exported.
- */
+/** When weigh-ins are read from Health Connect, and which are written there. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class HealthConnectWeightTest {
-    private lateinit var db: OpenStrapDatabase
-    private val dao get() = db.healthDao()
-    private lateinit var exporter: HealthConnectExporter
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val storeScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val work = SupervisorJob()
+    private val file = File(context.cacheDir, "hcweight_${System.nanoTime()}.preferences_pb")
+    private val settings = SettingsStore.of(PreferenceDataStoreFactory.create(scope = storeScope) { file })
+    private val db = inMemoryDb()
+    private val log = WeightLog(db.healthDao(), settings, storeScope)
+    private var now = 1_794_555_060L
 
-    @Before fun open() {
-        db = inMemoryDb()
-        exporter = HealthConnectExporter(ApplicationProvider.getApplicationContext<Context>(), dao)
-    }
+    private inner class Source : HealthConnectWeight.Source {
+        var available = true
+        var granted = true
+        var fails: Exception? = null
+        var reads = 0
+        var records = listOf(FoundWeight("a", now - 100, 78.4f, "com.health.openscale"))
 
-    @After fun close() = db.close()
-
-    private val row = BodyWeightRow("abc", 1_792_000_000, 78.4f)
-
-    @Test fun `a logged weight becomes a record under its own id, in kilograms`() {
-        val record = exporter.weightRecord(row, version = 7)
-
-        assertEquals("openstrap:weight:abc", record.metadata.clientRecordId)
-        assertEquals(7L, record.metadata.clientRecordVersion)
-        assertEquals(Mass.kilograms(78.4), record.weight)
-        assertEquals(78.4, record.weight.inKilograms, 0.0001)
-        assertEquals(Instant.ofEpochSecond(row.timestamp), record.time)
-        assertEquals(exporter.weightClientId("abc"), record.metadata.clientRecordId)
-        // A weight the user typed in, not one an app measured.
-        assertEquals(Metadata.RECORDING_METHOD_MANUAL_ENTRY, record.metadata.recordingMethod)
-    }
-
-    @Test fun `a weight moved in time keeps its id, so it is updated and not doubled`() {
-        val moved = row.copy(timestamp = row.timestamp + 86_400, weightKg = 77.9f)
-        val first = exporter.weightRecord(row, version = 1)
-        val second = exporter.weightRecord(moved, version = 2)
-
-        assertEquals(first.metadata.clientRecordId, second.metadata.clientRecordId)
-        // Only the time and the version move on.
-        assertEquals(Instant.ofEpochSecond(moved.timestamp), second.time)
-        assertEquals(77.9, second.weight.inKilograms, 0.0001)
-        assertEquals(2L, second.metadata.clientRecordVersion)
-    }
-
-    @Test fun `a deleted weight is dropped from Health Connect by its client id`() = runTest {
-        val store = object : RecordStore {
-            val calls = mutableListOf<Pair<KClass<out Record>, List<String>>>()
-
-            override suspend fun insert(records: List<Record>) = Unit
-            override suspend fun ownRecords(type: KClass<out Record>, range: TimeRangeFilter): List<Record>? = null
-            override suspend fun deleteIds(type: KClass<out Record>, ids: List<String>) = Unit
-            override suspend fun deleteClientIds(type: KClass<out Record>, clientIds: List<String>) {
-                calls += type to clientIds
-            }
-            override suspend fun deleteRange(type: KClass<out Record>, range: TimeRangeFilter) = Unit
+        override fun isAvailable() = available
+        override suspend fun canRead() = granted
+        override suspend fun weights(from: Long, to: Long): List<FoundWeight> {
+            reads++
+            fails?.let { throw it }
+            return records
         }
-
-        store.dropWeight("abc")
-
-        // By client id and not by time: the record's time may have been edited since it was written.
-        assertEquals(listOf(WeightRecord::class to listOf("openstrap:weight:abc")), store.calls)
     }
 
-    @Test fun `only the weights the user logged are exported`() = runTest {
-        dao.insertBodyWeights(
-            listOf(
-                BodyWeightRow("manual", 1_000, 70f, BodyWeightRow.SOURCE_MANUAL),
-                BodyWeightRow("imported", 2_000, 71f, BodyWeightRow.SOURCE_HEALTH_CONNECT),
-                BodyWeightRow("manual2", 3_000, 69.5f, BodyWeightRow.SOURCE_MANUAL),
-            ),
-        )
+    private val source = Source()
+    private val weight = HealthConnectWeight(source, settings, log, CoroutineScope(Dispatchers.IO + work), "org.openstrap.app") { now }
 
-        val records = exporter.weights(0, 10_000, now = 42).map { it as WeightRecord }
-
-        assertEquals(listOf("openstrap:weight:manual", "openstrap:weight:manual2"), records.map { it.metadata.clientRecordId })
-        assertEquals(listOf(70.0, 69.5), records.map { it.weight.inKilograms })
-        assertEquals(listOf(42L, 42L), records.map { it.metadata.clientRecordVersion })
-        assertEquals(listOf(Instant.ofEpochSecond(1_000), Instant.ofEpochSecond(3_000)), records.map { it.time })
+    @After fun close() {
+        storeScope.cancel()
+        work.cancel()
+        db.close()
     }
 
-    @Test fun `a weight outside the range asked for is not exported`() = runTest {
-        dao.insertBodyWeights(
-            listOf(
-                BodyWeightRow("early", 1_000, 70f),
-                BodyWeightRow("inside", 2_000, 71f),
-            ),
-        )
-        assertEquals(listOf("openstrap:weight:inside"), exporter.weights(1_500, 10_000, now = 1).map { it.metadata.clientRecordId })
-        assertTrue(exporter.weights(5_000, 10_000, now = 1).isEmpty())
+    private suspend fun open() {
+        weight.appOpened()
+        work.children.toList<Job>().joinAll()
     }
 
-    @Test fun `weight records from Health Connect import with deterministic ids and source`() = runTest {
-        val own = exporter.weightRecord(BodyWeightRow("uuid-1", 1_792_000_000, 76.2f), version = 1)
-        val external = WeightRecord(
-            time = Instant.ofEpochSecond(1_792_100_000),
-            zoneOffset = java.time.ZoneOffset.UTC,
-            weight = Mass.kilograms(75.8),
-            metadata = Metadata.unknownRecordingMethod(),
+    @Test fun `nothing is read until it is switched on, then at most every 15 minutes`() = runTest {
+        open()
+        assertEquals(0, source.reads)
+        weight.turnOn()
+        assertEquals(78.4f, settings.profile.first().weightKg)
+        open()
+        assertEquals(1, source.reads)
+        now += 15 * 60
+        open()
+        assertEquals(2, source.reads)
+        assertEquals(now, settings.weightRead.first().lastRead)
+    }
+
+    @Test fun `the permission taken back turns it off and keeps what was read`() = runTest {
+        weight.turnOn()
+        source.granted = false
+        // Said at once, not after the next 15 minutes.
+        open()
+        val state = settings.weightRead.first()
+        assertFalse(state.on)
+        assertTrue(state.stopped)
+        assertEquals(1, log.entries.first().size)
+        source.granted = true
+        weight.turnOn()
+        assertFalse(settings.weightRead.first().stopped)
+    }
+
+    @Test fun `a failed read keeps the switch and the last time, and Health Connect away changes nothing`() = runTest {
+        weight.turnOn()
+        val last = settings.weightRead.first().lastRead
+        now += 3_600
+        source.fails = IllegalStateException("busy")
+        open()
+        assertEquals(true to last, settings.weightRead.first().let { it.on to it.lastRead })
+        source.available = false
+        source.granted = false
+        open()
+        assertTrue(settings.weightRead.first().on)
+        assertEquals(1, log.entries.first().size)
+    }
+
+    @Test fun `a restored weigh-in outlives the first reads, one read here goes with its record`() = runTest {
+        val restored = WeighIn("b", now - 5_000, 79f, WeighIn.HEALTH_CONNECT, "com.health.openscale", updatedAt = (now - 5_000) * 1000)
+        db.healthDao().upsertWeighIns(listOf(restored))
+        weight.turnOn()
+        source.records = emptyList()
+        now += 15 * 60
+        open()
+        assertEquals(listOf("b"), log.entries.first().map { it.id })
+    }
+
+    private class Store : RecordStore {
+        val written = mutableListOf<WeightRecord>()
+        val removed = mutableListOf<String>()
+        override suspend fun insert(records: List<Record>) { written += records.filterIsInstance<WeightRecord>() }
+        override suspend fun ownRecords(type: KClass<out Record>, range: TimeRangeFilter): List<Record>? = null
+        override suspend fun deleteIds(type: KClass<out Record>, ids: List<String>) = error("not by id")
+        override suspend fun deleteClientIds(type: KClass<out Record>, ids: List<String>) { removed += ids }
+        override suspend fun deleteRange(type: KClass<out Record>, range: TimeRangeFilter) = error("not by range")
+    }
+
+    @Test fun `only what was typed and changed since is written, and what was removed is taken out`() = runTest {
+        val entries = listOf(
+            WeighIn("old", 1_000, 80f, updatedAt = 10),
+            WeighIn("new", 2_000, 78.4f, updatedAt = 30),
+            WeighIn("gone", 3_000, 79f, updatedAt = 40, deleted = true),
+            WeighIn("scale", 4_000, 77f, WeighIn.HEALTH_CONNECT, "com.health.openscale", 50),
+            WeighIn("scale2", 4_000, 77f, WeighIn.HEALTH_CONNECT, "com.health.openscale", 50, deleted = true),
         )
-        val outOfRange = WeightRecord(
-            time = Instant.ofEpochSecond(1_792_200_000),
-            zoneOffset = java.time.ZoneOffset.UTC,
-            weight = Mass.kilograms(10.0),
-            metadata = Metadata.unknownRecordingMethod(),
-        )
-
-        val ownRow = exporter.weightRowFromRecord(own)!!
-        assertEquals("uuid-1", ownRow.id)
-        assertEquals(BodyWeightRow.SOURCE_MANUAL, ownRow.source)
-        assertEquals(76.2f, ownRow.weightKg, 0.001f)
-
-        val extRow = exporter.weightRowFromRecord(external)!!
-        assertTrue(extRow.id.startsWith("hc:"))
-        assertEquals(BodyWeightRow.SOURCE_HEALTH_CONNECT, extRow.source)
-        assertEquals(75.8f, extRow.weightKg, 0.001f)
-
-        assertEquals(null, exporter.weightRowFromRecord(outOfRange))
+        val store = Store()
+        val done = store.writeWeights(entries, after = 10) { ZoneOffset.UTC }
+        val r = store.written.single()
+        assertEquals("openstrap:weight:new" to 30L, r.metadata.clientRecordId to r.metadata.clientRecordVersion)
+        assertEquals(78.4, r.weight.inKilograms, 0.0)
+        assertEquals(listOf("openstrap:weight:gone"), store.removed)
+        assertEquals(1 to 40L, done.records to done.upTo)
+        // Copy now sends them all, and nothing new since leaves the mark where it was.
+        assertEquals(2, Store().writeWeights(entries, after = 0) { ZoneOffset.UTC }.records)
+        assertEquals(40L, Store().writeWeights(entries, after = 40) { ZoneOffset.UTC }.upTo)
     }
 }

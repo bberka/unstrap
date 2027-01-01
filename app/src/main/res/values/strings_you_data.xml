@@ -10,7 +10,7 @@
     <string name="you_backup_status_off">Off, zips in a folder you choose</string>
     <!-- The Automatic backup row when the last one failed. The reason is one of the you_backup_failure sentences. -->
     <!-- The Automatic backup row before the first backup. -->
-    <string name="you_backup_status_waiting">No backup yet</string>
+    <string name="you_backup_status_waiting">No backup yet, runs while charging</string>
     <!-- The Automatic backup row and the You page's Backup row. The time is "03:12", "Yesterday 03:12" or "Tue 20 Oct, 03:12". A phrase slot, 36 characters. -->
     <string name="you_backup_last">Last backup %1$s</string>
     <!-- The You page's Backup row when the last one failed (the Backup page says why). -->
@@ -65,8 +65,7 @@
     <string name="you_backup_now">Back up now</string>
     <!-- Under Back up now while it runs. -->
     <string name="you_backup_now_running">Backing up</string>
-    <string name="you_backup_now_note">Saves a zip in %1$s. %2$s</string>
-    <string name="you_backup_off_note">Turning it on asks you to choose a folder. unstrap saves a zip there on the schedule you pick. %1$s</string>
+    <string name="you_backup_off_note">Turning it on asks you to choose a folder. unstrap saves zips there.</string>
     <string name="you_backup_restore_note">Any unstrap zip works. It fills in what this phone is missing.</string>
     <string name="you_backup_save_copy">Save a copy</string>
     <string name="you_backup_save_copy_note">A zip saved where you choose. unstrap never deletes it.</string>
@@ -92,18 +91,31 @@
 
     <!-- The Health Connect page: its title, the auto copy switch and the rows under Any time. -->
     <string name="you_hc_title">Health Connect</string>
-    <!-- Under Auto copy to Health Connect while a copy is being written. -->
-    <string name="you_hc_copying">Copying the last 30 days</string>
     <string name="you_hc_auto">Auto copy to Health Connect</string>
     <string name="you_hc_copy_now">Copy now</string>
     <string name="you_hc_open">Open Health Connect</string>
     <string name="you_hc_open_note">Permissions and data</string>
     <!-- The note and button when the optional permissions (calories, breathing rate, VO2 max) are off: asks for just those. -->
     <string name="you_hc_calories_note">Calories, breathing rate, VO2 max and weight are left out until you allow them.</string>
-    <string name="you_hc_calories_offer">Allow calories, breathing rate, VO2 max and weight</string>
+    <string name="you_hc_calories_offer">Allow calories, VO2 max and more</string>
     <!-- The same two, on a phone whose Health Connect also takes skin temperature. -->
     <string name="you_hc_optional_skin_note">Calories, breathing rate, VO2 max, weight and skin temperature are left out until you allow them.</string>
     <string name="you_hc_optional_skin_offer">Allow skin temperature and more</string>
+    <!-- The switch that reads weigh-ins a scale's app wrote to Health Connect. -->
+    <string name="you_hc_weight">Use weight from Health Connect</string>
+    <string name="you_hc_weight_off">Off</string>
+    <!-- On, before its first read. -->
+    <string name="you_hc_weight_on">On</string>
+    <!-- On, with the last read. The time is "today at 07:33" or "on Tue 12 Oct". -->
+    <string name="you_hc_weight_last">Last read <xliff:g id="when" example="today at 07:33">%1$s</xliff:g></string>
+    <!-- The switch turned itself off because its permission was taken back. -->
+    <string name="you_hc_weight_stopped">Stopped, permission turned off</string>
+    <!-- Under the switch. -->
+    <string name="you_hc_weight_note">Read each time you open unstrap. Your newest weigh-in counts, typed or read.</string>
+    <!-- Under the switch once it stopped. -->
+    <string name="you_hc_weight_stopped_note">Weigh-ins already here stay. Turn it on to allow it again.</string>
+    <!-- What failed, before the reason (you_error_hc). -->
+    <string name="you_hc_weight_failed">Couldn\'t read weight from Health Connect</string>
     <!-- Where Health Connect is a Play Store app that's missing or out of date: the button, and why. -->
     <string name="you_hc_install">Install Health Connect</string>
     <string name="you_hc_install_note">On this phone Health Connect is an app from the Play Store. Install it to copy your data there.</string>
@@ -148,12 +160,41 @@
     <string name="you_error_hc_no_answer">Health Connect didn\'t answer. Try again.</string>
     <!-- Backup page banner (Halo) and the Health Connect page's note under Copy now and Restore. -->
     <string name="you_backup_banner_failed">Last backup failed</string>
-    <string name="you_hc_actions_note">Copy now sends the last 30 days. Restore brings back what unstrap saved there.</string>
+    <string name="you_hc_actions_note">Copy now sends the last 30 days and all the weights you typed. Restore brings back what unstrap saved there.</string>
     <string name="you_backup_failed_folder_gone">The folder is no longer available</string>
     <string name="you_backup_failed_permission">Can\'t reach the folder, choose it again</string>
     <string name="you_backup_failed_no_space">Not enough space on this phone</string>
     <string name="you_backup_failed_cant_write">Couldn\'t write to the folder</string>
-    <string name="you_backup_failed_other">Try again, or wait for tomorrow</string>
+    <string name="you_backup_failed_other">Try again, or wait for the next one</string>
+    <!-- A row on the Backup page and the title of its sheet. -->
+    <string name="you_backup_every">How often</string>
+    <!-- A How often choice. -->
+    <string name="you_backup_every_sync">After each sync</string>
+    <!-- A How often choice. -->
+    <string name="you_backup_every_day">Every day</string>
+    <!-- A How often choice. -->
+    <string name="you_backup_every_week">Every week</string>
+    <!-- Under After each sync. -->
+    <string name="you_backup_every_sync_line">Updates the day\'s file, at most every 15 min</string>
+    <!-- Under Every day and Every week. -->
+    <string name="you_backup_every_timed_line">While the phone charges</string>
+    <!-- A row on the Backup page and the title of its sheet: how many backups stay. -->
+    <string name="you_backup_keep">Keep</string>
+    <!-- A Keep choice: the newest backups, by number. -->
+    <string name="you_backup_keep_last">Last %1$d</string>
+    <!-- A Keep choice: no backup is deleted. -->
+    <string name="you_backup_keep_all">Everything</string>
+    <!-- Under the Keep choices. -->
+    <string name="you_backup_keep_note">One file a day. Older ones are deleted after the next backup, and other files are never touched.</string>
+    <!-- The Automatic backup row before the first backup, when it follows syncs. -->
+    <string name="you_backup_status_waiting_sync">No backup yet, runs after the next sync</string>
+    <!-- In the Keep sheet, when the choice picked would delete some. -->
+    <plurals name="you_backup_keep_going">
+        <item quantity="one">%1$d older backup is deleted after the next one.</item>
+        <item quantity="other">%1$d older backups are deleted after the next one.</item>
+    </plurals>
+    <string name="you_backup_now_note">Saves a zip in %1$s. %2$s</string>
+    <string name="you_hc_copying">Copying the last 30 days</string>
     <string name="you_backup_how_often">How often</string>
     <string name="you_backup_freq_on_sync">After each sync</string>
     <string name="you_backup_freq_15_minutes">Every 15 minutes</string>
@@ -164,10 +205,6 @@
     <string name="you_backup_freq_daily">Once a day</string>
     <string name="you_backup_frequency_note">Once a day waits until the phone is charging. The other choices wait only until the battery isn\'t low.</string>
     <string name="you_backup_cleanup">Clean up old backups</string>
-    <string name="you_backup_keep">Keep</string>
     <string name="you_backup_keep_value">Last %1$d</string>
     <string name="you_backup_keep_sheet">How many to keep</string>
-    <string name="you_backup_keep_note">Only unstrap backups are counted and deleted. Other files in the folder are never touched.</string>
-    <string name="you_backup_keep_last">Keeps the last %1$d.</string>
-    <string name="you_backup_keep_all">Keeps every backup.</string>
 </resources>

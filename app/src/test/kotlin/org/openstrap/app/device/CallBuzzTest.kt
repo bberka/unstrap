@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.openstrap.app.data.db.OpenStrapDatabase
+import org.openstrap.app.data.settings.CallBuzz
 import org.openstrap.app.data.settings.SettingsStore
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -23,7 +24,7 @@ class CallBuzzTest {
             val strap = StrapManager(context, SettingsStore(context), db.healthDao())
             // Not connected: a buzz normally fails with "not connected", so a silent return means it was dropped.
             assertTrue(runCatching { strap.buzz(listOf(200)) }.exceptionOrNull() is StrapCommandException)
-            runCatching { strap.startCallBuzz(pulsed = false) }
+            runCatching { strap.startCallBuzz(CallBuzz.STEADY) }
             assertTrue(runCatching { strap.buzz(listOf(200)) }.isSuccess)
             runCatching { strap.stopCallBuzz() }
             assertTrue(runCatching { strap.buzz(listOf(200)) }.exceptionOrNull() is StrapCommandException)

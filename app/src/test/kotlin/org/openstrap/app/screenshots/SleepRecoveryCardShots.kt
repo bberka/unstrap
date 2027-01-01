@@ -30,7 +30,7 @@ class SleepRecoveryCardShots : ScreenshotTest() {
         LazyColumn(Modifier.padding(Space.S16)) {
             item {
                 SleepPictureCard(
-                    MetricColors.sleepLight, "Breathing disturbances", null, onClick = {},
+                    "Breathing disturbances", onClick = {},
                     value = "0.3", unit = "an hour", tag = NewsTag("More than usual", goal = false), status = "Your normal 0.1",
                     picture = { m -> WeekOfDots(week, 0.0f..0.2f, MetricColors.sleepLight, PictureSize.Wide, m) },
                     modifier = Modifier.fillMaxWidth().gridSize(CardSize.Wide),

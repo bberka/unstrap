@@ -312,7 +312,7 @@ class WidgetSnapshot(
         val series = Summaries.heartRateSeries(hr, minutes)
         val heart = Summaries.bucketAverage(series).map { ChartPoint(it.first, it.second.toFloat()) }
         val resting = read("resting heart rate", null) { dao.restingHrOnce(today, today).firstOrNull()?.bpm }
-            ?: if (series.size >= RESTING_ESTIMATE_MINUTES) Summaries.estimateRestingHr(series) else null
+            ?: Summaries.restingHrFallback(series)
         return MomentWidgetInput(
             inputs = inputs,
             placed = WidgetRefresh.placedOverride ?: placed(),
@@ -364,9 +364,6 @@ class WidgetSnapshot(
          * read for it ([org.openstrap.app.data.RecoveryEngine.maxHeartRate]): nothing it shows depends on it.
          */
         private const val LIST_MAX_HR = 190
-
-        /** Our own resting estimate needs most of a day's minutes, as Today's. */
-        private const val RESTING_ESTIMATE_MINUTES = 6 * 60
     }
 }
 

@@ -1,18 +1,15 @@
 package org.openstrap.app.ui.glow.draw
 
 import androidx.compose.ui.graphics.Color
-import org.openstrap.app.ui.theme.Greys
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.openstrap.app.ui.glow.GlowLayout
-import org.openstrap.app.ui.glow.draw.SoftGlow
-import org.openstrap.app.ui.glow.draw.StrongGlow
 import org.openstrap.app.ui.theme.MetricColors
 
-/** The glow and edge light's shared spec (widgets spec 6.2): what the cards and a widget's background are drawn with. */
+/** The glow light's shared spec (widgets spec 6.2): what the cards and a widget's background are drawn with. */
 class LightSpecTest {
     private val density = 2.75f
     private val w = 358f * density
@@ -97,48 +94,5 @@ class LightSpecTest {
         assertEquals((0.06f * 255).toInt(), p.grainAlpha)
         assertEquals(Color.White.copy(alpha = GlowLayout.CardEdgeAlpha), p.hairline)
         assertEquals(0, glowPaint(GlowStyle(MetricColors.heart, grain = 0f), w, h, density).grainAlpha)
-    }
-
-    @Test fun `a usual edge card is lit softly from the bottom`() {
-        val e = edgePaint(edgeLight(EdgeStatus.Usual), MetricColors.steps, null, GlowMood.Day, w, h, density)
-        assertEquals(h, e.glow.y0, 0f)
-        assertEquals(h - SoftGlow.depth.value * density, e.glow.y1, 1e-3f)
-        assertEquals(0.70f, e.glow.colors.first().alpha, 1f / 255)
-        assertEquals(0f, e.glow.colors.last().alpha, 1f / 255)
-        assertEquals(Greys.Card, e.surface)
-        assertEquals(1f * density, e.hairlineWidth, 0f)
-    }
-
-    @Test fun `off your normal glows stronger, and the mood softens it`() {
-        val strong = edgePaint(edgeLight(EdgeStatus.Above), MetricColors.heart, null, GlowMood.Day, w, h, density)
-        assertEquals(0f, strong.glow.y0, 0f)
-        assertEquals(StrongGlow.depth.value * density, strong.glow.y1, 1e-3f)
-        assertEquals(0.90f, strong.glow.colors.first().alpha, 1f / 255)
-        val night = edgePaint(edgeLight(EdgeStatus.Above), MetricColors.heart, null, GlowMood.Night, w, h, density)
-        assertEquals(0.90f * 0.8f, night.glow.colors.first().alpha, 1f / 255)
-    }
-
-    @Test fun `each edge runs from its side`() {
-        val right = edgePaint(edgeLight(EdgeStatus.Usual, EdgeKind.Live), MetricColors.heart, null, GlowMood.Day, w, h, density)
-        assertEquals(w, right.glow.x0, 0f)
-        assertTrue(right.glow.x1 < w)
-        val left = edgePaint(edgeLight(EdgeStatus.Usual, EdgeKind.Earlier), MetricColors.readiness, null, GlowMood.Day, w, h, density)
-        assertEquals(Edge.Left, edgeLight(EdgeStatus.Usual, EdgeKind.Earlier).edge)
-        assertEquals(0f, left.glow.x0, 0f)
-        assertTrue(left.glow.x1 > 0f)
-    }
-
-    @Test fun `a level edge card fills across to its value`() {
-        val level = edgeLevel(0.5f)!!
-        val e = edgePaint(edgeLight(EdgeStatus.Usual, EdgeKind.Level), MetricColors.load, level, GlowMood.Day, w, h, density)
-        assertEquals(0f, e.glow.x0, 0f)
-        assertEquals(w, e.glow.x1, 0f)
-        assertEquals(0.5f, e.glow.stops!![1], 1e-6f)
-        assertEquals(0.46f, e.glow.colors[0].alpha, 1f / 255)
-        assertEquals(0.30f, e.glow.colors[1].alpha, 1f / 255)
-        assertEquals(0f, e.glow.colors.last().alpha, 1f / 255)
-        // An empty level still shows where it fills from.
-        assertEquals(EDGE_MIN_LEVEL, edgeLevel(0f))
-        assertNull(edgeLevel(null))
     }
 }

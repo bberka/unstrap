@@ -30,7 +30,7 @@ class MigrationChainTest {
     @Test fun `every exported version opens at the current one`() = runTest {
         val versions = SourceTree.schemas.listFiles()!!.filter { it.extension == "json" }.map { it.nameWithoutExtension.toInt() }.sorted()
         assertEquals((1..current).toList(), versions)
-        assertEquals(33, current)
+        assertEquals(34, current)
         for (v in 1 until current) {
             val db = harness.open(harness.create(v))
             // Any read opens it, running the migrations and Room's check of the result.
@@ -63,6 +63,15 @@ class MigrationChainTest {
         // A day key from then (the local midnight of 2 January 1970 in UTC) becomes that date.
         assertEquals(listOf(RestingHeartRate(LocalDate.of(1970, 1, 2), 55)), dao.restingHrOnce(LocalDate.EPOCH, LocalDate.of(1970, 1, 3)))
         assertEquals(setOf(0L, 8L), dao.hoursWithData(0, 100_000).first().toSet())
+    }
+
+    @Test fun `version 34 starts with an empty weight log and leaves the rows`() = runTest {
+        val dao = harness.open(harness.create(33) { execSQL("INSERT INTO spo2 (timestamp, percent) VALUES (3000, 97)") }).healthDao()
+        assertEquals(emptyList<WeighIn>(), dao.weighInsAll())
+        assertEquals(listOf(Spo2Sample(3000, 97)), dao.spo2Once(0, 5000))
+        val entry = WeighIn("a", 1000, 78.4f)
+        dao.upsertWeighIns(listOf(entry))
+        assertEquals(listOf(entry), dao.weighInsOnce())
     }
 
     @Test fun `version 27 adds the end indices and leaves the rows`() = runTest {

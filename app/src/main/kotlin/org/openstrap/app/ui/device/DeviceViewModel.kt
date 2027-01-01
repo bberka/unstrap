@@ -25,7 +25,8 @@ import org.openstrap.app.ble.FoundDevice
 import org.openstrap.app.data.BackupRepository
 import org.openstrap.app.data.BackupResult
 import org.openstrap.app.data.catching
-import org.openstrap.app.data.settings.BackupFrequency
+import org.openstrap.app.data.settings.BackupEvery
+import org.openstrap.app.data.settings.BackupKeep
 import org.openstrap.app.data.settings.BuzzPattern
 import org.openstrap.app.data.settings.MoveReminderSettings
 import org.openstrap.app.data.settings.PairedDevice
@@ -68,6 +69,7 @@ class DeviceViewModel(
     private val autoBackup: AutoBackup,
     private val healthConnect: HealthConnectExporter,
     private val autoHealthConnect: HealthConnectAutoSync,
+    private val healthConnectWeight: org.openstrap.app.health.HealthConnectWeight,
     private val sampleData: suspend () -> Unit,
 ) : ViewModel() {
     /** The words of its messages, in res/values/strings_you_*.xml. Read on each use, so they follow the app's language. */
@@ -256,7 +258,7 @@ class DeviceViewModel(
 
     /**
      * Automatic backup into the folder [uri] the user just picked: keeps the right to write there across restarts, lets
-     * go of the folder before, starts the daily backup and makes the first one now.
+     * go of the folder before, schedules the backup and makes the first one now.
      */
     fun chooseBackupFolder(uri: Uri) = viewModelScope.launch {
         if (!autoBackup.chooseFolder(uri)) {
@@ -266,19 +268,23 @@ class DeviceViewModel(
         backUpNow(quiet = true)
     }
 
+    fun setBackupEvery(every: BackupEvery) = viewModelScope.launch { autoBackup.setEvery(every) }
+
+    fun setBackupKeep(keep: BackupKeep) = viewModelScope.launch { settings.setBackupKeep(keep) }
+
+    /** What's in the backup folder, read as the Keep sheet opens. */
+    private val _backupFolder = MutableStateFlow(BackupFolder())
+    val backupFolder = _backupFolder.asStateFlow()
+
+    fun readBackupFolder() = viewModelScope.launch {
+        val (names, today) = autoBackup.folderFiles()
+        _backupFolder.value = BackupFolder(names, today)
+    }
+
     /** Stops automatic backup and lets go of its folder. The backups already there stay. */
     fun turnOffBackup() = viewModelScope.launch { autoBackup.turnOff() }
 
-    /** How often automatic backup runs. */
-    fun setBackupFrequency(frequency: BackupFrequency) = viewModelScope.launch { autoBackup.setFrequency(frequency) }
-
-    /** Whether older backups are deleted after each new one. */
-    fun setBackupCleanup(on: Boolean) = viewModelScope.launch { autoBackup.setCleanup(on) }
-
-    /** How many of the newest backups cleanup keeps. */
-    fun setBackupKeep(keep: Int) = viewModelScope.launch { autoBackup.setKeep(keep) }
-
-    /** One backup now, the daily one's way. During a workout it waits for the end instead. [quiet] says only a failure. */
+    /** One backup now, the automatic one's way. During a workout it waits for the end instead. [quiet] says only a failure. */
     fun backUpNow(quiet: Boolean = false) = viewModelScope.launch {
         if (_backingUp.value) return@launch
         _backingUp.value = true
@@ -306,9 +312,7 @@ class DeviceViewModel(
     fun exportHealthConnect() = viewModelScope.launch {
         if (!_healthConnectCopying.compareAndSet(expect = false, update = true)) return@launch
         _message.value = catching {
-            val now = System.currentTimeMillis() / 1000
-            val n = healthConnect.export(now - 30L * 24 * 3600, now)
-            settings.setHealthConnectSynced(now)
+            val n = autoHealthConnect.copyNow()
             strings.plural(R.plurals.you_hc_wrote, n, n)
         }.getOrElse { failed("health connect export", it, ErrorCopy.healthConnect(strings.get(R.string.you_hc_write_failed), it)) }
         _healthConnectCopying.value = false
@@ -333,6 +337,18 @@ class DeviceViewModel(
             failed("health connect auto sync", it, ErrorCopy.healthConnect(strings.get(R.string.you_hc_auto_failed), it))
         }
         _healthConnectCopying.value = false
+    }
+
+    /** Reading weigh-ins from Health Connect, for its switch. */
+    val weightRead: StateFlow<org.openstrap.app.data.settings.WeightRead> =
+        settings.weightRead.stateIn(viewModelScope, SharingStarted.Eagerly, org.openstrap.app.data.settings.WeightRead())
+
+    /** The weight switch. On is called once the permission is granted, and reads the last 30 days at once. */
+    fun setWeightRead(on: Boolean) = viewModelScope.launch {
+        if (!on) { healthConnectWeight.turnOff(); return@launch }
+        catching { healthConnectWeight.turnOn() }.onFailure {
+            _message.value = failed("health connect weight", it, ErrorCopy.healthConnect(strings.get(R.string.you_hc_weight_failed), it))
+        }
     }
 
     /** The You page opened: auto sync turns off, saying why, if Health Connect or its permissions went away. */

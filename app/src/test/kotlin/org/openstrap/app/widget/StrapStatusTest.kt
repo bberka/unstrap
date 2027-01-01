@@ -10,12 +10,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Widgets spec 5: each state, the order they win in, the 15% and 3 hour edges, and the words. */
+/** Widgets spec 5: each state, the order they win in, the 15% and 7 hour edges, and the words. */
 class StrapStatusTest {
     private val zone: ZoneId = ZoneOffset.UTC
     private val now = LocalDate.of(2026, 10, 23).atTime(12, 0).atZone(zone).toEpochSecond()
     private val fresh = now - 600
-    private val old = now - 4 * 3600
+    private val old = now - 8 * 3600
 
     @Test fun `all well shows nothing`() {
         assertNull(strapStatus(paired = true, battery = 80, charging = false, lastSync = fresh, now = now))
@@ -41,9 +41,9 @@ class StrapStatusTest {
         assertNull(strapStatus(true, null, false, fresh, now))
     }
 
-    @Test fun `the sync line holds past 3 hours, not at them`() {
-        assertNull(strapStatus(true, 80, false, now - 3 * 3600, now))
-        assertEquals(StrapStatus.StaleSync(now - 3 * 3600 - 1), strapStatus(true, 80, false, now - 3 * 3600 - 1, now))
+    @Test fun `the sync line holds past 7 hours, not at them`() {
+        assertNull(strapStatus(true, 80, false, now - 7 * 3600, now))
+        assertEquals(StrapStatus.StaleSync(now - 7 * 3600 - 1), strapStatus(true, 80, false, now - 7 * 3600 - 1, now))
         assertNull(strapStatus(true, 80, false, null, now))
     }
 

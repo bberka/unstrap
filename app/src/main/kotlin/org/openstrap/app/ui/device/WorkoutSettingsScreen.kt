@@ -3,13 +3,7 @@
 package org.openstrap.app.ui.device
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -19,10 +13,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,8 +24,8 @@ import org.openstrap.app.data.settings.AskToEnd
 import org.openstrap.app.data.settings.AskToEndGroup
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.ui.alarms.Wheel
+import org.openstrap.app.ui.alarms.WheelBand
 import org.openstrap.app.ui.glow.ButtonPair
-import org.openstrap.app.ui.glow.GlowLayout
 import org.openstrap.app.ui.glow.GlowType
 import org.openstrap.app.ui.glow.HaloNote
 import org.openstrap.app.ui.glow.HaloPageHeader
@@ -46,7 +38,6 @@ import org.openstrap.app.ui.glow.PageVariant
 import org.openstrap.app.ui.glow.RowLine
 import org.openstrap.app.ui.glow.RowTrail
 import org.openstrap.app.ui.glow.SwitchRow
-import org.openstrap.app.ui.theme.Greys
 import org.openstrap.app.ui.theme.Space
 import org.openstrap.app.ui.workout.HeartZonesCopy
 
@@ -182,28 +173,20 @@ private fun AskToEndSheet(title: String, minutes: Int?, onSave: (Int?) -> Unit, 
             )
         },
     ) {
-        Box(Modifier.fillMaxWidth().padding(vertical = Space.S4), contentAlignment = Alignment.Center) {
-            Box(Modifier.fillMaxWidth().height(WheelBand).clip(GlowLayout.TileShape).background(Greys.Control))
-            Row(
-                Modifier.fillMaxWidth().semantics { contentDescription = wheelName },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.S16, Alignment.CenterHorizontally),
-            ) {
-                Wheel(
-                    choices, picked, { picked = it }, { if (it == AskToEnd.OFF) off else it.toString() },
-                    Modifier.width(WheelWidth),
-                )
-                Text(
-                    stringResource(R.string.you_unit_min),
-                    Modifier.alpha(if (picked == AskToEnd.OFF) 0f else 1f),
-                    color = GlowType.noteColor, style = GlowType.body,
-                )
-            }
+        WheelBand {
+            Wheel(
+                choices, picked, { picked = it }, { if (it == AskToEnd.OFF) off else it.toString() },
+                Modifier.width(WheelWidth).semantics { contentDescription = wheelName },
+            )
+            Text(
+                stringResource(R.string.you_unit_min),
+                Modifier.padding(start = Space.S16).alpha(if (picked == AskToEnd.OFF) 0f else 1f),
+                color = GlowType.noteColor, style = GlowType.body,
+            )
         }
         HaloNote(AskToEndCopy.sheetNote(picked.takeIf { it != AskToEnd.OFF }))
     }
 }
 
-/** The band behind the chosen minute, as the time wheels' (HaloQuietHoursSheet board), and the wheel's width. */
-private val WheelBand = 64.dp
+/** The wheel's width. */
 private val WheelWidth = 96.dp

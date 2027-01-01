@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,12 +60,17 @@ internal fun ZoneRow(
     title, modifier, lead = RowLead.pip(color), value = bpm, trail = { RowTrail.Chevron() }, onClick = onClick, divider = divider,
 )
 
-/** A radio row: the [name] and a ring that fills white when [picked]. The row is the radio button to a screen reader. */
+/**
+ * A radio row: the [name], an optional [line] under it, and a ring that fills white when [picked]. The row is the radio
+ * button to a screen reader.
+ */
 @Composable
 internal fun ChoiceRow(
     name: String, picked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, divider: Boolean = true,
+    line: String? = null,
 ) = HaloRow(
     name, modifier, titleLines = 2,
+    line = line?.let { { RowLine(it) } },
     trail = { RowTrail.Radio(picked) },
     onClick = onClick, role = Role.RadioButton,
     tapModifier = Modifier.semantics { this.selected = picked; this.role = Role.RadioButton },

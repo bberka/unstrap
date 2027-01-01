@@ -1,5 +1,6 @@
 package org.openstrap.app.widget
 
+import org.openstrap.app.presentation.DayWords
 import org.openstrap.app.R
 import org.openstrap.app.data.Recovery
 import org.openstrap.app.data.RecoveryResult
@@ -9,7 +10,6 @@ import org.openstrap.app.presentation.Metric
 import org.openstrap.app.presentation.TabCopy
 import org.openstrap.app.presentation.TodayCopy
 import java.time.LocalDate
-import java.time.format.TextStyle
 import java.util.Locale
 
 /**
@@ -100,7 +100,6 @@ data class RecoveryWidgetModel(
 
     companion object {
         val TITLE: String get() = Strings.app.get(R.string.widget_recovery_name)
-        val THIS_MORNING: String get() = Strings.app.get(R.string.system_widget_recovery_this_morning)
         val YESTERDAY: String get() = Strings.app.get(R.string.system_widget_recovery_yesterday)
 
         /** A figure the night didn't give. */
@@ -129,7 +128,7 @@ data class RecoveryWidgetModel(
 
         private fun scored(d: RecoveryDay, note: String, locale: Locale, strings: Strings): RecoveryWidgetModel {
             val week = d.week.takeIf { w -> w.count { it.second != null } >= 2 }.orEmpty().mapIndexed { i, (day, score) ->
-                RecoveryWeekDay(day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale), score, i == d.week.lastIndex)
+                RecoveryWeekDay(DayWords.weekdayNarrow(day, locale), score, i == d.week.lastIndex)
             }
             return RecoveryWidgetModel(
                 date = d.date,
@@ -202,9 +201,6 @@ object RecoveryLayout {
 
     /** The Large's week of dots, on its own row: each day's column at its widest, dp. */
     const val LARGE_DOTS_COLUMN_DP = 40f
-
-    /** Each day's bar as a share of a full 100, null where the day has no score. */
-    fun barValues(week: List<RecoveryWeekDay>): List<Float?> = week.map { d -> d.score?.let { it.coerceIn(0, 100) / 100f } }
 
     /* ------------------------------------------- Fitting ------------------------------------------- */
 

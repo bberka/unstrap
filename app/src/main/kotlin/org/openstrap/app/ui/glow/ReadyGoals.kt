@@ -25,7 +25,7 @@ import org.openstrap.app.ui.workout.StartCopy
  * Heart rate zones page ([onYourZones]). [gps] says the distance comes from GPS rather than steps; [lastPace] is last
  * time's seconds a km.
  */
-@Suppress("UnstableCollections", "ComposeUnstableCollections", "LongParameterList")
+@Suppress("LongParameterList")
 @Composable
 internal fun CardioGoal(
     type: Int,

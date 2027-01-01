@@ -131,7 +131,7 @@ class StartCopyTest {
         val reps = org.openstrap.app.data.Structure.Reps(400, null, 90, 6)
         val all = listOf(
             StartCopy.noGoalNote(true), StartCopy.distanceNote(7500), StartCopy.ZONE_NOTE, StartCopy.intervalsNote(reps),
-            StartCopy.ASK_TO_END_NOTE, StartCopy.indoorLine(8), StartCopy.indoorLine(2), StartCopy.outdoorNote(6f),
+            StartCopy.indoorLine(8), StartCopy.indoorLine(2), StartCopy.outdoorNote(6f),
             HeartZonesCopy.NOTE, HeartZonesCopy.SET_NOTE, HeartZonesCopy.edgesNote(0), HeartZonesCopy.edgesNote(4),
             HeartZonesCopy.source(org.openstrap.app.data.MaxHeartRate(190, org.openstrap.app.data.MaxHeartRate.Source.Guess)),
             StartCopy.OPEN_SETS_NOTE, StartCopy.endRestNote(110), StartCopy.LOG_SETS_NOTE, StartCopy.HIIT_FREE_NOTE,

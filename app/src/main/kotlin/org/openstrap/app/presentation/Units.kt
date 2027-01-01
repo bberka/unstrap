@@ -18,7 +18,7 @@ import kotlin.math.roundToLong
 
 /**
  * How the app writes a unit, one style each, as decided at the wave 3 design gate
- * (docs/audits/2026-11-02-wave3-format-choices.md, all ten recommendations approved on 2026-11-02):
+ * (all ten choices approved on 2026-11-02):
  *
  * 1. Distance. A workout shows 2 decimals ("5.21 km"), a day's total 1 ("5.2 km"). Under 1 km it's metres ("820 m"),
  *    under 10 m nothing. The decimal mark follows the phone's language, except in the dot font, which keeps the dot.

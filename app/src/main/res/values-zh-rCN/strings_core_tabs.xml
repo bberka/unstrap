@@ -43,7 +43,6 @@
     <string name="core_tab_charge_recharged">恢复</string>
     <string name="core_tab_charge_drained">已消耗</string>
     <string name="core_tab_charge_first_night">度过首晚后即可开启精力。睡眠能为你补充精力。</string>
-    <string name="core_tab_charge_waiting">手环记录几小时心率后显示精力。</string>
     <string name="core_tab_charge_now">当前</string>
     <string name="core_tab_charge_used">醒来后已消耗 %1$d</string>
     <string name="core_tab_charge_up">醒来后已恢复 %1$d</string>

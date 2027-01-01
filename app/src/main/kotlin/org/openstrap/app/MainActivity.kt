@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.openstrap.app.device.BlePermissions
+import org.openstrap.app.shortcuts.AppShortcutPublisher
 import org.openstrap.app.device.ConnectionState
 import org.openstrap.app.device.WorkoutLocation
 import org.openstrap.app.device.WorkoutState
@@ -106,6 +107,7 @@ import org.openstrap.app.ui.root.rememberPairingStage
 import org.openstrap.app.ui.root.rememberPermissionGates
 import org.openstrap.app.ui.root.rememberPreviewedDay
 import org.openstrap.app.ui.root.rememberShownDay
+import org.openstrap.app.ui.root.SyncSkippedToast
 import org.openstrap.app.ui.root.rememberStrapHeader
 import org.openstrap.app.ui.root.rememberTodayMoment
 import org.openstrap.app.ui.root.tabItems
@@ -180,6 +182,8 @@ class MainActivity : ComponentActivity() {
         (application as OpenStrapApp).container.companion.refresh()
         // Call and notification access may have been granted in system settings meanwhile.
         (application as OpenStrapApp).container.phoneAlerts.refresh()
+        // A weigh-in on a scale reaches unstrap here, as the app is opened.
+        (application as OpenStrapApp).container.healthConnectWeight.appOpened()
         // Debug extras only: the real launch extras are read once, in onCreate and onNewIntent.
         handleDebugIntent(previews)
     }
@@ -201,6 +205,7 @@ class MainActivity : ComponentActivity() {
      * notification its metric's screen for its day.
      */
     private fun showWorkoutFromIntent() {
+        AppShortcutPublisher.reportUsed(this, intent)
         // The Moment widget: Today as it is now, never a forced moment.
         if (intent.getStringExtra(EXTRA_MOMENT) == MOMENT_NOW) {
             intent.removeExtra(EXTRA_MOMENT)
@@ -234,6 +239,10 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra(EXTRA_READY_SPORT)
             navRequests.send(NavRequest.OpenReady(ready))
         }
+        if (intent.getBooleanExtra(EXTRA_SYNC_NOW, false)) {
+            intent.removeExtra(EXTRA_SYNC_NOW)
+            syncFromShortcut()
+        }
         if (intent.getBooleanExtra(EXTRA_READY_PICK, false)) {
             intent.removeExtra(EXTRA_READY_PICK)
             navRequests.send(NavRequest.OpenChoose)
@@ -243,9 +252,25 @@ class MainActivity : ComponentActivity() {
         navRequests.send(NavRequest.ShowWorkout)
     }
 
+    /**
+     * The Sync now shortcut: the Strap page's Sync now. Connected it syncs, away it reconnects as the app does in the
+     * background (a Disconnect the user tapped holds), and connecting syncs on its own. The Strap page shows how it goes.
+     */
+    private fun syncFromShortcut() {
+        val strap = (application as OpenStrapApp).container.strap
+        when {
+            strap.connection.value is org.openstrap.app.device.ConnectionState.Connected -> strap.syncNow()
+            org.openstrap.app.device.BlePermissions.granted(this) -> strap.backgroundConnect()
+        }
+        navRequests.send(NavRequest.OpenStrap)
+    }
+
     companion object {
         const val EXTRA_SHOW_WORKOUT = "show_workout"
         const val EXTRA_READY_SPORT = "ready_sport"
+
+        /** True syncs the strap now, as the Strap page's Sync now does: the app icon's Sync now shortcut. */
+        const val EXTRA_SYNC_NOW = "sync_now"
 
         /** True opens Ready on the sport picker, as All sports does: the Start widget's All sports. */
         const val EXTRA_READY_PICK = "ready_pick"
@@ -369,6 +394,7 @@ private fun AppRoot(
         day, previewed.recovery, previewed.recoveryFailure, running != null, forced, workoutsVm, onNewDay = dayVm::select,
     )
     val strap = rememberStrapHeader(strapFacts, day, preview)
+    SyncSkippedToast(container.strap.syncSkipped)
     val shown = rememberShownDay(previewed, rootVm, today.clockDate, strap.now, preview, dataPreview)
     val histories = remember(container) {
         Histories { m, from, to -> container.health.daily(m, from, to) }

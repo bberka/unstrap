@@ -7,10 +7,12 @@ package org.openstrap.app.ui.device
  */
 internal object PageRowKeys {
     const val PROFILE = "Profile"
+    const val WEIGHT = "Weight"
     const val HEART_ZONES = "Heart rate zones"
     const val GOALS_AND_BESTS = "Goals and bests"
     const val WORKOUTS = "Workouts"
     const val APPEARANCE = "Appearance"
+    const val APP_SHORTCUTS = "App icon shortcuts"
     const val HEALTH_CONNECT = "Health Connect"
     const val BACKUP = "Backup"
     const val LOCAL_SERVER = "Local server"

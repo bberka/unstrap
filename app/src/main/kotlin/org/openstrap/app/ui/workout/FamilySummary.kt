@@ -16,7 +16,6 @@ import org.openstrap.app.data.db.AppWorkoutRound
 import org.openstrap.app.data.db.AppWorkoutSet
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.presentation.DayWords
-import org.openstrap.app.presentation.LoadBand
 import org.openstrap.app.presentation.TimeOfDay
 import org.openstrap.app.presentation.Units
 import org.openstrap.app.presentation.WorkoutCopy
@@ -45,21 +44,24 @@ object FamilySummary {
     /**
      * "This morning, 07:12", "Today, 18:40" (the afternoon), "This evening, 19:05", "Yesterday, 07:12"; another day by
      * [DayWords.relative]: "Saturday 10:00", "Tue 21 Oct 10:00". The time follows the phone's 12 or 24 hour setting.
+     * [midLine] is for after other words on the line: "this evening, 19:05"; a weekday keeps its capital.
      */
     fun whenLine(
         start: Long, now: Long, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault(),
         use24Hour: Boolean = org.openstrap.app.presentation.ClockSetting.use24Hour, strings: Strings = Strings.app,
+        midLine: Boolean = false,
     ): String {
+        fun word(res: Int, clock: String) = strings.format(res, clock).let { if (midLine) it.replaceFirstChar(Char::lowercase) else it }
         val t = Instant.ofEpochSecond(start).atZone(zone)
         val clock = TimeOfDay.format(start, zone, use24Hour, locale)
         val today = Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
         return when (t.toLocalDate()) {
             today -> when (t.hour) {
-                in 4..11 -> strings.format(R.string.workout_summary_when_morning, clock)
-                in 17..23 -> strings.format(R.string.workout_summary_when_evening, clock)
-                else -> strings.format(R.string.workout_summary_when_today, clock)
+                in 4..11 -> word(R.string.workout_summary_when_morning, clock)
+                in 17..23 -> word(R.string.workout_summary_when_evening, clock)
+                else -> word(R.string.workout_summary_when_today, clock)
             }
-            today.minusDays(1) -> strings.format(R.string.workout_summary_when_yesterday, clock)
+            today.minusDays(1) -> word(R.string.workout_summary_when_yesterday, clock)
             else -> strings.format(R.string.workout_summary_when_day, DayWords.relative(t.toLocalDate(), today, locale), clock)
         }
     }
@@ -225,14 +227,6 @@ object FamilySummary {
             strings.format(R.string.workout_summary_held, to)
         }
 
-    /** [settledLine] as the share card says it: "Heart settled 96 to 66", or "Heart held near 72". */
-    fun settledShort(from: Int, to: Int, strings: Strings = Strings.app): String =
-        if (settledDrop(from, to) != null) {
-            strings.format(R.string.workout_summary_settled_short, from, to)
-        } else {
-            strings.format(R.string.workout_summary_held_short, to)
-        }
-
     /**
      * A game's [periods] from its rounds, named as the live screen names them out of the [of] it was set up with
      * ([StartCopy.periodName]: "1st half", "3rd quarter", "Period 2"), so a game ended early keeps its periods' names.
@@ -275,9 +269,6 @@ object FamilySummary {
             else -> strings.get(R.string.workout_summary_game_kept_up)
         }
     }
-
-    /** Each zone's time on the zone strip, to the nearest minute, and a minute for any time under one. */
-    fun zoneMinutes(zones: List<Int>): List<Int> = zones.map { s -> if (s <= 0) 0 else Math.round(s / 60.0).toInt().coerceAtLeast(1) }
 
     /**
      * The heart rate as [points] evenly spaced values from [readings] (time, bpm), each the average of its stretch and
@@ -351,29 +342,6 @@ object FamilySummary {
         val days = starts.map { Instant.ofEpochSecond(it).atZone(zone).toLocalDate() }.toSet()
         return (0L until 7L).map { first.plusDays(it).let { d -> d to (d in days) } }
     }
-
-    /** "Load, hard" style label for the game hero's figure: Load and how it compares with your usual. */
-    fun loadLabel(load: Int, usual: Float?, strings: Strings = Strings.app): String = strings.get(
-        when (loadBand(load, usual)) {
-            LoadBand.Above -> R.string.workout_summary_load_label_hard
-            LoadBand.Below -> R.string.workout_summary_load_label_light
-            else -> R.string.workout_summary_load_label
-        },
-    )
-
-    /** The game's share card line, the number in: "Load 120, hard", "Load 80". */
-    fun loadLine(load: Int, usual: Float?, strings: Strings = Strings.app): String = strings.format(
-        when (loadBand(load, usual)) {
-            LoadBand.Above -> R.string.workout_summary_load_line_hard
-            LoadBand.Below -> R.string.workout_summary_load_line_light
-            else -> R.string.workout_summary_load_line
-        },
-        load,
-    )
-
-    /** How [load] compares with your [usual]: above it reads hard, below it light. */
-    private fun loadBand(load: Int, usual: Float?): LoadBand? =
-        org.openstrap.app.presentation.TodayCopy.loadStatus(load.toFloat(), usual, endOfDay = true)
 
     /** Whether [a] is a run whose distance came from GPS, the only one whose pace means something. */
     fun gpsDistance(meters: Float?, fromSteps: Boolean): Float? = meters?.takeIf { !fromSteps && it > 0f }

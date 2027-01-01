@@ -11,7 +11,7 @@ import org.openstrap.protocol.hexToBytes
 class ChunksTest {
     @Test
     fun singleChunkMatchesSpecExample() {
-        // docs/protocol/01 §2.4: services-list request.
+        // docs/protocol.md, "Connecting": the endpoint list request.
         val chunks = buildChunks(endpoint = 0, sessionId = 0, data = byteArrayOf(3), plainLength = 1, encrypted = false, payloadMtu = 20)
         assertEquals(1, chunks.size)
         assertArrayEquals("030700000001000000000003".hexToBytes(), chunks[0])

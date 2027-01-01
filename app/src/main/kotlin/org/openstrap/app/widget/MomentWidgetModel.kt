@@ -1,11 +1,13 @@
 package org.openstrap.app.widget
 
+import org.openstrap.app.presentation.StartSport
 import androidx.compose.ui.graphics.Color
 import org.openstrap.app.R
 import org.openstrap.app.data.Moment
 import org.openstrap.app.data.MomentInputs
 import org.openstrap.app.data.MomentLead
 import org.openstrap.app.data.Recovery
+import org.openstrap.app.data.SleepHistory
 import org.openstrap.app.data.WidgetKind
 import org.openstrap.app.data.momentLead
 import org.openstrap.app.i18n.Strings
@@ -32,7 +34,6 @@ import org.openstrap.app.ui.glow.draw.heroStyle
 import org.openstrap.app.ui.theme.MetricColors
 import org.openstrap.app.presentation.TimeOfDay
 import java.time.Instant
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
@@ -45,7 +46,7 @@ import java.time.temporal.ChronoUnit
 
 /** Energy as the widget reads it, from the day's [Recovery.ChargeDay]. */
 data class MomentEnergy(
-    /** Energy now, whole, as the Charge detail's headline ([chargeShown]); null before the first night. */
+    /** Energy now, whole, as the Charge detail's headline ([chargeShown]); null before the first night or with the strap off. */
     val now: Int?,
     val atWake: Int?,
     val recharged: Int,
@@ -61,7 +62,7 @@ data class MomentEnergy(
                 now = c.latest?.takeIf { anchored }?.let(::chargeShown),
                 atWake = c.atWake?.takeIf { anchored }?.toInt(),
                 recharged = c.recharged.toInt(),
-                drained = c.drainedExercise + c.drainedStress + c.drainedLiving,
+                drained = c.drained,
                 anchored = anchored,
                 points = c.points,
             )
@@ -198,7 +199,6 @@ data class MomentWidgetModel(
         const val TICK_MINUTES = 5L
 
         val ENERGY_LEFT: String get() = Strings.app.get(R.string.system_widget_moment_energy_left)
-        val LEFT: String get() = Strings.app.get(R.string.system_widget_moment_left)
 
         /**
          * The widget at [now]: the moment [org.openstrap.app.data.MomentResolver] gives for the [input] (or a
@@ -260,9 +260,6 @@ data class MomentWidgetModel(
             val m = minute.epochSecond / 60
             return minute.plusSeconds((TICK_MINUTES - Math.floorMod(m, TICK_MINUTES)) * 60)
         }
-
-        /** Minutes on a clock that starts at noon, so the night runs on past midnight (as [TodayCopy.bedtimeIn]). */
-        private fun afterNoon(t: LocalTime): Int = Math.floorMod(t.toSecondOfDay() / 60 - 720, 1440)
 
         /** "Slept 7 h 40." split into its sentences: the whole, then each alone, longest first. */
         internal fun shorter(sentence: String): List<String> {
@@ -456,7 +453,7 @@ data class MomentWidgetModel(
             val light = MomentLight(MetricColors.sleepDeep, LightAngle.Below)
             val bedtime = bed?.let { strings.format(R.string.system_widget_moment_bedtime, TimeOfDay.format(it)) }
             val clock = now.atZone(zone).toLocalTime()
-            val left = bed?.let { afterNoon(it) - afterNoon(clock) }?.takeIf { it > 0 }
+            val left = bed?.let { SleepHistory.minutesAfterNoon(it) - SleepHistory.minutesAfterNoon(clock) }?.takeIf { it > 0 }
             if (left == null) {
                 return energyModel(lead, name, mood, listOfNotNull(bedtime), shorter(daySentence()), light, dayHeartChart(), tick = null)
             }
@@ -490,7 +487,11 @@ data class MomentWidgetModel(
                 shortWords = listOf(strings.get(R.string.system_widget_moment_left)),
                 figures = if (now == null) emptyList() else figures,
                 sentences = sentences,
-                waiting = if (now == null) AFTER_FIRST_NIGHT else null,
+                waiting = when {
+                    now != null -> null
+                    energy?.anchored == true -> RecoveryWidgetModel.NO_READING
+                    else -> AFTER_FIRST_NIGHT
+                },
                 start = null, startLabel = null, recording = null,
                 chart = if (now == null) null else chart,
                 // Energy is lit to its level from below (spec 2.5), as Today's Charge hero.

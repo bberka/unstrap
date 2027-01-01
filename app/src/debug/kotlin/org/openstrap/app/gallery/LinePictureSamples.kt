@@ -15,10 +15,6 @@ import org.openstrap.app.ui.glow.pictures.Nap
 import org.openstrap.app.ui.glow.pictures.NapDay
 import org.openstrap.app.ui.glow.pictures.PictureSize
 import org.openstrap.app.ui.glow.pictures.TempDial
-import org.openstrap.app.ui.glow.pictures.bedWakeRim
-import org.openstrap.app.ui.glow.pictures.dayLineRim
-import org.openstrap.app.ui.glow.pictures.dayStripRim
-import org.openstrap.app.ui.glow.pictures.tempDialRim
 import org.openstrap.app.ui.theme.MetricColors
 import java.time.LocalTime
 import kotlin.math.sin
@@ -77,15 +73,12 @@ private val Naps = listOf(
 internal val LinePictureSamples: List<PictureSample> = listOf(
     PictureSample(
         PictureKind.Line, "Heart rate", "84", "bpm", MetricColors.heart, "Above usual",
-        rim = { size -> dayLineRim(heartDay(true), high = true, size, HEART_SLOTS) },
     ) { size, off, modifier -> DayLine(heartDay(off), HeartBand, MetricColors.heart, size, modifier, HEART_SLOTS) },
     PictureSample(
         PictureKind.DayStrip, "Stress", "62", null, MetricColors.stress, "Above usual",
-        rim = { size -> dayStripRim(stressDay(true), size, STRESS_SLOTS) },
     ) { size, off, modifier -> DayStrip(stressDay(off), MetricColors.stress, size, modifier, STRESS_SLOTS) },
     PictureSample(
         PictureKind.Dial, "Skin temperature", "+0.9", "°C", MetricColors.temperature, "Above normal",
-        rim = { size -> tempDialRim(high = true, size) },
     ) { size, off, modifier ->
         val dev = if (off) 0.9f else 0.1f
         if (size == PictureSize.Small) TempDial(dev, -0.3f..0.3f, MetricColors.temperature, size, modifier)
@@ -95,10 +88,8 @@ internal val LinePictureSamples: List<PictureSample> = listOf(
     },
     PictureSample(
         PictureKind.BedWakeBars, "Regularity", "71", null, MetricColors.sleepDeep, "Irregular",
-        rim = { size -> bedWakeRim(week(true), UsualNight, size) },
     ) { size, off, modifier -> BedWakeBars(week(off), UsualNight, MetricColors.sleepDeep, size, modifier) },
     PictureSample(
         PictureKind.NapDay, "Naps", "1:00", "h", MetricColors.sleepDeep, null,
-        rim = { null },
     ) { size, _, modifier -> NapDay(Naps, DAY_START, DAY_START + 16 * H, MetricColors.sleepDeep, size, modifier) },
 )

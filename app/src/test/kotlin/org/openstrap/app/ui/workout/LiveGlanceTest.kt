@@ -187,9 +187,6 @@ class LiveGlanceTest {
     }
 
     @Test fun `paces read as clocks`() {
-        assertEquals("5:42", Glance.paceClock(342.0))
-        assertNull(Glance.paceClock(null))
-        assertNull(Glance.paceClock(4000.0))
         assertEquals("680 m", Glance.kmWithUnit(680f, java.util.Locale.UK))
         assertEquals("4.32 km", Glance.kmWithUnit(4320f, java.util.Locale.UK))
     }

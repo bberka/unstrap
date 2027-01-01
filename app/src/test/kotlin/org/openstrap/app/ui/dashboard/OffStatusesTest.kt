@@ -81,18 +81,11 @@ class OffStatusesTest {
         val n = requireNotNull(sleepLengthNormal(nights, date))
         assertEquals(7.5f * 3600, n.mean, 1f)
         assertEquals(14, n.days)
-        val short = DayUiState(date = date, sleep = SleepSession(0, 5 * 3600L), sleepLengthNormal = n)
-        assertEquals(OffStatus.Below, sleepLengthOffStatus(short))
-        val long = DayUiState(date = date, sleep = SleepSession(0, 10 * 3600L), sleepLengthNormal = n)
-        assertEquals(OffStatus.Above, sleepLengthOffStatus(long))
         // Six nights aren't a normal yet.
         assertNull(sleepLengthNormal(nights.takeLast(6), date))
     }
 
     @Test fun `bedtime against the usual, at least half an hour either side`() {
-        assertEquals(0, minutesAfterNoon(date.atTime(12, 0).toEpochSecond(zone), zone))
-        assertEquals(11 * 60 + 30, minutesAfterNoon(date.atTime(23, 30).toEpochSecond(zone), zone))
-        assertEquals(12 * 60 + 15, minutesAfterNoon(date.atTime(0, 15).toEpochSecond(zone), zone))
         // Every night at 23:00 or 23:10: a narrow spread, widened to 30 minutes.
         val nights = (9 downTo 0).map { night(date.minusDays(it.toLong()), 23, if (it % 2 == 0) 0 else 10, 8) }
         val n = requireNotNull(bedtimeNormal(nights, date, zone))

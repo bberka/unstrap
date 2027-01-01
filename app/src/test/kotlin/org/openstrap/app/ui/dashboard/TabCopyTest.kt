@@ -82,6 +82,7 @@ class TabCopyTest {
         assertEquals("Up 5 since waking", TabCopy.chargeLine(89, 84, true))
         assertEquals("Same as at waking", TabCopy.chargeLine(84, 84, true))
         assertEquals("Energy starts after your first night. Sleep is what fills it.", TabCopy.chargeLine(null, null, false))
+        assertEquals("The strap was off too long to show Energy. It comes back after a full night with it on.", TabCopy.chargeLine(null, null, true))
     }
 
     @Test fun `the night against the rest of the week`() {
@@ -222,8 +223,6 @@ class TabCopyTest {
     }
 
     @Test fun `distance and pace`() {
-        assertEquals("850 m", TabCopy.distanceText(850f, false))
-        assertEquals("≈ 1.0 km", TabCopy.distanceText(1000f, true))
         assertEquals("4:05/km", TabCopy.paceText(245f))
         assertEquals("10:00/km", TabCopy.paceText(600f))
         assertNull(TabCopy.paceText(4000f))
@@ -261,7 +260,6 @@ class TabCopyTest {
     @Test fun `numbers and pace follow the phone's language`() {
         Locale.setDefault(Locale.GERMANY)
         assertEquals("5,2 km, 5:24/km", TabCopy.workoutFact(TabCopy.SportFact.Run, 5200f, false, 1685, null, 152))
-        assertEquals("≈ 1,0 km", TabCopy.distanceText(1000f, true))
         assertEquals("Your usual, 2,1 an hour", TabCopy.breathing(Recovery.BreathingDisturbances(3.4f, 2.1f, 20)))
     }
 
@@ -286,5 +284,13 @@ class TabCopyTest {
     @Test fun `the bands come from the shared definitions`() {
         assertEquals(listOf("Poor", "Fair", "Good", "Great"), listOf(59, 60, 80, 90).map(TabCopy::sleepScoreWord))
         assertEquals(listOf("Holding back", "Holding back a little", "Your normal", "Helping"), listOf(10, Recovery.FAIR_FROM, 70, 85).map(TabCopy::contributorWord))
+    }
+
+    @Test fun `charge rows carry their amount and direction as fields`() {
+        val rows = TabCopy.chargeRows(32.7f, 12.2f, 0f, 0.4f)
+        assertEquals(listOf(32, 12, 0, 0), rows.map { it.amount })
+        assertEquals(listOf(true, false, false, false), rows.map { it.up })
+        // Nothing recharged has no plus.
+        assertEquals(false, TabCopy.chargeRows(0.2f, 1f, 1f, 1f).first().up)
     }
 }

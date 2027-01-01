@@ -5,6 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.openstrap.protocol.ByteWriter
+import org.openstrap.protocol.bytesOf
 import org.openstrap.protocol.hexToBytes
 import org.openstrap.protocol.services.SportSession.Push
 import org.openstrap.protocol.services.SportSession.State
@@ -68,6 +70,47 @@ class SportSessionTest {
         assertEquals(Push.Data(null, noReading = true), SportSession.parsePush("14 00 24010006 4b000000 00 08000000 73 89".hexToBytes()))
         // No hr field: neither a reading nor "no reading".
         assertEquals(Push.Data(null), SportSession.parsePush("14 00 04000000 4b000000".hexToBytes()))
+    }
+
+    /** Issue 150, frames of a rowing session as the strap sent them (firmware 3.27.0.1, 2026-12-31). */
+    @Test
+    fun heartRateInARowingSession() {
+        // No reading yet, 1 s in.
+        assertEquals(Push.Data(null, noReading = true, masks = 2), SportSession.parsePush("14 00 24010086 01000000 01000000 00 00000000 00 00 00000000".hexToBytes()))
+        // 2 s in, hr 87 (0x57). The old code gave the 2.
+        val frame = "14 00 24010086 01000000 02000000 57 00000000 57 57 00000000".hexToBytes()
+        assertEquals(listOf(0x86000124L, 0x1L), SportSession.dataMasks(frame))
+        assertEquals(Push.Data(87, masks = 2), SportSession.parsePush(frame))
+    }
+
+    /** Bit 31 of a mask says another follows. Constructed, with the layout of [heartRateInARowingSession]. */
+    @Test
+    fun heartRateAfterAChainOfMasks() {
+        // Bits 2, 5, 8, 25, 26 and 31, then a second mask: elapsed 300 s (2c 01), hr 149. The old code took the second
+        // mask for the elapsed seconds and their low byte, 0x2c = 44, for the heart rate.
+        assertEquals(Push.Data(149, masks = 2), SportSession.parsePush("14 00 24010086 01000000 2c010000 95 08000000 73 b5 07000000".hexToBytes()))
+        // Whatever the elapsed seconds are, the heart rate stays.
+        for (elapsed in 0..1000) {
+            val frame = bytesOf(0x14, 0x00) + ByteWriter().u32(0x86000124L).u32(0x1L).u32(elapsed.toLong()).u8(149).u32(8).u8(115).u8(181).u32(7).toByteArray()
+            assertEquals(Push.Data(149, masks = 2), SportSession.parsePush(frame))
+        }
+        // Three masks, and 0 for no reading.
+        assertEquals(Push.Data(null, noReading = true, masks = 3), SportSession.parsePush("14 00 20000080 00000080 00000000 00".hexToBytes()))
+        // A second mask's own bit 5 is another field: no heart rate.
+        assertEquals(Push.Data(null, masks = 2), SportSession.parsePush("14 00 04000080 20000000 2c010000 95".hexToBytes()))
+    }
+
+    @Test
+    fun aFrameCutShortGivesNothing() {
+        // The chain runs out of bytes, or has nothing after it.
+        assertNull(SportSession.parsePush("14 00 24010086".hexToBytes()))
+        assertNull(SportSession.parsePush("14 00 24010086 0100".hexToBytes()))
+        assertNull(SportSession.parsePush("14 00 24010086 01000000".hexToBytes()))
+        assertNull(SportSession.parsePush("14 00 ffffffff ffffffff ffffffff".hexToBytes()))
+        assertNull(SportSession.parsePush("14".hexToBytes()))
+        // Cut before the heart rate: a frame without one, not a crash.
+        assertEquals(Push.Data(null), SportSession.parsePush("14 00 24010006 4b000000".hexToBytes()))
+        assertEquals(Push.Data(null), SportSession.parsePush("14 00 24010006 4b00".hexToBytes()))
     }
 
     @Test

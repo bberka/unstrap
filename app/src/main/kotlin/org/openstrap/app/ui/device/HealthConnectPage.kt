@@ -21,17 +21,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import org.openstrap.app.R
 import org.openstrap.app.data.settings.HealthConnectAuto
+import org.openstrap.app.data.settings.WeightRead
 import org.openstrap.app.health.HcAvailability
 import org.openstrap.app.i18n.Strings
+import org.openstrap.app.presentation.DayWords
 import org.openstrap.app.ui.glow.HaloButton
 import org.openstrap.app.ui.glow.HaloButtonVariant
-import org.openstrap.app.ui.glow.GlowLayout
 import org.openstrap.app.ui.glow.SwitchRow
 import org.openstrap.app.ui.glow.NavRow
 import org.openstrap.app.ui.glow.ActionRow
@@ -61,6 +61,9 @@ fun HealthConnectPage(
     onOfferCalories: () -> Unit = {},
     offersSkinTemperature: Boolean = false,
     copying: Boolean = false,
+    /** Reading weigh-ins other apps wrote there. */
+    weight: WeightRead = WeightRead(),
+    onWeight: (Boolean) -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
     HaloPageList(contentPadding, variant = PageVariant.Settings) {
@@ -81,6 +84,15 @@ fun HealthConnectPage(
                 ActionRow(stringResource(offer), onOfferCalories, icon = AppIcons.Plus, divider = false)
             }
         }
+        item {
+            val now = System.currentTimeMillis() / 1000
+            PageGroup(footnote = stringResource(if (weight.stopped) R.string.you_hc_weight_stopped_note else R.string.you_hc_weight_note)) {
+                SwitchRow(
+                    stringResource(R.string.you_hc_weight), healthConnectWeightLine(weight, now, java.time.ZoneId.systemDefault()),
+                    weight.on, onWeight, divider = false,
+                )
+            }
+        }
         // Copy now and Restore do something now, so they are action rows (HaloHealthConnect board, rules B3).
         item {
             PageGroup(footnote = stringResource(R.string.you_hc_actions_note)) {
@@ -99,6 +111,17 @@ fun HealthConnectPage(
             }
         }
     }
+}
+
+/** The weight switch's second line: when it was last read, that it is off, or why it stopped. */
+fun healthConnectWeightLine(
+    weight: WeightRead, now: Long, zone: java.time.ZoneId, locale: java.util.Locale = java.util.Locale.getDefault(),
+    strings: Strings = Strings.app,
+): String = when {
+    weight.stopped -> strings.get(R.string.you_hc_weight_stopped)
+    !weight.on -> strings.get(R.string.you_hc_weight_off)
+    weight.lastRead == null -> strings.get(R.string.you_hc_weight_on)
+    else -> strings.format(R.string.you_hc_weight_last, DayWords.whenDone(weight.lastRead, now, zone, locale = locale, strings = strings))
 }
 
 /**

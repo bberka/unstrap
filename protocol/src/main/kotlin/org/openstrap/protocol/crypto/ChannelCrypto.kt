@@ -30,7 +30,7 @@ fun crc32(data: ByteArray): Long = CRC32().apply { update(data) }.value
 class DecryptException(message: String) : Exception(message)
 
 /**
- * Per-connection channel encryption (docs/protocol/01 §3.3, §3.6).
+ * Per-connection channel encryption (docs/protocol.md, "Encryption").
  * Derived from the ECDH shared secret S (24 bytes) and the 16-byte auth key K.
  */
 class ChannelCipher(sharedSecret: ByteArray, authKey: ByteArray) {

@@ -8,7 +8,6 @@ import org.openstrap.app.data.db.AppWorkoutHeartRate
 import org.openstrap.app.data.db.AppWorkoutRound
 import org.openstrap.app.data.db.AppWorkoutRoutePoint
 import org.openstrap.app.data.db.BadgeRow
-import org.openstrap.app.data.db.BodyWeightRow
 import org.openstrap.app.data.db.ExerciseRow
 import org.openstrap.app.data.db.SavedWorkout
 import org.openstrap.app.data.db.WeekResult
@@ -44,6 +43,7 @@ import org.openstrap.app.data.db.Spo2Sample
 import org.openstrap.app.data.db.StrapReadinessRow
 import org.openstrap.app.data.db.StressSample
 import org.openstrap.app.data.db.WearEventRow
+import org.openstrap.app.data.db.WeighIn
 import org.openstrap.app.data.db.Workout
 import org.openstrap.app.data.db.WorkoutHeartRate
 import java.time.Instant
@@ -310,21 +310,6 @@ val CSV_TABLES: List<CsvTable<*>> = listOf(
         Key("skin_temperature", "timestamp", "epoch"),
         { d, f, t -> d.skinTemperatureOnce(f, t) }, { listOf(iso(it.timestamp), it.timestamp, it.celsius) },
         { SkinTemperature(it.long("epoch"), it.float("celsius")) }, { d, r -> d.insertSkinTemperature(r) }),
-    // What the user weighed, kept by its id so a restore doesn't write a measurement twice; a file without one falls
-    // back to the user's own log as its source.
-    CsvTable("body_weight.csv", "time,epoch,id,weight_kg,source",
-        Key("body_weight", "timestamp", "epoch", unique = Unique("id", "id")),
-        { d, f, t -> d.bodyWeightsOnce(f, t) },
-        { listOf(iso(it.timestamp), it.timestamp, it.id, it.weightKg, it.source) },
-        {
-            BodyWeightRow(
-                id = it.string("id"),
-                timestamp = it.long("epoch"),
-                weightKg = it.float("weight_kg"),
-                source = it.intOrNull("source") ?: BodyWeightRow.SOURCE_MANUAL,
-            )
-        },
-        { d, r -> d.insertBodyWeights(r) }),
     CsvTable("breath_rate.csv", "time,epoch,breaths_per_minute",
         Key("breath_rate", "timestamp", "epoch"),
         { d, f, t -> d.breathRateOnce(f, t) }, { listOf(iso(it.timestamp), it.timestamp, it.perMinute) },
@@ -356,14 +341,14 @@ val CSV_TABLES: List<CsvTable<*>> = listOf(
     CsvTable("app_workout.csv",
         "start,start_epoch,end_epoch,sport_type,source,pauses,end_reason,avg_hr,max_hr,ask_to_end,recorded_end_epoch,shown_start_epoch,target," +
             "use_gps,keep_route,distance_m,distance_from_steps,rest,sets_target,laps,epoc,aerobic_te,recovery_minutes,vo2max,active_kcal," +
-            "total_kcal,target_reached_epoch,structure,stretches,anaerobic_te,effect_from_strap,own_recovery_minutes",
+            "total_kcal,target_reached_epoch,structure,stretches,anaerobic_te,effect_from_strap,own_recovery_minutes,name",
         Key("app_workout", "start", "start_epoch", span = Span("`end`", "end_epoch")),
         { d, f, t -> d.appWorkoutsStartingOnce(f, t) },
         {
             listOf(iso(it.start), it.start, it.end, it.sportType, it.source, it.pauses, it.endReason, it.averageHeartRate, it.maxHeartRate,
                 it.askToEnd, it.recordedEnd, it.shownStart, it.target, it.useGps, it.keepRoute, it.distanceMeters, it.distanceFromSteps,
                 it.rest, it.setsTarget, it.laps, it.epoc, it.aerobicTrainingEffect, it.recoveryMinutes, it.vo2max, it.activeKcal, it.totalKcal, it.targetReachedAt, it.structure, it.stretches,
-                it.anaerobicTrainingEffect, it.effectFromStrap, it.ownRecoveryMinutes)
+                it.anaerobicTrainingEffect, it.effectFromStrap, it.ownRecoveryMinutes, it.name)
         },
         {
             AppWorkout(it.long("start_epoch"), it.long("end_epoch"), it.int("sport_type"), it.intOrNull("source") ?: AppWorkout.SOURCE_APP,
@@ -380,7 +365,7 @@ val CSV_TABLES: List<CsvTable<*>> = listOf(
                 stretches = if (it.has("stretches")) it.string("stretches") else null,
                 anaerobicTrainingEffect = it.floatOrNull("anaerobic_te"),
                 effectFromStrap = it.has("effect_from_strap") && it.bool("effect_from_strap"),
-                ownRecoveryMinutes = it.intOrNull("own_recovery_minutes"))
+                ownRecoveryMinutes = it.intOrNull("own_recovery_minutes"), name = if (it.has("name")) it.string("name") else null)
         },
         { d, r -> d.insertAppWorkouts(r) }),
     CsvTable("app_workout_hr.csv", "workout_start_epoch,epoch,bpm,from_history",
@@ -538,6 +523,16 @@ val CSV_TABLES: List<CsvTable<*>> = listOf(
         Key("day_tag", "day", "day_epoch", part = Unique("tag", "tag"), day = TAG_DAY),
         { d, f, t -> d.dayTagsAll().legacyIn(f, t) { it.day } }, { legacy(it.day).let { m -> listOf(iso(m), m, it.tag, it.day) } },
         { DayTagRow(it.date(TAG_DAY), it.string("tag")) }, { d, r -> d.insertDayTags(r) }),
+    // The weight log, the removed entries too: without them an older one would come back from Health Connect.
+    CsvTable("weigh_in.csv", "id,time,epoch,kg,source,origin,updated_ms,deleted",
+        Key("weigh_in", "time", "epoch", unique = Unique("id", "id")),
+        { d, f, t -> d.weighInsAll().filter { it.time in f..t } },
+        { listOf(it.id, iso(it.time), it.time, it.kg, it.source, it.origin, it.updatedAt, it.deleted) },
+        {
+            WeighIn(it.string("id"), it.long("epoch"), it.float("kg"), it.intOrNull("source") ?: WeighIn.TYPED,
+                if (it.has("origin")) it.string("origin") else null, it.longOrNull("updated_ms") ?: 0, it.bool("deleted"))
+        },
+        { d, r -> d.upsertWeighIns(r) }),
     CsvTable("night_metrics.csv", "day,day_epoch,updated_epoch,hrv_ln,hrv_samples,rhr_lowest30,rhr_mean_sleep,rhr_p10,hr_minutes,strap_hrv,strap_resting_hr,date",
         Key("night_metrics", "day", "day_epoch", day = NIGHT_DAY),
         { d, f, t -> d.nightMetricsAll().legacyIn(f, t) { it.day } },
@@ -559,7 +554,7 @@ val CSV_TABLES: List<CsvTable<*>> = listOf(
         { legacy(it.asOf).let { m -> listOf(iso(m), m, it.estimate, it.low, it.high, it.updatedAt, it.asOf) } },
         { HabitAgeWeekRow(it.date(HABIT_DAY), it.float("estimate"), it.int("low"), it.int("high"), it.long("updated_epoch")) },
         { d, r -> r.forEach { row -> d.insertHabitAgeWeek(row) } }),
-    // Worked out from the data above, but kept so a later change of model doesn't rewrite the history that was shown.
+    // Worked out from the data above, but kept so the weeks show at once. A restore has them worked out again ([CsvBackups]).
     CsvTable("daily_energy.csv", "day,day_epoch,updated_epoch,total_kcal,active_kcal,bmr_kcal,minutes_with_data,partial,workout_kcal,walking_kcal,hourly_active_kcal,date",
         Key("daily_energy", "day", "day_epoch", day = CALORIES_DAY),
         { d, f, t -> d.dailyCaloriesAll().legacyIn(f, t) { it.day } },

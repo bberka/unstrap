@@ -3,7 +3,7 @@ package org.openstrap.app.update
 import org.openstrap.app.R
 import org.openstrap.app.i18n.Strings
 import org.openstrap.app.presentation.Stamp
-import org.openstrap.app.presentation.Formatters
+import org.openstrap.app.presentation.DayWords
 import java.time.ZoneId
 import java.util.Locale
 
@@ -101,7 +101,7 @@ object UpdateCopy {
 
     /** When a release came out, beside its version over its notes: "25 Oct 2026". */
     fun date(publishedAt: java.time.Instant, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String =
-        publishedAt.atZone(zone).format(Formatters.of("d MMM yyyy", locale))
+        DayWords.dayMonthYear(publishedAt.atZone(zone).toLocalDate(), locale)
 
     /** A new release's notification title. */
     fun availableTitle(release: Release, strings: Strings = Strings.app): String =

@@ -90,7 +90,9 @@ class HealthspanEngine(private val dao: HealthDao) {
     /** Every input over [from, asOf), keyed as [Healthspan.Daily] wants. */
     private suspend fun daily(sunday: LocalDate, from: Long, asOf: Long, zone: ZoneId): Healthspan.Daily {
         val to = asOf - 1
-        val worn = dao.wornMinutesOnce(from, to).toLongArray().also { it.sort() }
+        // Heart rate made up while the strap logged sleep off the body isn't wear.
+        val off = sleepSource.offWristOnce(from, to)
+        val worn = dao.wornMinutesOnce(from, to).filter { m -> off.none { m * 60 in it } }.toLongArray().also { it.sort() }
         fun wornAt(t: Long) = worn.binarySearch(t / 60) >= 0
 
         // Local midnights of the window's days, oldest first, and the worn minutes in each.
