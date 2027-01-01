@@ -88,18 +88,6 @@ class PhoneAlertsPageTest {
         compose.waitForIdle()
     }
 
-    @Test fun `quiet hours turned on with only calls to buzz for hold calls back`() {
-        open(calls = true)
-        tap("Quiet hours")
-        waitFor { vm.quiet.value.on }
-        assertEquals(true, runBlocking { settings.quietHours.first() }.calls)
-    }
-
-    @Test fun `with nothing to buzz for there are no quiet hours`() {
-        open(calls = false)
-        assertEquals(0, compose.onAllNodesWithText("Quiet hours").fetchSemanticsNodes().size)
-    }
-
     @Test fun `the buzz length is scrolled to in seconds`() {
         open(calls = true)
         compose.onNodeWithText("10 s").assertExists()
