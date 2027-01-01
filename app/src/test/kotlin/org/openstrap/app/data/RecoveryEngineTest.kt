@@ -17,7 +17,7 @@ import kotlin.math.roundToInt
 class RecoveryEngineTest {
     private val date = LocalDate.of(2026, 10, 1)
     private val zone = ZoneOffset.UTC
-    private val forty = UserProfile(birthYear = LocalDate.now().year - 40)
+    private val forty = UserProfile(birthYear = date.year - 40)
 
     /** A DAO answering only the reads max HR needs; every other `…Once` read is empty. */
     private fun dao(hr: List<HeartRateSample> = emptyList(), dailyMax: List<DailyMaxHr> = emptyList()): HealthDao =
