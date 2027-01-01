@@ -68,7 +68,7 @@ class CallBuzzStyleTest {
             override val activeSession = session
         }
         val updating = MutableStateFlow(false)
-        return BuzzCoordinator(backgroundScope, link, updating, StrapCommands(link, updating) {}) {}
+        return BuzzCoordinator(backgroundScope, link, updating, StrapCommands(link, updating, {})) {}
     }
 
     private val motorAndFind = listOf(Endpoints.MOTOR_VIBRATE, Endpoints.FIND_DEVICE)

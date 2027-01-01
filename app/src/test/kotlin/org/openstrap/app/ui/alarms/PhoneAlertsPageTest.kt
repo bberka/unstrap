@@ -66,7 +66,7 @@ class PhoneAlertsPageTest {
         val host = GlassHost()
         compose.setContent {
             CompositionLocalProvider(LocalGlassHost provides host) {
-                PhoneAlertsScreen(vm, PaddingValues(), {}, {})
+                PhoneAlertsScreen(vm, PaddingValues(), {}, {}, {})
                 host.layers.forEach { layer -> key(layer) { layer.content.value() } }
             }
         }

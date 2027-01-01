@@ -20,9 +20,9 @@ class SleepStageExportTest {
 
     @After fun close() = db.close()
 
-    private fun spans(vararg rows: Pair<Long, Long>) = exporter
-        .sleepStages(rows.map { SleepStage(it.first, it.second, 0, SleepStage.LIGHT) }, from = 0, to = 1000)
-        .map { it.startTime.epochSecond to it.endTime.epochSecond }
+    private fun spans(vararg rows: Pair<Long, Long>) = exportStages(
+        rows.map { SleepStage(it.first, it.second, 0, SleepStage.LIGHT) }, from = 0, to = 1000,
+    ).map { it.start to it.end }
 
     @Test fun `a zero length row gets a minute and the next starts after it`() =
         assertEquals(listOf(0L to 60L, 60L to 300L), spans(0L to 0L, 30L to 300L))

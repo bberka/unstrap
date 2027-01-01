@@ -82,7 +82,7 @@ class TodayLooksTest {
             TodayCard.HeartRate to PictureKind.Line, Activity to PictureKind.HourlyBars,
             Recovery to PictureKind.WeekDots, LoadToday to PictureKind.LevelFill, TodayCard.Recover to PictureKind.CountdownRing,
             Week to PictureKind.WeekRings, TodayCard.HabitAge to PictureKind.AgeScale,
-            TodayCard.Weight to PictureKind.WeightTrend,
+            TodayCard.Weight to PictureKind.WeightLine,
             TodayCard.Charge to PictureKind.Curve,
         )
         val seen = mutableSetOf<TodayCard>()

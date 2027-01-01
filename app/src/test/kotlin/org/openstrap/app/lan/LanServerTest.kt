@@ -29,12 +29,14 @@ import org.openstrap.app.data.db.HealthAlertRow
 import org.openstrap.app.data.db.HeartRateSample
 import org.openstrap.app.data.db.OpenStrapDatabase
 import org.openstrap.app.data.db.WearEventRow
+import org.openstrap.app.data.settings.CallBuzz
 import org.openstrap.app.data.settings.SettingsStore
 import org.openstrap.app.device.ConnectionState
 import org.openstrap.app.device.StrapCommandException
 import org.openstrap.app.device.StrapController
 import org.openstrap.app.device.StrapInfo
 import org.openstrap.app.device.SyncRecord
+import org.openstrap.app.device.SyncSkip
 import org.openstrap.app.device.SyncState
 import org.openstrap.app.export.CsvExporter
 import org.openstrap.protocol.services.Alarm
@@ -587,6 +589,7 @@ class LanServerTest {
     private class TestStrap : StrapController {
         override val connection = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
         override val sync = MutableStateFlow<SyncState>(SyncState.Idle)
+        override val syncSkipped = MutableSharedFlow<SyncSkip>(extraBufferCapacity = 8)
         override val syncRecord = MutableStateFlow(SyncRecord())
         val synced = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
         override val syncEnded: SharedFlow<Unit> = synced
@@ -630,7 +633,7 @@ class LanServerTest {
         override suspend fun buzz(pattern: List<Int>) = Unit
         override suspend fun sportSession(state: SportSession.State, sportType: Int, startTime: Long, elapsedSeconds: Long, reconnect: Boolean) = Unit
         override suspend fun sportSessionKeepAlive() = Unit
-        override suspend fun startCallBuzz(pulsed: Boolean) = Unit
+        override suspend fun startCallBuzz(style: CallBuzz) = Unit
         override suspend fun stopCallBuzz() = Unit
         override suspend fun findStrap() = Unit
         override suspend fun stopFindingStrap() = Unit

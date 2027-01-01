@@ -88,8 +88,9 @@ class HeartRateExportTest {
 
     private fun HeartRateRecord.bpmAt(epochSecond: Long) = samples.single { it.time.epochSecond == epochSecond }.beatsPerMinute
 
+    @Suppress("UNUSED_PARAMETER")
     private suspend fun heartRateOf(from: Long, to: Long, now: Long): List<HeartRateRecord> =
-        exporter.heartRate(from, to, now).map { it as HeartRateRecord }
+        exporter.heartRate(from, to).map { it as HeartRateRecord }
 
     @Test fun `workout readings merge into the hour's record, and where a second repeats the workout's reading is kept`() = runTest {
         dao.insertHeartRateIfMissing(listOf(HeartRateSample(100 * h + 60, 80), HeartRateSample(100 * h + 120, 81)))
