@@ -200,7 +200,7 @@ fun YouPage(
                 )
                 NavRow(
                     stringResource(R.string.you_row_local_server), lanServerSummary(lanServerState), onClick = onLanServer, below = true,
-                    icon = AppIcons.TerminalWindow, selected = selected == PageRowKeys.LOCAL_SERVER,
+                    icon = AppIcons.Cpu, selected = selected == PageRowKeys.LOCAL_SERVER,
                 )
                 if (deletedSleep > 0) NavRow(
                     stringResource(R.string.you_row_deleted_sleep), org.openstrap.app.ui.dashboard.SleepCopy.deletedCount(deletedSleep),

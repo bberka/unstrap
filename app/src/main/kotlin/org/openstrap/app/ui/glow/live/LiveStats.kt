@@ -84,7 +84,7 @@ internal fun ColumnScope.LiveStatsPage(
     else Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
     Column(scrollMod, verticalArrangement = Arrangement.spacedBy(Space.S12)) {
         LiveCard {
-            HeartLine(bpm, r.maxHeartRate, r.paused)
+            LiveBpmRow(bpm, r.maxHeartRate, connected = !r.paused, zoneSeconds)
             CardDivider()
             LiveFigures(
                 listOf(
@@ -265,7 +265,6 @@ internal fun LiveStatsPager(
             onPage = { scope.launch { pager.animateScrollToPage(it) } },
             onHeight = { if (it != measured) measured = it },
             modifier = if (landscape) Modifier.align(Alignment.CenterEnd).width(side) else Modifier.align(Alignment.BottomCenter),
-            pauseWhite = pauseWhite, quiet = quiet, tapHint = tapHint,
         )
     }
 }

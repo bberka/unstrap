@@ -250,6 +250,12 @@ internal fun LiveDistanceScreen(
                         bottomRoom = bar, heartPill = !split,
                     )
                 }
+                LiveView.Stats -> LiveFrame(
+                    r, color, connected, pagePadding, controls, lap, time = { active.value }, smallTime = compact,
+                    battery = battery, status = status, fill = true, bottomRoom = bar,
+                ) {
+                    LiveStatsPage(r, bpm, stats, zoneSeconds, kcal, route = route, speed = speed, history = readings)
+                }
             }
         }
         LiveBottomBar(

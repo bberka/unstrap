@@ -7,7 +7,6 @@ import org.openstrap.app.i18n.Strings
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.math.roundToInt
-import java.util.Locale
 
 /**
  * The system distances are written in: kilometres and metres, or miles and feet. It follows the profile's Metric and

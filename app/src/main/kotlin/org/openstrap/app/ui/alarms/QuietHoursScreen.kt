@@ -99,7 +99,7 @@ fun QuietHoursScreen(
 
 /** One end of the quiet hours on two wheels (HaloQuietHoursSheet board), then Cancel and Save. */
 @Composable
-private fun QuietTimeSheet(title: String, minutes: Int, note: String, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
+internal fun QuietTimeSheet(title: String, minutes: Int, note: String, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
     var picked by remember { mutableIntStateOf(minutes) }
     HaloSheet(
         onDismiss, title,

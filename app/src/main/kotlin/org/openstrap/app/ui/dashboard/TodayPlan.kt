@@ -45,8 +45,6 @@ enum class TodayCard(
     Workout(R.string.day_card_workout),
     Week(R.string.day_card_week, pinnable = true),
     HabitAge(R.string.day_card_habit_age, pinnable = true),
-    /** Logged body weight with a 30-day trend chart and a quick log button; pinnable and hideable in Edit Today. */
-    Weight(R.string.day_card_weight, pinnable = true),
     /** Start a workout (spec 4.2): a strip above Edit Today, opening Ready with your usual sport. */
     StartWorkout(R.string.day_card_start_workout),
     /** Your weight and how it moved over 30 days (board HaloTodayWeight), above Your week. */
@@ -141,7 +139,6 @@ fun todayCards(moment: Moment?, facts: TodayFacts, morning: Boolean = true): Lis
             wide(TodayCard.Weight).takeIf { facts.weight && !facts.bare },
             wide(TodayCard.Week).takeIf { !facts.bare },
             wide(TodayCard.HabitAge).takeIf { facts.healthspan && !facts.bare },
-            wide(TodayCard.Weight).takeIf { !facts.bare },
             strip(TodayCard.StartWorkout).takeIf {
                 !facts.bare && facts.isToday && m != Moment.During && m != Moment.WorkoutWindow && m != Moment.Night
             },
