@@ -18,9 +18,9 @@ import org.openstrap.app.data.db.AppWorkoutHeartRate
 import org.openstrap.app.data.db.HeartRateSample
 import org.openstrap.app.data.db.HealthDao
 import org.openstrap.app.data.db.OpenStrapDatabase
-import org.openstrap.app.data.db.Workout
 import org.openstrap.app.data.db.WorkoutHeartRate
 import org.openstrap.app.testing.inMemoryDb
+import org.openstrap.app.testing.workout
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
@@ -100,7 +100,7 @@ class HeartRateExportTest {
         dao.insertAppWorkoutHeartRateIfMissing(
             listOf(AppWorkoutHeartRate(100 * h, 100 * h + 60, 120), AppWorkoutHeartRate(100 * h, 100 * h + 61, 121)),
         )
-        dao.insertWorkouts(listOf(Workout(start = 100 * h - 600, end = 100 * h + 600, sportType = 1)))
+        dao.insertWorkouts(listOf(workout(start = 100 * h - 600, end = 100 * h + 600, sportType = 1)))
         dao.insertWorkoutHeartRate(listOf(WorkoutHeartRate(100 * h - 600, 100 * h + 200, 130)))
 
         val records = heartRateOf(100 * h, 100 * h + 3599, now = 5)
