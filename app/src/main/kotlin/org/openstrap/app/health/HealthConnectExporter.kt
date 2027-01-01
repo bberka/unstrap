@@ -885,7 +885,7 @@ internal suspend fun RecordStore.dropPhoneWorkout(start: Long, from: Long, to: L
  * the next, or it refuses the whole night. Rows synced before stage ends were made exclusive can be zero length: a stage
  * under a minute is stretched to one, but only as far as the next one's start.
  */
-private fun exportStages(stages: List<SleepStage>, start: Long, end: Long): List<SleepStage> {
+internal fun exportStages(stages: List<SleepStage>, start: Long, end: Long): List<SleepStage> {
     val inOrder = stages.sortedBy { it.start }
     val stretched = inOrder.mapIndexed { i, st ->
         val next = inOrder.getOrNull(i + 1)?.start ?: end
